@@ -27,7 +27,7 @@ const takeLabel = () => {
 };
 
 // `beforeAdd` / `afterAdd`: around every add that is told, so the page's request for the game waits for the add to end
-// (project-reply.js); `afterAdd` is called also when the add failed.
+// (project-reply.js); `afterAdd` is called also when the add failed, with what `beforeAdd` returned (which add it is).
 export const watchPicks = (vm, tell, afterAdd, beforeAdd) => {
     if (!vm || vm.kishufiyaPicks) return;
     vm.kishufiyaPicks = true;
@@ -55,17 +55,18 @@ export const watchPicks = (vm, tell, afterAdd, beforeAdd) => {
                 });
             }
             if (!pick || !afterAdd) return own(...args);
-            if (beforeAdd) beforeAdd();
+            const add = beforeAdd ? beforeAdd() : undefined;
+            const over = () => afterAdd(add);
             // the add is over (or failed): the page hears of the game even when it did not change
             let result;
             try {
                 result = own(...args);
             } catch (e) {
-                afterAdd();
+                over();
                 throw e;
             }
-            if (result && typeof result.then === 'function') result.then(afterAdd, afterAdd);
-            else afterAdd();
+            if (result && typeof result.then === 'function') result.then(over, over);
+            else over();
             return result;
         };
     };

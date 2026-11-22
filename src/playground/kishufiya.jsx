@@ -31,7 +31,7 @@
  *   editor -> lesson  {kishufiya: 'to-lesson', msg: {type, ...}}
  *     msg {type: 'project-please', nonce?} -> {type: 'project', project, nonce?, nonces?}: every nonce asked
  *     waits until a game is said and that game echoes them all (nonces; nonce = the last), after any add in
- *     progress has ended, and even when the game did not change (project-reply.js); also
+ *     progress has ended (5 seconds at most), and even when the game did not change (project-reply.js); also
  *     after every library pick, changed or not: the game as project.json, also sent a
  *     moment after every change - the lesson opens a step once the game shows it done
  *     every other msg is the guide's: pointing, freezing, picking (components/kishufiya-guide/guide.js)
@@ -68,7 +68,7 @@ import MyGames from '../components/kishufiya-my-games/my-games.jsx';
 import {setChrome, setChromeSender} from '../components/kishufiya-chrome/chrome.jsx';
 import {Theme} from '../lib/themes';
 import {attachGuide, handleGuide, setPickedHandler} from '../components/kishufiya-guide/guide.js';
-import {projectReplies} from '../components/kishufiya-guide/project-reply.js';
+import {projectReplies, ADD_DEADLINE_MS} from '../components/kishufiya-guide/project-reply.js';
 import {attachCloud, readCloud} from '../lib/kishufiya-cloud.js';
 import {layerOrderChanged, stageOrder} from '../lib/kishufiya-layers.js';
 import {
@@ -122,8 +122,9 @@ const sendProject = (again = false) => {
     clearTimeout(projectTimer);
     projectTimer = setTimeout(() => {
         if (!vm) return;
-        // a nonce waits and an add is still on its way: the game does not hold the pick yet. The add's end sends.
-        if (replies.held()) return;
+        // a nonce waits and an add is still on its way: the game does not hold the pick yet. The add's end sends,
+        // or its deadline (below).
+        if (replies.held(Date.now())) return;
         // the blocks' own ids, not short ones made up for saving: the lesson rings a block of the child's by
         // its id, and a block just added had another id in the editor (2026-10-25)
         const project = vm.toJSON(null, {allowOptimization: false});
@@ -135,10 +136,18 @@ const sendProject = (again = false) => {
 };
 
 // After every pick the lesson hears of the game, changed or not (SPEC-editor-base 3.2: it stays silent until then).
-setPickedHandler(() => {
-    replies.addEnded();
+// An add that neither ends nor fails (a download that hangs) holds a request for ADD_DEADLINE_MS at most: then the
+// game is said as it is (project-reply.js; a deadline for sending only).
+setPickedHandler(add => {
+    replies.addEnded(add);
     sendProject(true);
-}, () => replies.addStarted());
+}, () => {
+    const add = replies.addStarted(Date.now());
+    setTimeout(() => {
+        if (replies.owed()) sendProject();
+    }, ADD_DEADLINE_MS);
+    return add;
+});
 
 // What the lesson asks of the editor.
 const fromLesson = msg => {

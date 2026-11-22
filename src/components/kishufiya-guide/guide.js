@@ -162,6 +162,7 @@ let send = () => {};
 // Called once a library/paint/upload pick has been added to the game (or the add failed): the editor sends a
 // `project` then even when the game did not change (kishufiya.jsx), so the lesson's step check always answers.
 // `before`: the add starts; until it ends a 'project-please' with a nonce is not answered (project-reply.js).
+// What `before` returns is handed to `fn` when that add is over.
 let onPicked = () => {};
 let onPicking = () => {};
 export const setPickedHandler = (fn, before) => {
@@ -1311,7 +1312,7 @@ export const attachGuide = (theVm, sender) => {
             return activate(target);
         };
     }
-    watchPicks(vm, msg => send(msg), () => onPicked(), () => onPicking());
+    watchPicks(vm, msg => send(msg), add => onPicked(add), () => onPicking());
     watchRuns();
     vm.runtime.on('PROJECT_RUN_START', () => send({type: 'ui', name: 'run'}));
     // the green flag while the game is already running restarts it without a new "run start" (the threads
