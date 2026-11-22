@@ -15,6 +15,7 @@ import RemovedTrademarks from '../tw-removed-trademarks/removed-trademarks.jsx';
 import {APP_NAME} from '../../lib/brand.js';
 import {START as MARKS_START, multiPick, itemsFor} from '../../lib/kishufiya-multipick.js';
 import {notePicked} from '../kishufiya-guide/picks.js';
+import {openingTag, librarySettled} from '../kishufiya-guide/library-settled.js';
 
 import styles from './library.css';
 
@@ -69,7 +70,7 @@ class LibraryComponent extends React.Component {
         this.state = {
             playingItem: null,
             filterQuery: '',
-            selectedTag: ALL_TAG.tag,
+            selectedTag: openingTag(props.initialTag, ALL_TAG.tag), // כישופייה: a cached library has its tag at mount
             openTag: null, // the tag whose children the row shows (כישופייה)
             tagChosen: false,
             canDisplay: false,
@@ -137,7 +138,8 @@ class LibraryComponent extends React.Component {
         if (add) {
             const items = itemsFor(add, this.props.data, item => this.keyOf(item));
             this.handleClose();
-            items.forEach(item => notePicked(item.name)); // the tile's own name, in marking order (picks.js)
+            // the tile's own name, in marking order (picks.js); only a library whose pick the lesson hears of
+            if (this.props.tellsPicks) items.forEach(item => notePicked(item.name));
             if (items.length) this.props.onItemsSelected(items);
         }
     }
@@ -168,7 +170,7 @@ class LibraryComponent extends React.Component {
             return;
         }
         const picked = this.getFilteredData()[id];
-        notePicked(picked && picked.name);
+        if (this.props.tellsPicks) notePicked(picked && picked.name);
         this.handleClose();
         this.props.onItemSelected(picked);
     }
@@ -351,10 +353,13 @@ class LibraryComponent extends React.Component {
     // כישופייה: has the library loaded its items and moved to its opening category? The guide reads this
     // (data-kishufiya-settled, editorWindow in targets.js) so it does not speak while the library is still on its way.
     isSettled () {
-        const {initialTag} = this.props;
-        return Boolean(this.state.canDisplay && this.props.data && (
-            !initialTag || this.state.tagChosen || this.state.selectedTag === initialTag.toLowerCase()
-        ));
+        return librarySettled({
+            canDisplay: this.state.canDisplay,
+            hasData: Boolean(this.props.data),
+            initialTag: this.props.initialTag,
+            tagChosen: this.state.tagChosen,
+            selectedTag: this.state.selectedTag
+        });
     }
     render () {
         const filteredData = this.state.canDisplay && this.props.data && this.getFilteredData();
@@ -518,6 +523,8 @@ LibraryComponent.propTypes = {
     setStopHandler: PropTypes.func,
     showPlayButton: PropTypes.bool,
     initialTag: PropTypes.string,
+    // כישופייה: a pick here is an add the lesson hears of (library-pick): sprites, costumes, backdrops, sounds
+    tellsPicks: PropTypes.bool,
     tags: PropTypes.arrayOf(PropTypes.shape(TagButton.propTypes)),
     title: PropTypes.string.isRequired,
     removedTrademarks: PropTypes.bool

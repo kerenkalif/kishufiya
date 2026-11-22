@@ -52,6 +52,7 @@ class BackdropLibrary extends React.Component {
                 id="backdropLibrary"
                 tags={getLibraryTags('backdrop') || backdropTags}
                 initialTag={getLibraryInitialTag('backdrop')}
+                tellsPicks
                 title={this.props.intl.formatMessage(messages.libraryTitle)}
                 onItemSelected={this.handleItemSelect}
                 onRequestClose={this.props.onRequestClose}

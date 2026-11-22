@@ -187,6 +187,7 @@ class SoundLibrary extends React.PureComponent {
                 setStopHandler={this.setStopHandler}
                 tags={getLibraryTags('sound') || soundTags}
                 initialTag={getLibraryInitialTag('sound')}
+                tellsPicks
                 title={this.props.intl.formatMessage(messages.libraryTitle)}
                 onItemMouseEnter={this.handleItemMouseEnter}
                 onItemMouseLeave={this.handleItemMouseLeave}

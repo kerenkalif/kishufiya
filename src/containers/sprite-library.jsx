@@ -70,6 +70,7 @@ class SpriteLibrary extends React.PureComponent {
                 id="spriteLibrary"
                 tags={getLibraryTags('sprite') || spriteTags}
                 initialTag={getLibraryInitialTag('sprite')}
+                tellsPicks
                 title={this.props.intl.formatMessage(messages.libraryTitle)}
                 onItemSelected={this.handleItemSelect}
                 onItemsSelected={this.handleItemsSelect}
