@@ -32,7 +32,8 @@
  *   editor -> lesson  {kishufiya: 'to-lesson', msg: {type, ...}}
  *     msg {type: 'project-please', nonce?} -> {type: 'project', project, nonce?, nonces?}: every nonce asked
  *     waits until a game is said and that game echoes them all (nonces; nonce = the last), after any add in
- *     progress has ended (5 seconds at most), and even when the game did not change (project-reply.js); also
+ *     progress has ended (a hung one: 30 seconds at most), and even when the game did not change
+ *     (project-reply.js); also
  *     after every library pick, changed or not: the game as project.json, also sent a
  *     moment after every change - the lesson opens a step once the game shows it done
  *     every other msg is the guide's: pointing, freezing, picking (components/kishufiya-guide/guide.js)
@@ -172,8 +173,9 @@ const sendProject = (again = false) => {
 };
 
 // After every pick the lesson hears of the game, changed or not (SPEC-editor-base 3.2: it stays silent until then).
-// An add that neither ends nor fails (a download that hangs) holds a request for ADD_DEADLINE_MS at most: then the
-// game is said as it is (project-reply.js; a deadline for sending only).
+// A slow add is waited for to its end. Only an add that neither ends nor fails (a download that hangs for good) is
+// answered after ADD_DEADLINE_MS with the game as it is: the last resort, so no child is left with no guide
+// (project-reply.js).
 setPickedHandler(add => {
     replies.addEnded(add);
     sendProject(true);
