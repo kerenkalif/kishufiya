@@ -130,7 +130,8 @@
 //                                                   2026-11-02; an older editor sends none) - sent on change,
 //                                                   and with every new guide; for an open library also
 //                                                   settled (items drawn, opening category applied) and
-//                                                   categories:false (no category row) - SPEC-editor-base 3.2
+//                                                   categories:false (no category row); failed:true when
+//                                                   its list never came (library-load.js) - SPEC-editor-base 3.2
 //   library-pick {kind, source, name, label?, asset}        a sprite, backdrop, costume or sound added: kind 'sprite' |
 //                                                   'backdrop' | 'costume' | 'sound'; label: the name the library
 //                                                   tile showed, said at the pick itself; source 'library' | 'paint'
@@ -1009,13 +1010,14 @@ const find = ({opcode, inside}) => {
 let lastWindow = '';
 const tellWindow = again => {
     const now = editorWindow();
-    const key = `${now.open}|${now.naming}|${now.tag}|${now.settled}|${now.categories}`;
+    const key = `${now.open}|${now.naming}|${now.tag}|${now.settled}|${now.categories}|${now.failed}`;
     if (key === lastWindow && !again) return;
     lastWindow = key;
     send({
         type: 'window', open: now.open, naming: now.naming, tag: now.tag,
         ...(now.settled === undefined ? {} : {settled: now.settled}),
-        ...(now.categories === undefined ? {} : {categories: now.categories})
+        ...(now.categories === undefined ? {} : {categories: now.categories}),
+        ...(now.failed ? {failed: true} : {}) // the library's list never came (library-load.js)
     });
 };
 // Each window is a react-modal portal of its own on the body, filled a moment after it is added: the
@@ -1025,7 +1027,10 @@ const watchWindows = () => {
     const inPortal = new MutationObserver(() => tellWindow());
     // a category chosen changes a class; the library's own settled mark changes an attribute
     const watching = {
-        childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'data-kishufiya-settled']
+        childList: true,
+        subtree: true,
+        attributes: true,
+        attributeFilter: ['class', 'data-kishufiya-settled', 'data-kishufiya-load-failed']
     };
     const watched = new WeakSet();
     const onBody = () => {

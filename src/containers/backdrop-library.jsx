@@ -5,6 +5,7 @@ import {defineMessages, injectIntl, intlShape} from 'react-intl';
 import VM from 'scratch-vm';
 
 import {getBackdropLibrary, getLibraryTags, getLibraryInitialTag} from '../lib/libraries/tw-async-libraries';
+import {whenLoaded} from '../lib/libraries/library-load';
 import backdropTags from '../lib/libraries/backdrop-tags';
 import LibraryComponent from '../components/library/library.jsx';
 
@@ -28,11 +29,8 @@ class BackdropLibrary extends React.Component {
         };
     }
     componentDidMount () {
-        if (this.state.data.then) {
-            this.state.data.then(data => this.setState({
-                data
-            }));
-        }
+        // the list, or the load failed: the window says so and the lesson tells the child (library-load.js)
+        whenLoaded(this.state.data, data => this.setState({data}), () => this.setState({loadFailed: true}));
     }
     handleItemSelect (item) {
         const vmBackdrop = {
@@ -49,6 +47,7 @@ class BackdropLibrary extends React.Component {
         return (
             <LibraryComponent
                 data={this.state.data.then ? null : this.state.data}
+                loadFailed={Boolean(this.state.loadFailed)}
                 id="backdropLibrary"
                 tags={getLibraryTags('backdrop') || backdropTags}
                 initialTag={getLibraryInitialTag('backdrop')}

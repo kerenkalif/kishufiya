@@ -2,8 +2,9 @@
 //   npx jest test/unit/kishufiya-guide
 import {projectReplies, ADD_DEADLINE_MS} from '../../../src/components/kishufiya-guide/project-reply.js';
 import shared from '../../../src/components/kishufiya-guide/project-reply.cases.json';
-import {openingTag, librarySettled} from '../../../src/components/kishufiya-guide/library-settled.js';
+import {openingTag, librarySettled, searchTyped} from '../../../src/components/kishufiya-guide/library-settled.js';
 import {watchPicks, notePicked} from '../../../src/components/kishufiya-guide/picks.js';
+import {LIBRARY_LOAD_MS, withDeadline, whenLoaded} from '../../../src/lib/libraries/library-load.js';
 
 // The cases are the platform's (project-reply.cases.json, the same file in both editors): played here one step after the other.
 describe('project-please', () => {
@@ -71,5 +72,49 @@ describe('the library has settled', () => {
         expect(selectedTag).toBe('space');
         expect(at({initialTag: 'Space', selectedTag})).toBe(true);
         expect(openingTag(null, 'all')).toBe('all');
+    });
+    // "settled: false" must always have an end (platform decision 77): the lesson says nothing of a library that
+    // has not come to rest
+    test('a search typed is the child\'s own act: the library stays settled, also once the box is emptied', () => {
+        const typed = searchTyped('ח', 'all');
+        expect(typed).toEqual({filterQuery: 'ח', selectedTag: 'all', tagChosen: true});
+        expect(at({initialTag: 'Space', ...typed})).toBe(true);
+        expect(at({initialTag: 'Space', ...typed, filterQuery: ''})).toBe(true);
+    });
+});
+
+describe('a library\'s list is waited for with an end', () => {
+    const fakeTimers = () => {
+        const set = [];
+        return {set: (fn, ms) => set.push({fn, ms}) - 1, clear: id => {
+            set[id].cleared = true;
+        }, all: set};
+    };
+    test('the deadline is one number, long enough for a slow list', () => {
+        expect(LIBRARY_LOAD_MS).toBe(20000);
+    });
+    test('a list that comes in time is the list, and its timer is cleared', async () => {
+        const timers = fakeTimers();
+        await expect(withDeadline(Promise.resolve(['a']), LIBRARY_LOAD_MS, timers)).resolves.toEqual(['a']);
+        expect(timers.all).toEqual([expect.objectContaining({ms: LIBRARY_LOAD_MS, cleared: true})]);
+    });
+    test('a load that fails is a failure at once', async () => {
+        const timers = fakeTimers();
+        await expect(withDeadline(Promise.reject(new Error('HTTP 500')), 50, timers)).rejects.toThrow('HTTP 500');
+        expect(timers.all[0].cleared).toBe(true);
+    });
+    test('a load that hangs fails at the deadline', async () => {
+        const timers = fakeTimers();
+        const waited = withDeadline(new Promise(() => {}), 50, timers);
+        timers.all[0].fn();
+        await expect(waited).rejects.toThrow('timed out');
+    });
+    test('a container hears the list or the failure, never nothing', async () => {
+        const heard = [];
+        whenLoaded(Promise.resolve(['a']), data => heard.push(data), () => heard.push('failed'));
+        whenLoaded(Promise.reject(new Error('offline')), data => heard.push(data), () => heard.push('failed'));
+        whenLoaded(['cached'], () => heard.push('never'), () => heard.push('never')); // a cached list is not waited for
+        await new Promise(resolve => setTimeout(resolve, 0));
+        expect(heard).toEqual([['a'], 'failed']);
     });
 });
