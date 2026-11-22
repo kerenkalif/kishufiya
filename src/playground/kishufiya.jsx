@@ -30,7 +30,8 @@
  *   lesson <-> editor through the page, passed on as they are (the platform's KishufiyaLesson):
  *   lesson -> editor  {kishufiya: 'to-editor', msg: {type, ...}}
  *   editor -> lesson  {kishufiya: 'to-lesson', msg: {type, ...}}
- *     msg {type: 'project-please'} -> {type: 'project', project}: the game as project.json, also sent a
+ *     msg {type: 'project-please', nonce?} -> {type: 'project', project, nonce?} (nonce echoed when sent); also
+ *     after every library pick, changed or not: the game as project.json, also sent a
  *     moment after every change - the lesson opens a step once the game shows it done
  *     every other msg is the guide's: pointing, freezing, picking (components/kishufiya-guide/guide.js)
  *   editor -> parent  {kishufiya: 'width', px}       the least width the editor can work in (its stage shrinks
@@ -70,7 +71,7 @@ import FullScreenLayer from '../components/kishufiya-layer/full-screen-layer.jsx
 import MyGames from '../components/kishufiya-my-games/my-games.jsx';
 import {setChrome, setChromeSender} from '../components/kishufiya-chrome/chrome.jsx';
 import {Theme} from '../lib/themes';
-import {attachGuide, handleGuide} from '../components/kishufiya-guide/guide.js';
+import {attachGuide, handleGuide, setPickedHandler} from '../components/kishufiya-guide/guide.js';
 import getCostumeUrl from '../lib/get-costume-url';
 import {CAPS, opens} from '../components/kishufiya-guide/session.js';
 import {stageModeMessage} from '../components/kishufiya-guide/detect.js';
@@ -144,7 +145,9 @@ let knownTitle = null; // the name as the platform has it: a change from it is t
 // the uncompressed form sent since 2026-10-25 is larger, not measured again.
 let projectTimer = null;
 let lastSent = null;
-const sendProject = (again = false) => {
+let projectNonce = null; // the page's project-please nonce, echoed on the project that answers it
+const sendProject = (again = false, nonce = null) => {
+    if (nonce !== null) projectNonce = nonce;
     clearTimeout(projectTimer);
     projectTimer = setTimeout(() => {
         if (!vm) return;
@@ -153,13 +156,18 @@ const sendProject = (again = false) => {
         const project = vm.toJSON(null, {allowOptimization: false});
         if (project === lastSent && !again) return;
         lastSent = project;
-        post({kishufiya: 'to-lesson', msg: {type: 'project', project}});
+        const echo = projectNonce === null ? {} : {nonce: projectNonce};
+        projectNonce = null;
+        post({kishufiya: 'to-lesson', msg: {type: 'project', project, ...echo}});
     }, 500);
 };
 
+// After every pick the lesson hears of the game, changed or not (SPEC-editor-base 3.2: it stays silent until then).
+setPickedHandler(() => sendProject(true));
+
 // What the lesson asks of the editor.
 const fromLesson = msg => {
-    if (msg.type === 'project-please') sendProject(true);
+    if (msg.type === 'project-please') sendProject(true, typeof msg.nonce === 'undefined' ? null : msg.nonce);
     else handleGuide(msg, answer => post({kishufiya: 'to-lesson', msg: answer}));
 };
 

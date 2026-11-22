@@ -168,9 +168,12 @@
 //                                                   is in it; tag: the label of the category the open
 //                                                   library shows, null with none (platform decision 46,
 //                                                   2026-11-02; an older editor sends none) - sent on change,
-//                                                   and with every new guide
-//   library-pick {kind, source, name, asset}        a sprite, backdrop, costume or sound added: kind 'sprite' |
-//                                                   'backdrop' | 'costume' | 'sound'; source 'library' | 'paint'
+//                                                   and with every new guide; for an open library also
+//                                                   settled (items drawn, opening category applied) and
+//                                                   categories:false (no category row) - SPEC-editor-base 3.2
+//   library-pick {kind, source, name, label?, asset}        a sprite, backdrop, costume or sound added: kind 'sprite' |
+//                                                   'backdrop' | 'costume' | 'sound'; label: the name the library
+//                                                   tile showed, said at the pick itself; source 'library' | 'paint'
 //                                                   (the brush, nothing drawn yet) | 'upload' (a file, the camera,
 //                                                   a copy dragged from another sprite); asset: its first
 //                                                   picture's or its sound's md5, or null - once it is in
@@ -204,6 +207,12 @@ let vm = null;
 let send = () => {};
 
 // The library's multi-pick tells the lesson when it starts to add its marked sprites and when it is done (see multi-add above).
+// Called once a library/paint/upload pick has been added to the game (or the add failed): the editor sends a
+// `project` then even when the game did not change (kishufiya.jsx), so the lesson's step check always answers.
+let onPicked = () => {};
+export const setPickedHandler = fn => {
+    onPicked = fn;
+};
 export const tellMultiAdd = on => send({type: 'multi-add', on});
 
 const state = {
@@ -1226,17 +1235,24 @@ const find = ({opcode, inside}) => {
 let lastWindow = '';
 const tellWindow = again => {
     const now = editorWindow();
-    const key = `${now.open}|${now.naming}|${now.tag}`;
+    const key = `${now.open}|${now.naming}|${now.tag}|${now.settled}|${now.categories}`;
     if (key === lastWindow && !again) return;
     lastWindow = key;
-    send({type: 'window', open: now.open, naming: now.naming, tag: now.tag});
+    send({
+        type: 'window', open: now.open, naming: now.naming, tag: now.tag,
+        ...(now.settled === undefined ? {} : {settled: now.settled}),
+        ...(now.categories === undefined ? {} : {categories: now.categories})
+    });
 };
 // Each window is a react-modal portal of its own on the body, filled a moment after it is added: the
 // body's children are watched for portals, and each portal's own content - never the editor's subtree,
 // which changes all the time.
 const watchWindows = () => {
     const inPortal = new MutationObserver(() => tellWindow());
-    const watching = {childList: true, subtree: true, attributes: true, attributeFilter: ['class']}; // a category chosen changes a class
+    // a category chosen changes a class; the library's own settled mark changes an attribute
+    const watching = {
+        childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'data-kishufiya-settled']
+    };
     const watched = new WeakSet();
     const onBody = () => {
         for (const el of document.body.children) {
@@ -1565,7 +1581,7 @@ export const attachGuide = (theVm, sender, costumeUrlOf = null) => {
             return activate(target);
         };
     }
-    watchPicks(vm, msg => send(msg));
+    watchPicks(vm, msg => send(msg), () => onPicked());
     watchRuns();
     vm.runtime.on('PROJECT_RUN_START', () => send({type: 'ui', name: 'run'}));
     // the green flag while the game is already running restarts it without a new "run start" (the threads

@@ -14,6 +14,7 @@ import Separator from '../tw-extension-separator/separator.jsx';
 import RemovedTrademarks from '../tw-removed-trademarks/removed-trademarks.jsx';
 import {APP_NAME} from '../../lib/brand.js';
 import {START as MARKS_START, multiPick, itemsFor} from '../../lib/kishufiya-multipick.js';
+import {notePicked} from '../kishufiya-guide/picks.js';
 
 import styles from './library.css';
 
@@ -136,6 +137,7 @@ class LibraryComponent extends React.Component {
         if (add) {
             const items = itemsFor(add, this.props.data, item => this.keyOf(item));
             this.handleClose();
+            items.forEach(item => notePicked(item.name)); // the tile's own name, in marking order (picks.js)
             if (items.length) this.props.onItemsSelected(items);
         }
     }
@@ -165,8 +167,10 @@ class LibraryComponent extends React.Component {
             this.applyMulti({type: 'click', key: this.keyOf(item), ctrl: Boolean(mods && mods.ctrl)});
             return;
         }
+        const picked = this.getFilteredData()[id];
+        notePicked(picked && picked.name);
         this.handleClose();
-        this.props.onItemSelected(this.getFilteredData()[id]);
+        this.props.onItemSelected(picked);
     }
     readFavoritesFromStorage () {
         let data;
@@ -344,6 +348,14 @@ class LibraryComponent extends React.Component {
     setFilteredDataRef (ref) {
         this.filteredDataRef = ref;
     }
+    // כישופייה: has the library loaded its items and moved to its opening category? The guide reads this
+    // (data-kishufiya-settled, editorWindow in targets.js) so it does not speak while the library is still on its way.
+    isSettled () {
+        const {initialTag} = this.props;
+        return Boolean(this.state.canDisplay && this.props.data && (
+            !initialTag || this.state.tagChosen || this.state.selectedTag === initialTag.toLowerCase()
+        ));
+    }
     render () {
         const filteredData = this.state.canDisplay && this.props.data && this.getFilteredData();
         return (
@@ -353,6 +365,10 @@ class LibraryComponent extends React.Component {
                 id={this.props.id}
                 onRequestClose={this.handleClose}
             >
+                <div
+                    data-kishufiya-settled={String(this.isSettled())}
+                    hidden
+                />
                 {(this.props.filterable || this.props.tags) && (
                     <div className={styles.filterBar}>
                         {this.props.filterable && (
