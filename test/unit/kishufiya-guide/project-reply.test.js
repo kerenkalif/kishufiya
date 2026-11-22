@@ -1,58 +1,30 @@
 // Which game answers which 'project-please' (project-reply.js), and when an open library has settled (library-settled.js).
 //   npx jest test/unit/kishufiya-guide
 import {projectReplies, ADD_DEADLINE_MS} from '../../../src/components/kishufiya-guide/project-reply.js';
+import shared from '../../../src/components/kishufiya-guide/project-reply.cases.json';
 import {openingTag, librarySettled} from '../../../src/components/kishufiya-guide/library-settled.js';
 import {watchPicks, notePicked} from '../../../src/components/kishufiya-guide/picks.js';
 
+// The cases are the platform's (project-reply.cases.json, the same file in both editors): played here one step after the other.
 describe('project-please', () => {
-    test('a request with no nonce owes nothing and echoes nothing', () => {
-        const replies = projectReplies();
-        replies.asked(undefined);
-        expect(replies.owed()).toBe(false);
-        expect(replies.answer()).toEqual({});
+    test('the last resort is the one number of the cases file', () => {
+        expect(ADD_DEADLINE_MS).toBe(shared.deadlineMs);
     });
-    test('two requests a moment apart: the one game echoes both nonces, the last as `nonce`', () => {
+    shared.cases.forEach(one => test(one.name, () => {
         const replies = projectReplies();
-        replies.asked('pick-1');
-        replies.asked('find-2');
-        replies.asked('pick-1');
-        expect(replies.owed()).toBe(true);
-        expect(replies.answer()).toEqual({nonce: 'find-2', nonces: ['pick-1', 'find-2']});
-        expect(replies.owed()).toBe(false);
-        expect(replies.answer()).toEqual({});
-    });
-    test('a nonce waits for the add in progress to end; with no nonce nothing is held', () => {
-        const replies = projectReplies();
-        const first = replies.addStarted(0);
-        expect(replies.held(10)).toBe(false);
-        replies.asked('pick-1');
-        expect(replies.held(10)).toBe(true);
-        const second = replies.addStarted(20);
-        replies.addEnded(first);
-        expect(replies.held(30)).toBe(true); // the second of a multi pick is still on its way
-        replies.addEnded(second);
-        expect(replies.held(40)).toBe(false);
-        expect(replies.answer()).toEqual({nonce: 'pick-1', nonces: ['pick-1']});
-        replies.addEnded(); // an end with no start never holds the next request
-        replies.asked('pick-2');
-        expect(replies.held(50)).toBe(false);
-    });
-    test('the send deadline: an add that never ends holds a nonce for ADD_DEADLINE_MS at most', () => {
-        expect(ADD_DEADLINE_MS).toBe(5000);
-        const replies = projectReplies();
-        const add = replies.addStarted(1000);
-        replies.asked('pick-1');
-        expect(replies.held(1000 + ADD_DEADLINE_MS - 1)).toBe(true);
-        expect(replies.addExpired(add, 1000 + ADD_DEADLINE_MS - 1)).toBe(false);
-        expect(replies.held(1000 + ADD_DEADLINE_MS)).toBe(false); // answered now, with the game as it is
-        expect(replies.addExpired(add, 1000 + ADD_DEADLINE_MS)).toBe(true);
-        expect(replies.owed()).toBe(true);
-        expect(replies.answer()).toEqual({nonce: 'pick-1', nonces: ['pick-1']});
-        // a newer add still within its own deadline holds the next request
-        replies.addStarted(1000 + ADD_DEADLINE_MS);
-        replies.asked('pick-2');
-        expect(replies.held(1000 + ADD_DEADLINE_MS + 1)).toBe(true);
-    });
+        const adds = {};
+        one.steps.forEach((step, at) => {
+            const where = `step ${at + 1} (${step.do})`;
+            if (step.do === 'asked') replies.asked(step.nonce);
+            else if (step.do === 'addStarted') adds[step.as] = replies.addStarted(step.at);
+            else if (step.do === 'addEnded') replies.addEnded(step.add ? adds[step.add] : undefined);
+            else if (step.do === 'addExpired') expect([where, replies.addExpired(adds[step.add], step.at)]).toEqual([where, step.is]);
+            else if (step.do === 'held') expect([where, replies.held(step.at)]).toEqual([where, step.is]);
+            else if (step.do === 'owed') expect([where, replies.owed()]).toEqual([where, step.is]);
+            else if (step.do === 'answer') expect([where, replies.answer()]).toEqual([where, step.is]);
+            else throw new Error(`unknown step ${step.do}`);
+        });
+    }));
 });
 
 describe('an add told to the page', () => {

@@ -5,15 +5,18 @@
 //   last, for a page that reads only one). A second request never writes over the first (two picks, a pick and a
 //   "which sprite has this block" a moment apart).
 // - while an add is in progress (picks.js: an asset still downloading) the game does not hold what was picked yet:
-//   a nonce waits for the add to end, also when it fails - and for ADD_DEADLINE_MS at most: an add that neither ends
-//   nor fails (a download that hangs) is answered then with the game as it is, so no child is left with no guide.
-//   It is a deadline for sending only; nothing the child reads is timed by it. With no nonce waiting nothing is held.
+//   a nonce waits for the add to END, also when it fails. A slow add is waited for: answered meanwhile, the lesson
+//   said "press the library's button" again and the add that ended a moment later took the words away (platform
+//   decision 0060; until 22.11 the wait was 5 seconds, and on a slow network an add takes longer).
+// - the last resort, ADD_DEADLINE_MS: an add that neither ends nor fails (a download that hangs for good) is answered
+//   then with the game as it is, so no child is left with no guide for ever. With no nonce waiting nothing is held.
 // - a nonce waiting forces the game to be said even when it did not change (the add failed).
+// The cases are project-reply.cases.json, the same file in the platform and in both editors (its hash is in BUILD.txt).
 // Pure: no timer and no vm here, the time is handed in; kishufiya.jsx owns the sending.
-export const ADD_DEADLINE_MS = 5000;
+export const ADD_DEADLINE_MS = 30000;
 export const projectReplies = () => {
     let waiting = [];
-    let adds = []; // the adds in progress: {at}
+    const adds = []; // the adds in progress: {at}
     return {
         asked (nonce) {
             if (typeof nonce === 'undefined' || nonce === null || waiting.includes(nonce)) return;
