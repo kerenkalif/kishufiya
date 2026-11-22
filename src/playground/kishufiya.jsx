@@ -176,14 +176,18 @@ const sendProject = (again = false) => {
 // A slow add is waited for to its end. Only an add that neither ends nor fails (a download that hangs for good) is
 // answered after ADD_DEADLINE_MS with the game as it is: the last resort, so no child is left with no guide
 // (project-reply.js).
+const lastResorts = new Map(); // an add in progress -> its last-resort timer, cleared when the add ends
 setPickedHandler(add => {
+    clearTimeout(lastResorts.get(add));
+    lastResorts.delete(add);
     replies.addEnded(add);
     sendProject(true);
 }, () => {
     const add = replies.addStarted(Date.now());
-    setTimeout(() => {
+    lastResorts.set(add, setTimeout(() => {
+        lastResorts.delete(add);
         if (replies.owed()) sendProject();
-    }, ADD_DEADLINE_MS);
+    }, ADD_DEADLINE_MS));
     return add;
 });
 
