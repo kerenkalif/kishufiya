@@ -4,6 +4,7 @@
 // and search work on it unchanged. Its tag buttons come with it (getLibraryTags).
 
 import {rememberOurAssets} from '../kishufiya-assets';
+import {LIBRARY_LOAD_MS, withDeadline} from './library-load';
 
 let lesson = null;
 const cache = {};
@@ -32,20 +33,28 @@ const fromPlatform = kind => fetch(
         return body;
     });
 
+// Every load has an end (library-load.js): the list, or a failure - its own, or the deadline of a request that hangs.
+// A failed load is forgotten, so the library opened again asks again.
 const asyncLibrary = kind => () => {
     const entry = cache[kind];
     if (entry && entry.data) return entry.data;
     if (entry) return entry.promise;
-    const promise = fromPlatform(kind)
+    const askedFor = lesson;
+    const loaded = fromPlatform(kind)
         .catch(() => bundled[kind]().then(mod => ({items: mod.default, tags: null, initialTag: null})))
         .then(body => {
-            rememberOurAssets(body.items);
-            cache[kind] = {data: body.items, tags: body.tags, initialTag: body.initialTag};
+            // also a load that ends after its deadline: the library opened again is there at once. Not one asked
+            // for another lesson (setLibraryLesson emptied the cache meanwhile).
+            if (askedFor === lesson) {
+                rememberOurAssets(body.items);
+                cache[kind] = {data: body.items, tags: body.tags, initialTag: body.initialTag};
+            }
             return body.items;
-        }, err => {
-            delete cache[kind];
-            throw err;
         });
+    const promise = withDeadline(loaded, LIBRARY_LOAD_MS).catch(err => {
+        if (cache[kind] && cache[kind].promise === promise) delete cache[kind];
+        throw err;
+    });
     cache[kind] = {promise};
     return promise;
 };

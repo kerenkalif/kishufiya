@@ -8,3 +8,10 @@ export const openingTag = (initialTag, allTag) => (initialTag ? initialTag.toLow
 export const librarySettled = ({canDisplay, hasData, initialTag, tagChosen, selectedTag}) => Boolean(
     canDisplay && hasData && (!initialTag || tagChosen || selectedTag === initialTag.toLowerCase())
 );
+
+// A search typed shows every category's items (the library's own rule), so the library leaves its opening category -
+// by the child's own act, like a category pressed (`tagChosen`). Until 22.11 it was not counted as one: a library that
+// opens on the lesson's category (`initialTag`) stopped being settled with the first letter typed and never was again,
+// and the lesson, which says nothing of a library that has not come to rest, took its guide away for good.
+// → the part of the library's state a search changes.
+export const searchTyped = (query, allTag) => ({filterQuery: query, selectedTag: allTag, tagChosen: true});

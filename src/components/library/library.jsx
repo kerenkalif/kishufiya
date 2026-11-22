@@ -15,7 +15,7 @@ import RemovedTrademarks from '../tw-removed-trademarks/removed-trademarks.jsx';
 import {APP_NAME} from '../../lib/brand.js';
 import {START as MARKS_START, multiPick, itemsFor} from '../../lib/kishufiya-multipick.js';
 import {notePicked} from '../kishufiya-guide/picks.js';
-import {openingTag, librarySettled} from '../kishufiya-guide/library-settled.js';
+import {openingTag, librarySettled, searchTyped} from '../kishufiya-guide/library-settled.js';
 
 import styles from './library.css';
 
@@ -252,18 +252,14 @@ class LibraryComponent extends React.Component {
         }
     }
     handleFilterChange (event) {
+        // כישופייה: a search typed leaves the opening category, and that is the child's own act (library-settled.js
+        // searchTyped): the library stays settled, as after a category pressed
+        const typed = searchTyped(event.target.value, ALL_TAG.tag);
         if (this.state.playingItem === null) {
-            this.setState({
-                filterQuery: event.target.value,
-                selectedTag: ALL_TAG.tag
-            });
+            this.setState(typed);
         } else {
             this.props.onItemMouseLeave(this.getFilteredData()[[this.state.playingItem]]);
-            this.setState({
-                filterQuery: event.target.value,
-                playingItem: null,
-                selectedTag: ALL_TAG.tag
-            });
+            this.setState({...typed, playingItem: null});
         }
     }
     handleFilterClear () {
@@ -371,6 +367,7 @@ class LibraryComponent extends React.Component {
                 onRequestClose={this.handleClose}
             >
                 <div
+                    data-kishufiya-load-failed={String(Boolean(this.props.loadFailed))}
                     data-kishufiya-settled={String(this.isSettled())}
                     hidden
                 />
@@ -470,7 +467,7 @@ class LibraryComponent extends React.Component {
                             <RemovedTrademarks />
                         </React.Fragment>
                     )}
-                    {!filteredData && (
+                    {!filteredData && !this.props.loadFailed && (
                         <div className={styles.spinnerWrapper}>
                             <Spinner
                                 large
@@ -523,6 +520,7 @@ LibraryComponent.propTypes = {
     setStopHandler: PropTypes.func,
     showPlayButton: PropTypes.bool,
     initialTag: PropTypes.string,
+    loadFailed: PropTypes.bool, // כישופייה: the list never came (library-load.js): told to the lesson, no spinner
     // כישופייה: a pick here is an add the lesson hears of (library-pick): sprites, costumes, backdrops, sounds
     tellsPicks: PropTypes.bool,
     tags: PropTypes.arrayOf(PropTypes.shape(TagButton.propTypes)),

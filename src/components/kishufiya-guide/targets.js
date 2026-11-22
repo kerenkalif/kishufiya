@@ -197,12 +197,15 @@ const libraryTagButton = label => {
 };
 // A library window also says `categories` (has it a category row at all) and `settled` (items drawn and the
 // opening category applied; library.jsx puts it on data-kishufiya-settled). Left out when no library is open.
+// `failed`: the library's list never came (data-kishufiya-load-failed, library-load.js) - it will not settle, and the
+// lesson tells the child to close it and open it again. Said only when it is so.
 export const editorWindow = () => {
     const overlay = document.querySelector(WINDOW);
     const mark = overlay && overlay.querySelector('[data-kishufiya-settled]');
     const extra = mark ? {
         settled: mark.getAttribute('data-kishufiya-settled') === 'true',
-        categories: overlay.querySelectorAll(TAG_BUTTON).length > 0
+        categories: overlay.querySelectorAll(TAG_BUTTON).length > 0,
+        ...(mark.getAttribute('data-kishufiya-load-failed') === 'true' ? {failed: true} : {})
     } : {};
     return {
         open: Boolean(overlay),
