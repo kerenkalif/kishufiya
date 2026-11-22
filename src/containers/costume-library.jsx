@@ -51,6 +51,7 @@ class CostumeLibrary extends React.PureComponent {
                 id="costumeLibrary"
                 tags={getLibraryTags('costume') || spriteTags}
                 initialTag={getLibraryInitialTag('costume')}
+                tellsPicks
                 title={this.props.intl.formatMessage(messages.libraryTitle)}
                 onItemSelected={this.handleItemSelected}
                 onRequestClose={this.props.onRequestClose}

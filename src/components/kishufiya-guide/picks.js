@@ -11,7 +11,8 @@ const md5Of = value => (typeof value === 'string' && value ? value.split('.')[0]
 
 // The name a library tile shows, said by the library at the pick itself (library.jsx handleSelect / applyMulti), in the
 // order the items are added. The lesson matches a {library: name} target by this string, so it is told as `label`
-// next to `name`. A note nobody takes (the add never came) is dropped after a few seconds.
+// next to `name`. Only the libraries whose pick is an add note it (library.jsx `tellsPicks`: not the extensions'), each
+// note is taken by one add, and one nobody takes (the add never came) is dropped after a few seconds.
 const LABEL_TTL_MS = 5000;
 let noted = [];
 export const notePicked = name => {
@@ -25,7 +26,9 @@ const takeLabel = () => {
     return first ? first.name : undefined;
 };
 
-export const watchPicks = (vm, tell, afterAdd) => {
+// `beforeAdd` / `afterAdd`: around every add that is told, so the page's request for the game waits for the add to end
+// (project-reply.js); `afterAdd` is called also when the add failed.
+export const watchPicks = (vm, tell, afterAdd, beforeAdd) => {
     if (!vm || vm.kishufiyaPicks) return;
     vm.kishufiyaPicks = true;
     let fromLibrary = false; // inside addCostumeFromLibrary, which adds through addCostume
@@ -52,6 +55,7 @@ export const watchPicks = (vm, tell, afterAdd) => {
                 });
             }
             if (!pick || !afterAdd) return own(...args);
+            if (beforeAdd) beforeAdd();
             // the add is over (or failed): the page hears of the game even when it did not change
             let result;
             try {
