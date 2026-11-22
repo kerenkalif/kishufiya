@@ -1,6 +1,6 @@
 // Which game answers which 'project-please' (project-reply.js), and when an open library has settled (library-settled.js).
 //   npx jest test/unit/kishufiya-guide
-import {projectReplies} from '../../../src/components/kishufiya-guide/project-reply.js';
+import {projectReplies, ADD_DEADLINE_MS} from '../../../src/components/kishufiya-guide/project-reply.js';
 import {openingTag, librarySettled} from '../../../src/components/kishufiya-guide/library-settled.js';
 import {watchPicks, notePicked} from '../../../src/components/kishufiya-guide/picks.js';
 
@@ -23,19 +23,35 @@ describe('project-please', () => {
     });
     test('a nonce waits for the add in progress to end; with no nonce nothing is held', () => {
         const replies = projectReplies();
-        replies.addStarted();
-        expect(replies.held()).toBe(false);
+        const first = replies.addStarted(0);
+        expect(replies.held(10)).toBe(false);
         replies.asked('pick-1');
-        expect(replies.held()).toBe(true);
-        replies.addStarted();
-        replies.addEnded();
-        expect(replies.held()).toBe(true); // the second of a multi pick is still on its way
-        replies.addEnded();
-        expect(replies.held()).toBe(false);
+        expect(replies.held(10)).toBe(true);
+        const second = replies.addStarted(20);
+        replies.addEnded(first);
+        expect(replies.held(30)).toBe(true); // the second of a multi pick is still on its way
+        replies.addEnded(second);
+        expect(replies.held(40)).toBe(false);
         expect(replies.answer()).toEqual({nonce: 'pick-1', nonces: ['pick-1']});
         replies.addEnded(); // an end with no start never holds the next request
         replies.asked('pick-2');
-        expect(replies.held()).toBe(false);
+        expect(replies.held(50)).toBe(false);
+    });
+    test('the send deadline: an add that never ends holds a nonce for ADD_DEADLINE_MS at most', () => {
+        expect(ADD_DEADLINE_MS).toBe(5000);
+        const replies = projectReplies();
+        const add = replies.addStarted(1000);
+        replies.asked('pick-1');
+        expect(replies.held(1000 + ADD_DEADLINE_MS - 1)).toBe(true);
+        expect(replies.addExpired(add, 1000 + ADD_DEADLINE_MS - 1)).toBe(false);
+        expect(replies.held(1000 + ADD_DEADLINE_MS)).toBe(false); // answered now, with the game as it is
+        expect(replies.addExpired(add, 1000 + ADD_DEADLINE_MS)).toBe(true);
+        expect(replies.owed()).toBe(true);
+        expect(replies.answer()).toEqual({nonce: 'pick-1', nonces: ['pick-1']});
+        // a newer add still within its own deadline holds the next request
+        replies.addStarted(1000 + ADD_DEADLINE_MS);
+        replies.asked('pick-2');
+        expect(replies.held(1000 + ADD_DEADLINE_MS + 1)).toBe(true);
     });
 });
 
@@ -44,11 +60,16 @@ describe('an add told to the page', () => {
     test('before and after wrap the add; a failed add is over too', async () => {
         const seen = [];
         const vm = vmOf(sound => (sound.fails ? Promise.reject(new Error('offline')) : Promise.resolve()));
-        watchPicks(vm, () => seen.push('tell'), () => seen.push('after'), () => seen.push('before'));
+        let n = 0;
+        watchPicks(vm, () => seen.push('tell'), add => seen.push(`after ${add}`), () => {
+            seen.push('before');
+            n += 1;
+            return n;
+        });
         await vm.addSound({name: 'Pop'});
-        expect(seen).toEqual(['tell', 'before', 'after']);
+        expect(seen).toEqual(['tell', 'before', 'after 1']);
         await vm.addSound({name: 'Pop', fails: true}).catch(() => {});
-        expect(seen).toEqual(['tell', 'before', 'after', 'tell', 'before', 'after']);
+        expect(seen).toEqual(['tell', 'before', 'after 1', 'tell', 'before', 'after 2']); // each add ends as itself
     });
     test('the tile label is taken by one add and not by the next', () => {
         const told = [];
