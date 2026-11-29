@@ -26,6 +26,7 @@ import randomizeSpritePosition from '../lib/randomize-sprite-position';
 import downloadBlob from '../lib/download-blob';
 import log from '../lib/log';
 import {placeInViewport} from '../lib/backpack/code-payload.js';
+import {filterSprites, libraryFiltered} from '../components/kishufiya-guide/library-filter.js';
 
 class TargetPane extends React.Component {
     constructor (props) {
@@ -109,9 +110,13 @@ class TargetPane extends React.Component {
     async handleSurpriseSpriteClick () {
         const spriteLibraryContent = await loadedOrNull(getSpriteLibrary());
         if (!spriteLibraryContent) return;
-        const surpriseSprites = spriteLibraryContent.filter(sprite =>
-            (sprite.tags.indexOf('letters') === -1) && (sprite.tags.indexOf('numbers') === -1)
-        );
+        // a step that asks for a sprite of the child's choice: the surprise comes from what the sprite window shows
+        // (library-filter.js)
+        const surpriseSprites = libraryFiltered() ?
+            filterSprites(spriteLibraryContent) :
+            spriteLibraryContent.filter(sprite =>
+                (sprite.tags.indexOf('letters') === -1) && (sprite.tags.indexOf('numbers') === -1)
+            );
         const item = surpriseSprites[Math.floor(Math.random() * surpriseSprites.length)];
         randomizeSpritePosition(item);
         this.props.vm.addSprite(JSON.stringify(item))

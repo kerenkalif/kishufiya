@@ -24,9 +24,11 @@ describe('library-filter', () => {
         expect(names(filterSprites(ITEMS))).toEqual(['Frog', 'Bat', 'Star']);
     });
 
-    test('costumes: at least that many', () => {
+    test('the editor has no rule of its own: a sprite with many costumes but not listed is not shown', () => {
+        setLibraryFilter({kind: 'sprite', names: ['ball']});
+        expect(names(filterSprites(ITEMS))).toEqual(['Ball']);
         setLibraryFilter({kind: 'sprite', minCostumes: 2});
-        expect(names(filterSprites(ITEMS))).toEqual(['Frog', 'Bat']);
+        expect(libraryFiltered()).toBe(false);
     });
 
     test('a divider stays, and a filter that fits nothing shows all (an empty window is no choice)', () => {
@@ -37,13 +39,13 @@ describe('library-filter', () => {
     });
 
     test('clear, an empty ask and another kind put the window back', () => {
-        setLibraryFilter({kind: 'sprite', minCostumes: 2});
+        setLibraryFilter({kind: 'sprite', names: ['bat']});
         setLibraryFilter({clear: true});
         expect(libraryFiltered()).toBe(false);
-        setLibraryFilter({kind: 'sprite', minCostumes: 2});
+        setLibraryFilter({kind: 'sprite', names: ['bat']});
         setLibraryFilter({kind: 'sprite'});
         expect(libraryFiltered()).toBe(false);
-        setLibraryFilter({kind: 'sprite', minCostumes: 2});
+        setLibraryFilter({kind: 'sprite', names: ['bat']});
         setLibraryFilter({kind: 'backdrop', names: ['x']});
         expect(libraryFiltered()).toBe(false);
     });

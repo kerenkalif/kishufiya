@@ -71,13 +71,13 @@
 //                                      from `guide` on purpose: it holds at every guide level, whether or not a ring is drawn.
 //                                      Other windows (a rename) and no 'names' at all: the window is as it was. A page
 //                                      from before this never sends it; an editor from before ignores it
-//   library-filter {kind: 'sprite', names?, assets?, minCostumes?} | {clear: true}
-//                                      in a step where the child chooses a sprite, the sprite window shows only the sprites that
-//                                      fit (platform sprite-need.ts libraryFilterOf, 2026-11-28): `names` the lower-case names
-//                                      (Hebrew or English) and `assets` the picture ids of the sprites that fit, or `minCostumes`
-//                                      for a sprite with at least that many costumes. No sprite fits: all are shown. Held while the
-//                                      step's mark is on show, cleared with 'guide-clear'. A page from before never sends it; an
-//                                      editor from before ignores it
+//   library-filter {kind: 'sprite', names, assets} | {clear: true}
+//                                      in a step where the child chooses a sprite, the sprite window (and the surprise button)
+//                                      offers only the sprites the platform listed (sprite-need.ts libraryFilterOf, 2026-11-28):
+//                                      `names` the lower-case names (Hebrew or English) and `assets` the picture ids. The editor
+//                                      has no rule of its own, it only checks membership. None listed: all are shown. Held while
+//                                      the step's mark is on show, cleared with 'guide-clear' (the platform conductor then says it
+//                                      again if it is still wanted). A page from before never sends it; an editor from before ignores it
 //   guide-clear  {}
 //   (session, platform SPEC-lesson-layers section 3, stage A1. The contract is session.js and its cases,
 //   test/unit/kishufiya-guide/guide-contract.cases.json - the same two files in כישופונת, so read them, not a copy of
