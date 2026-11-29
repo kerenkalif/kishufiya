@@ -1,5 +1,6 @@
-// Which `project` answers which 'project-please' (platform SPEC-editor-base 3.2, decision 77). The lesson asks for the
-// game with a nonce of its own after a pick, and stays silent until the game that carries it comes back. One rule,
+// Which `project` answers which 'project-please' (platform SPEC-editor-base 3.2, decision 77). A page may ask for the
+// game with a nonce of its own and stay silent until the game that carries it comes back; a request with no nonce is
+// answered as before (the game as it is, after 0.5s). One rule,
 // the same module in both editors (scratchjr-web src/editor/project-reply.js):
 // - every nonce asked waits in a queue until a game is said; that game echoes ALL of them (`nonces`, and `nonce`: the
 //   last, for a page that reads only one). A second request never writes over the first (two picks, a pick and a
