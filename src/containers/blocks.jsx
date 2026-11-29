@@ -47,7 +47,9 @@ import {gentlyRequestPersistentStorage} from '../lib/tw-persistent-storage.js';
 import {showRemembered} from '../lib/kishufiya-cloud.js';
 import {installScrollPolicy} from '../lib/kishufiya-scroll.js';
 import {installTidyMenu} from '../lib/kishufiya-tidy.js';
-import {keepScriptsVisible} from '../components/kishufiya-guide/keep-visible.js';
+import {
+    keepScriptsVisible, cancelKeepVisible
+} from '../components/kishufiya-guide/keep-visible.js';
 import {attachUndoWorkspace, detachUndoWorkspace, workspaceReloaded, workspaceWillReload} from '../lib/kishufiya-undo.js';
 
 // TW: Strings we add to scratch-blocks are localized here
@@ -296,6 +298,7 @@ class Blocks extends React.Component {
         this.detachVM();
         this.unmounted = true;
         detachUndoWorkspace();
+        cancelKeepVisible();
         this.workspace.dispose();
         clearTimeout(this.toolboxUpdateTimeout);
 
@@ -512,6 +515,7 @@ class Blocks extends React.Component {
             this.workspace.scale = scale;
             this.workspace.resize();
             // a position saved at another size or while hidden may show no block: then the first script is shown
+            // (also when the area is sized later)
             keepScriptsVisible();
         }
 

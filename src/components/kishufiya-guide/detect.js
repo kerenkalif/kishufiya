@@ -549,9 +549,22 @@ export const drawnBoxes = ({tag, drop, choice, label, menu}) =>
 //   counts as a view change, so it is not repeated every tick when the view cannot show the target.
 export const VIEW_IDLE_MS = 1500;
 
+// Three different "in view" tests live apart on purpose, each for another question:
+// - anyRectInView (here): ANY overlap with the code area - "would the child see a block at all" (a restored scroll).
+// - guide.js inView: the whole rect inside the area - a block is seen as the guide needs it for a ring.
+// - scriptInView (below): a whole script, or half the view of one longer than the view.
 export const anyRectInView = (rects, area) => {
     if (!area) return null;
     return rects.some(r => r.right > area.left && r.left < area.right && r.bottom > area.top && r.top < area.bottom);
+};
+
+// The idle clock of the code view. `prev` {sig, movedAt}; now: ms; sig: viewSignature; held: a pointer is down on the
+// workspace (a finger or a mouse on the background, a pinch, a block drag) or a block is in the hand. While held, or when
+// the signature changed (a scroll, a zoom, a resize), the clock restarts: idleMs counts from the last such moment.
+export const nextViewClock = (prev, {now, sig, held}) => {
+    const moved = held || sig !== prev.sig;
+    const movedAt = moved ? now : prev.movedAt;
+    return {sig, movedAt, idleMs: now - movedAt};
 };
 
 export const mayRescroll = ({unseen, dragging, idleMs}) => Boolean(unseen) && !dragging && idleMs >= VIEW_IDLE_MS;

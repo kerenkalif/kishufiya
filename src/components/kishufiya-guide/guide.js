@@ -180,13 +180,14 @@
 //                                                   told as its sprite starts to load - the next only after the one before
 //                                                   is in
 import {readRects, carriedNow, dialogBox} from './rects-dom.js';
+import {pointerHeld, watchPointerHold} from './pointer-hold.js';
 import {busyTracker} from './rects.js';
 import {setKeptBottom, setKeptTop} from '../../lib/kishufiya-key-bar.js';
 import {thumbFor, makeEditingTeller} from './sprite-thumb.js';
 import {resolve, scrollContainer, codeArea, blockAt, surrounding, uiElement, workspace, editorWindow, frameOf, codeScroller, softFound, stageFrame} from './targets.js';
 import {drawnBoxes, TOLD_HATS, GHOST_ROW, attachOf, dropBox, focusGame, forwardedKey, gameHeard, gameKey, gameState, guideMarking, keyReadNow,
     missingStep, onTheWay, passingBy, tidyStep, pointerPlace, pressingBroadcast, quietReports, ranUnder, ringAlone, ringInScreen, scriptInView,
-    scriptRan, scriptRing, mayRescroll, viewSignature, softMarkColours, reserveOf, reserveMetrics, codeAreaMessage, tellsClick, typing, typingOf, keptTyping, endEdit}
+    scriptRan, scriptRing, mayRescroll, nextViewClock, viewSignature, softMarkColours, reserveOf, reserveMetrics, codeAreaMessage, tellsClick, typing, typingOf, keptTyping, endEdit}
     from './detect.js';
 import styles from './guide.css';
 import {watchPicks} from './picks.js';
@@ -376,33 +377,28 @@ let missingSince = 0;
 let reported = null;
 let lastCategory = null;
 let scrolledTo = null; // the code block brought into view for this guide, once...
-let scrolledScale = null; // ...at this zoom: a zoom moves every block, so the code is brought to it again (scroll-target)
-const scrolledHere = id => scrolledTo === id && scrolledScale === workspace().scale;
+// A zoom moves every block, but it is the child's view change: the target is brought back only by bringBack, after
+// VIEW_IDLE_MS (viewIdleMs counts the zoom), never at once under a pinch.
+const scrolledHere = id => scrolledTo === id;
 const scrolled = id => {
     scrolledTo = id;
-    scrolledScale = workspace().scale;
 };
 // How long the code view has stood still (a scroll, a zoom, a resize, or our own scroll below): the view is brought back to
 // the target only after VIEW_IDLE_MS of that and with nothing in the child's hand (detect.js mayRescroll), never while they search.
-let viewSig = '';
-let viewMovedAt = 0;
+// The clock restarts too while a pointer is down on the workspace (pointer-hold.js: a finger on the background, a
+// pinch) or a block is in the hand (carriedNow), so the view is never moved under the child's hand.
+let viewClock = {sig: '', movedAt: 0};
 const viewIdleMs = area => {
     const ws = workspace();
-    const now = Date.now();
-    const sig = ws ? viewSignature(ws, area) : '';
-    if (sig !== viewSig) {
-        viewSig = sig;
-        viewMovedAt = now;
-    }
-    return now - viewMovedAt;
+    viewClock = nextViewClock(viewClock, {
+        now: Date.now(), sig: ws ? viewSignature(ws, area) : '', held: pointerHeld() || carriedNow()
+    });
+    return viewClock.idleMs;
 };
-const bringBack = (idleMs, unseen) => {
-    const ws = workspace();
-    return mayRescroll({unseen, dragging: Boolean(ws && ws.isDragging && ws.isDragging()), idleMs});
-};
+const bringBack = (idleMs, unseen) => mayRescroll({unseen, dragging: carriedNow() || pointerHeld(), idleMs});
 const centerOn = id => {
     workspace().centerOnBlock(id);
-    viewMovedAt = Date.now(); // our own scroll counts as a move: not repeated at once when the view cannot show it
+    viewClock = {...viewClock, movedAt: Date.now()}; // our own scroll counts as a move: not repeated at once when the view cannot show it
 };
 const DROP_MARGIN = 24; // px: a drop's outline is this far inside the code area (its scrollbar at the bottom)
 const inView = (r, area) => area &&
@@ -995,7 +991,7 @@ const drawLocates = () => {
 let tidyAsked = false;
 const tidyIfAsked = () => {
     const ws = workspace();
-    const step = tidyStep(tidyAsked, Boolean(ws && ws.isDragging && ws.isDragging()), () => tidyBlocks('wide'));
+    const step = tidyStep(tidyAsked, carriedNow(), () => tidyBlocks('wide'));
     tidyAsked = step.asked;
     if (!step.done) return;
     scrolledTo = null;
@@ -1543,6 +1539,7 @@ export const attachGuide = (theVm, sender, costumeUrlOf = null) => {
     window.addEventListener('keyup', onKey, true);
     window.addEventListener('input', e => { if (typing(e.target)) typedText = e.target.value; wake(); }, true);
     window.addEventListener('focusin', () => { typedText = null; }, true);
+    watchPointerHold();
     const inputs = [
         'pointerdown', 'mousedown', 'touchstart', 'pointerup', 'mouseup', 'touchend', 'click', 'contextmenu', 'dblclick'
     ];
