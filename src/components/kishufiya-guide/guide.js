@@ -71,6 +71,13 @@
 //                                      from `guide` on purpose: it holds at every guide level, whether or not a ring is drawn.
 //                                      Other windows (a rename) and no 'names' at all: the window is as it was. A page
 //                                      from before this never sends it; an editor from before ignores it
+//   library-filter {kind: 'sprite', names?, assets?, minCostumes?} | {clear: true}
+//                                      in a step where the child chooses a sprite, the sprite window shows only the sprites that
+//                                      fit (platform sprite-need.ts libraryFilterOf, 2026-11-28): `names` the lower-case names
+//                                      (Hebrew or English) and `assets` the picture ids of the sprites that fit, or `minCostumes`
+//                                      for a sprite with at least that many costumes. No sprite fits: all are shown. Held while the
+//                                      step's mark is on show, cleared with 'guide-clear'. A page from before never sends it; an
+//                                      editor from before ignores it
 //   guide-clear  {}
 //   (session, platform SPEC-lesson-layers section 3, stage A1. The contract is session.js and its cases,
 //   test/unit/kishufiya-guide/guide-contract.cases.json - the same two files in כישופונת, so read them, not a copy of
@@ -253,6 +260,7 @@ import {costumePickedMessage} from './costume-pick.js';
 import {SNAP_RADIUS} from '../../lib/kishufiya-tidy-layout.js';
 import tidyBlocks from '../../lib/kishufiya-tidy.js';
 import {setNameAsk} from './name-ask.js';
+import {setLibraryFilter} from './library-filter.js';
 import {answerId, asking, guideOf, hearWith, heard, inSession, opens, locateOf, looked, newContract, reasonSaid, toldAnew} from './session.js';
 import {openMenuRects} from './open-menus.js';
 import {ownNow, withOwn} from '../../lib/kishufiya-showing.js';
@@ -1506,6 +1514,9 @@ const handleSaid = msg => {
             lastAt = '';
         }
         break;
+    case 'library-filter':
+        setLibraryFilter(msg);
+        break;
     case 'guide-scroll':
         // the base's decision, done: a box scrolled to a target (targets.js scrollContainer)
         if ((state.guide && answerId(msg) === state.guide.id) || locateOf(state.contract, answerId(msg))) scrollContainer(msg.container, msg.top, msg.left);
@@ -1534,6 +1545,7 @@ const handleSaid = msg => {
         toldFrame = null;
         shownTold = null;
         setNameAsk({clear: true});
+        setLibraryFilter({clear: true});
         state.guide = null;
         state.snapOnlyGuide = null;
         snapDrag = null; // a drag in the hand when the guide went has no lock

@@ -10,6 +10,7 @@ import randomizeSpritePosition from '../lib/randomize-sprite-position';
 import spriteTags from '../lib/libraries/sprite-tags';
 
 import {tellMultiAdd} from '../components/kishufiya-guide/guide.js';
+import {filterSprites} from '../components/kishufiya-guide/library-filter.js';
 import LibraryComponent from '../components/library/library.jsx';
 
 const messages = defineMessages({
@@ -64,7 +65,7 @@ class SpriteLibrary extends React.PureComponent {
     render () {
         return (
             <LibraryComponent
-                data={this.state.data.then ? null : this.state.data}
+                data={this.state.data.then ? null : filterSprites(this.state.data)}
                 loadFailed={Boolean(this.state.loadFailed)}
                 id="spriteLibrary"
                 tags={getLibraryTags('sprite') || spriteTags}
