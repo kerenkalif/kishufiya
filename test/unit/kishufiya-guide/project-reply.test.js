@@ -1,5 +1,6 @@
 // Which game answers which 'project-please' (project-reply.js), and when an open library has settled (library-settled.js).
 //   npx jest test/unit/kishufiya-guide
+import {projectPlan} from '../../../src/components/kishufiya-guide/plain-request.js';
 import {projectReplies, ADD_DEADLINE_MS} from '../../../src/components/kishufiya-guide/project-reply.js';
 import shared from '../../../src/components/kishufiya-guide/project-reply.cases.json';
 import {openingTag, librarySettled, searchTyped} from '../../../src/components/kishufiya-guide/library-settled.js';
@@ -26,6 +27,25 @@ describe('project-please', () => {
             else throw new Error(`unknown step ${step.do}`);
         });
     }));
+});
+
+// Keren's rule (29.11): a request with no nonce is answered as before, whatever add is in flight.
+describe('a request with no nonce while an add is in flight', () => {
+    test('is answered after the 500ms with the game as it is, and the waiting nonces stay owed', () => {
+        const replies = projectReplies();
+        replies.addStarted(0);
+        replies.asked('pick-1');
+        expect(projectPlan(replies, 1000, false)).toEqual({send: false, echo: false}); // the nonce alone waits
+        expect(projectPlan(replies, 1000, true)).toEqual({send: true, echo: false}); // a plain one is answered, no echo
+        expect(replies.owed()).toBe(true); // the nonce is still waiting for its add
+        expect(replies.answer()).toEqual({nonce: 'pick-1', nonces: ['pick-1']}); // and gets the game after the add
+    });
+    test('with no add in flight everything is answered at once, echoing what waits', () => {
+        const replies = projectReplies();
+        replies.asked('pick-1');
+        expect(projectPlan(replies, 1000, true)).toEqual({send: true, echo: true});
+        expect(projectPlan(replies, 1000, false)).toEqual({send: true, echo: true});
+    });
 });
 
 describe('an add told to the page', () => {

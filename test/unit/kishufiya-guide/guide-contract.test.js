@@ -6,6 +6,8 @@ import {readFileSync} from 'fs';
 import {join} from 'path';
 import {CAPS, CONTRACT_VERSION, opens, answerId, asking, heard, inSession, locateOf, looked, newContract, reasonSaid}
     from '../../../src/components/kishufiya-guide/session.js';
+import {projectReplies} from '../../../src/components/kishufiya-guide/project-reply.js';
+import {librarySettled} from '../../../src/components/kishufiya-guide/library-settled.js';
 
 const contract = JSON.parse(readFileSync(join(__dirname, 'guide-contract.cases.json'), 'utf8'));
 
@@ -32,9 +34,21 @@ const run = (state, step) => {
 };
 
 describe('the guide contract, the same cases in both editors', () => {
-    test('this build speaks the version of the cases, and says the caps they name', () => {
+    test('this build speaks the version of the cases', () => {
         expect(CONTRACT_VERSION).toBe(contract.version);
-        expect([...CAPS]).toEqual(contract.caps);
+    });
+    // The cases list the caps the PROTOCOL knows. An editor says the ones it implements: a subset (kishufonet does not
+    // say 'reply' yet), and each one it says is really implemented here.
+    test('the caps this build says are caps of the protocol, and each is implemented', () => {
+        const implemented = {
+            session: typeof opens === 'function' && typeof heard === 'function',
+            locate: typeof locateOf === 'function' && typeof looked === 'function',
+            reply: typeof projectReplies === 'function' && typeof librarySettled === 'function'
+        };
+        for (const cap of CAPS) {
+            expect(contract.caps).toContain(cap);
+            expect([cap, implemented[cap]]).toEqual([cap, true]);
+        }
     });
     for (const one of contract.cases) {
         test(one.name, () => {

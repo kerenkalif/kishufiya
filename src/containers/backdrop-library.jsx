@@ -29,7 +29,7 @@ class BackdropLibrary extends React.Component {
         };
     }
     componentDidMount () {
-        // the list, or the load failed: the window says so and the lesson tells the child (library-load.js)
+        // the list, or the load failed: the window says so to the platform for its log, the child sees the spinner as before (library-load.js)
         whenLoaded(this.state.data, data => this.setState({data}), () => this.setState({loadFailed: true}));
     }
     handleItemSelect (item) {

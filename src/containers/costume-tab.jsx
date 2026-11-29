@@ -36,6 +36,7 @@ import surpriseIcon from '../components/action-menu/icon--surprise.svg';
 import searchIcon from '../components/action-menu/icon--search.svg';
 
 import {getCostumeLibrary, getBackdropLibrary} from '../lib/libraries/tw-async-libraries';
+import {loadedOrNull} from '../lib/libraries/library-load';
 
 let messages = defineMessages({
     addLibraryBackdropMsg: {
@@ -173,7 +174,8 @@ class CostumeTab extends React.Component {
         this.handleNewCostume(emptyCostume(name));
     }
     async handleSurpriseCostume () {
-        const costumeLibraryContent = await getCostumeLibrary();
+        const costumeLibraryContent = await loadedOrNull(getCostumeLibrary());
+        if (!costumeLibraryContent) return;
         const item = costumeLibraryContent[Math.floor(Math.random() * costumeLibraryContent.length)];
         const vmCostume = {
             name: item.name,
@@ -186,7 +188,8 @@ class CostumeTab extends React.Component {
         this.handleNewCostume(vmCostume, true /* fromCostumeLibrary */);
     }
     async handleSurpriseBackdrop () {
-        const backdropLibraryContent = await getBackdropLibrary();
+        const backdropLibraryContent = await loadedOrNull(getBackdropLibrary());
+        if (!backdropLibraryContent) return;
         const item = backdropLibraryContent[Math.floor(Math.random() * backdropLibraryContent.length)];
         const vmCostume = {
             name: item.name,

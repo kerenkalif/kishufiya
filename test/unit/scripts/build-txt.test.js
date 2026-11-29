@@ -2,7 +2,7 @@
 //   npx jest test/unit/scripts/build-txt
 import fs from 'fs';
 import path from 'path';
-const {drawsOf, buildTxt, hashOf, replyCasesPass} = require('../../../scripts/build-txt.js');
+const {drawsOf, buildTxt, hashOf, casesPass} = require('../../../scripts/build-txt.js');
 
 describe('build-txt', () => {
     test('the draws are the names of draws.txt, comments and blank lines skipped', () => {
@@ -27,11 +27,12 @@ describe('build-txt', () => {
     test('the reply cases are played before the hash is written: a failing rule writes no BUILD.txt', () => {
         const calls = [];
         const root = path.join(__dirname, '../../..');
-        expect(replyCasesPass(root, (bin, args, options) => calls.push({args, options}))).toBe(true);
+        expect(casesPass(root, (bin, args, options) => calls.push({args, options}))).toBe(true);
         // the editor's own test, from the editor's folder whatever the caller's
         expect(calls[0].args).toContain('test/unit/kishufiya-guide/project-reply.test.js');
+        expect(calls[0].args).toContain('test/unit/kishufiya-guide/guide-contract.test.js');
         expect(calls[0].options.cwd).toBe(root);
-        expect(replyCasesPass(root, () => {
+        expect(casesPass(root, () => {
             throw new Error('jest exited 1');
         })).toBe(false);
     });

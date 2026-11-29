@@ -16,6 +16,7 @@ import {recordSpriteDeletion} from '../lib/kishufiya-deletions.js';
 import DragConstants from '../lib/drag-constants';
 import TargetPaneComponent from '../components/target-pane/target-pane.jsx';
 import {getSpriteLibrary} from '../lib/libraries/tw-async-libraries';
+import {loadedOrNull} from '../lib/libraries/library-load';
 import {handleFileUpload, spriteUpload} from '../lib/file-uploader.js';
 import sharedMessages from '../lib/shared-messages';
 import {emptySprite} from '../lib/empty-assets';
@@ -111,7 +112,8 @@ class TargetPane extends React.Component {
         }
     }
     async handleSurpriseSpriteClick () {
-        const spriteLibraryContent = await getSpriteLibrary();
+        const spriteLibraryContent = await loadedOrNull(getSpriteLibrary());
+        if (!spriteLibraryContent) return;
         const surpriseSprites = spriteLibraryContent.filter(sprite =>
             (sprite.tags.indexOf('letters') === -1) && (sprite.tags.indexOf('numbers') === -1)
         );

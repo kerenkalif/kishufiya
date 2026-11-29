@@ -33,7 +33,8 @@
  *     msg {type: 'project-please', nonce?} -> {type: 'project', project, nonce?, nonces?}: every nonce asked
  *     waits until a game is said and that game echoes them all (nonces; nonce = the last), after any add in
  *     progress has ended (a hung one: 30 seconds at most), and even when the game did not change
- *     (project-reply.js); also
+ *     (project-reply.js); a request with NO nonce is answered after 500ms with the game as it is, also while an
+ *     add is in flight, and leaves the nonces waiting for the add; also
  *     after every library pick, changed or not: the game as project.json, also sent a
  *     moment after every change - the lesson opens a step once the game shows it done
  *     every other msg is the guide's: pointing, freezing, picking (components/kishufiya-guide/guide.js)
@@ -78,6 +79,7 @@ import {attachGuide, handleGuide, setPickedHandler} from '../components/kishufiy
 import getCostumeUrl from '../lib/get-costume-url';
 import {CAPS, opens} from '../components/kishufiya-guide/session.js';
 import {stageModeMessage} from '../components/kishufiya-guide/detect.js';
+import {projectPlan} from '../components/kishufiya-guide/plain-request.js';
 import {projectReplies, ADD_DEADLINE_MS} from '../components/kishufiya-guide/project-reply.js';
 import {attachCloud, readCloud} from '../lib/kishufiya-cloud.js';
 import {setMenus} from '../lib/kishufiya-menus.js';
@@ -154,21 +156,29 @@ const replies = projectReplies();
 // The game is said even unchanged. It stays so until a game IS said: a change a moment later restarts the timer
 // and must not drop it (until 22.11 it did, and a request for an unchanged game was never answered).
 let sayAgain = false;
-const sendProject = (again = false) => {
+// A 'project-please' with no nonce asked for the game as it is (the lesson's "which sprite has this block", a pick's
+// question): it is answered after the 500ms exactly as before, also while an add is in flight and a nonce waits. The
+// waiting nonces stay owed: the add's end answers them with the game after the add.
+let plainAsked = false;
+const sendProject = (again = false, plain = false) => {
     if (again) sayAgain = true;
+    if (plain) plainAsked = true;
     clearTimeout(projectTimer);
     projectTimer = setTimeout(() => {
         if (!vm) return;
         // a nonce waits and an add is still on its way: the game does not hold the pick yet. The add's end sends,
-        // or its deadline (below).
-        if (replies.held(Date.now())) return;
+        // or its deadline (below). Not for a request that carried no nonce.
+        const plan = projectPlan(replies, Date.now(), plainAsked);
+        if (!plan.send) return;
+        plainAsked = false;
         // the blocks' own ids, not short ones made up for saving: the lesson rings a block of the child's by
         // its id, and a block just added had another id in the editor (2026-10-25)
         const project = vm.toJSON(null, {allowOptimization: false});
         if (project === lastSent && !sayAgain && !replies.owed()) return;
         sayAgain = false;
         lastSent = project;
-        post({kishufiya: 'to-lesson', msg: {type: 'project', project, ...replies.answer()}});
+        // not echo: the game as it is, with no echo - the nonces still wait for their add
+        post({kishufiya: 'to-lesson', msg: {type: 'project', project, ...(plan.echo ? replies.answer() : {})}});
     }, 500);
 };
 
@@ -195,7 +205,7 @@ setPickedHandler(add => {
 const fromLesson = msg => {
     if (msg.type === 'project-please') {
         replies.asked(msg.nonce);
-        sendProject(true);
+        sendProject(true, typeof msg.nonce === 'undefined' || msg.nonce === null);
     } else handleGuide(msg, answer => post({kishufiya: 'to-lesson', msg: answer}));
 };
 

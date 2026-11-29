@@ -467,7 +467,7 @@ class LibraryComponent extends React.Component {
                             <RemovedTrademarks />
                         </React.Fragment>
                     )}
-                    {!filteredData && !this.props.loadFailed && (
+                    {!filteredData && (
                         <div className={styles.spinnerWrapper}>
                             <Spinner
                                 large
@@ -520,7 +520,7 @@ LibraryComponent.propTypes = {
     setStopHandler: PropTypes.func,
     showPlayButton: PropTypes.bool,
     initialTag: PropTypes.string,
-    loadFailed: PropTypes.bool, // כישופייה: the list never came (library-load.js): told to the lesson, no spinner
+    loadFailed: PropTypes.bool, // כישופייה: the list never came (library-load.js): told to the platform for its log; the spinner stays as it was
     // כישופייה: a pick here is an add the lesson hears of (library-pick): sprites, costumes, backdrops, sounds
     tellsPicks: PropTypes.bool,
     tags: PropTypes.arrayOf(PropTypes.shape(TagButton.propTypes)),
