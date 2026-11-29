@@ -3,7 +3,8 @@
   "version": 3,
   "caps": [
     "session",
-    "locate"
+    "locate",
+    "reply"
   ],
   "after": 500,
   "reasons": {
@@ -40,7 +41,8 @@
                 "type": "engine-welcome",
                 "caps": [
                   "session",
-                  "locate"
+                  "locate",
+                  "reply"
                 ],
                 "session": 0
               }
@@ -142,7 +144,8 @@
                 "type": "engine-welcome",
                 "caps": [
                   "session",
-                  "locate"
+                  "locate",
+                  "reply"
                 ],
                 "session": 3
               }
@@ -210,7 +213,8 @@
                 "type": "engine-welcome",
                 "caps": [
                   "session",
-                  "locate"
+                  "locate",
+                  "reply"
                 ],
                 "session": 4
               }
@@ -264,7 +268,8 @@
                 "type": "engine-welcome",
                 "caps": [
                   "session",
-                  "locate"
+                  "locate",
+                  "reply"
                 ],
                 "session": 0
               }
@@ -358,7 +363,8 @@
                 "type": "engine-welcome",
                 "caps": [
                   "session",
-                  "locate"
+                  "locate",
+                  "reply"
                 ],
                 "session": 900
               }
