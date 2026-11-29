@@ -4,6 +4,7 @@
 // fake timers for its frame loop.
 //   npx jest test/unit/kishufiya-guide/script-ring-draw
 import {attachGuide, handleGuide} from '../../../src/components/kishufiya-guide/guide.js';
+import {VIEW_IDLE_MS} from '../../../src/components/kishufiya-guide/detect.js';
 
 // the CSS module's class names as themselves, to find the guide's parts by them
 jest.mock('../../../src/components/kishufiya-guide/guide.css', () => ({
@@ -97,6 +98,11 @@ let onCentre = () => {};
 const ws = {
     RTL: true,
     scale: 0.675,
+    scrollX: 0,
+    // the view moves when the scene does (a scroll of the code): what the guide's idle clock reads
+    get scrollY () {
+        return dy + (scriptAt ? scriptAt.top : 0);
+    },
     getBlockById: id => blocks[id] || null,
     getParentSvg: () => ({getBoundingClientRect: () => ({left: 0, top: 0, right: 900, bottom: 700, width: 900, height: 700})}),
     getFlyout: () => null,
@@ -382,11 +388,11 @@ describe('every marking tells, and marks, only the part seen', () => {
         expect(lastAt()).toMatchObject({id: 33, rect: {left: 300, top: 500, width: 260, height: 200}, via: 'script'});
     });
     test('quiet, all of it under the palette: told not there (no rect), never missing (quiet keeps out of view to ' +
-        'itself), nothing scrolled', () => {
+        'itself), the code scrolled to it (keep-visible, 29.11: only the view moves)', () => {
         scriptAt = rect(950, 100, 1100, 300);
         handleGuide({type: 'guide', id: 34, target: SCRIPT, quiet: true});
-        jest.advanceTimersByTime(900);
-        expect(centred).toEqual([]);
+        jest.advanceTimersByTime(VIEW_IDLE_MS + 300);
+        expect(centred).toEqual(['hat']);
         expect(lastAt()).toMatchObject({id: 34, rect: null});
         expect(told.filter(msg => msg.type === 'guide-missing' && msg.id === 34)).toEqual([]);
     });
@@ -463,5 +469,23 @@ describe('seen well once, the child\'s own scrolling is left alone', () => {
         expect(centred).toEqual([]);
         expect(ringBox()).toEqual({left: 296, top: 0, width: 268, height: 96});
         expect(lastAt().rect).toEqual({left: 300, top: 0, width: 260, height: 92});
+    });
+    test('...and once the child has stood still for the idle time, the code is brought back to it (keep-visible, 29.11)', () => {
+        handleGuide({type: 'guide', id: 46, target: SCRIPT});
+        jest.advanceTimersByTime(250);
+        dy = -600; // scrolled away, out of the view
+        jest.advanceTimersByTime(VIEW_IDLE_MS - 300);
+        expect(centred).toEqual([]);
+        jest.advanceTimersByTime(600);
+        expect(centred).toEqual(['hat']);
+    });
+    test('...but never while a block is in the hand of the child', () => {
+        handleGuide({type: 'guide', id: 47, target: SCRIPT});
+        jest.advanceTimersByTime(250);
+        dy = -600;
+        ws.isDragging = () => true;
+        jest.advanceTimersByTime(VIEW_IDLE_MS * 3);
+        expect(centred).toEqual([]);
+        delete ws.isDragging;
     });
 });

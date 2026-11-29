@@ -186,7 +186,7 @@ import {thumbFor, makeEditingTeller} from './sprite-thumb.js';
 import {resolve, scrollContainer, codeArea, blockAt, surrounding, uiElement, workspace, editorWindow, frameOf, codeScroller, softFound, stageFrame} from './targets.js';
 import {drawnBoxes, TOLD_HATS, GHOST_ROW, attachOf, dropBox, focusGame, forwardedKey, gameHeard, gameKey, gameState, guideMarking, keyReadNow,
     missingStep, onTheWay, passingBy, tidyStep, pointerPlace, pressingBroadcast, quietReports, ranUnder, ringAlone, ringInScreen, scriptInView,
-    scriptRan, scriptRing, softMarkColours, reserveOf, reserveMetrics, codeAreaMessage, tellsClick, typing, typingOf, keptTyping, endEdit}
+    scriptRan, scriptRing, mayRescroll, viewSignature, softMarkColours, reserveOf, reserveMetrics, codeAreaMessage, tellsClick, typing, typingOf, keptTyping, endEdit}
     from './detect.js';
 import styles from './guide.css';
 import {watchPicks} from './picks.js';
@@ -381,6 +381,28 @@ const scrolledHere = id => scrolledTo === id && scrolledScale === workspace().sc
 const scrolled = id => {
     scrolledTo = id;
     scrolledScale = workspace().scale;
+};
+// How long the code view has stood still (a scroll, a zoom, a resize, or our own scroll below): the view is brought back to
+// the target only after VIEW_IDLE_MS of that and with nothing in the child's hand (detect.js mayRescroll), never while they search.
+let viewSig = '';
+let viewMovedAt = 0;
+const viewIdleMs = area => {
+    const ws = workspace();
+    const now = Date.now();
+    const sig = ws ? viewSignature(ws, area) : '';
+    if (sig !== viewSig) {
+        viewSig = sig;
+        viewMovedAt = now;
+    }
+    return now - viewMovedAt;
+};
+const bringBack = (idleMs, unseen) => {
+    const ws = workspace();
+    return mayRescroll({unseen, dragging: Boolean(ws && ws.isDragging && ws.isDragging()), idleMs});
+};
+const centerOn = id => {
+    workspace().centerOnBlock(id);
+    viewMovedAt = Date.now(); // our own scroll counts as a move: not repeated at once when the view cannot show it
 };
 const DROP_MARGIN = 24; // px: a drop's outline is this far inside the code area (its scrollbar at the bottom)
 const inView = (r, area) => area &&
@@ -780,7 +802,11 @@ const drawGuide = () => {
     const whole = resolve(state.guide.target, vm);
     const area = codeArea();
     const found = seenPart(whole, area);
+    const idleMs = viewIdleMs(area);
     if (state.guide.quiet) {
+        // a quiet guide draws nothing, but the code is still brought into view when its block is out of it and
+        // the child is idle (only the view moves, never a block)
+        if (found.offscreen && found.block && bringBack(idleMs, true)) centerOn(found.block.id);
         // nothing drawn or scrolled: where it is (or that it is missing), and what is on it for a click
         if (found.offscreen) found.missing = 'offscreen';
         if (found.missing) {
@@ -804,9 +830,11 @@ const drawGuide = () => {
     if (ringAlone(whole.via) && found.block && seenWell(whole, area)) scrolled(found.block.id);
     // a block of the code out of sight: the code area scrolls to it, once (the palette never does) - a whole script
     // when it is not seen as well as the area can show it (seenWell)
-    if (found.block && !scrolledHere(found.block.id) && (found.offscreen || !seenWell(whole, area))) {
+    // ...and again, whenever it leaves the view and the child has been still (bringBack), not only that once
+    const outOfSight = found.block && (found.offscreen || !seenWell(whole, area));
+    if (outOfSight && (!scrolledHere(found.block.id) || bringBack(idleMs, true))) {
         scrolled(found.block.id);
-        workspace().centerOnBlock(found.block.id);
+        centerOn(found.block.id);
         hideGuide();
         return;
     }
@@ -815,9 +843,9 @@ const drawGuide = () => {
     const dropBottom = found.drop && (found.slot ? found.slot.bottom : found.drop.y + GHOST_ROW);
     const dropTop = found.drop && (found.slot ? found.slot.top : found.drop.y);
     const dropOut = found.drop && area && (dropTop < area.top + DROP_MARGIN || dropBottom + DROP_MARGIN > area.bottom);
-    if (dropOut && found.anchor && !scrolledHere(found.anchor.id)) {
+    if (dropOut && found.anchor && (!scrolledHere(found.anchor.id) || bringBack(idleMs, true))) {
         scrolled(found.anchor.id);
-        workspace().centerOnBlock(found.anchor.id);
+        centerOn(found.anchor.id);
         hideGuide();
         return;
     }

@@ -538,3 +538,36 @@ export const tidyStep = (asked, dragging, tidy) => {
 export const drawnBoxes = ({tag, drop, choice, label, menu}) =>
     [tag, drop, choice, label, menu].filter(box => box && box.width > 0 && box.height > 0)
         .map(box => ({left: box.left, top: box.top, width: box.width, height: box.height}));
+
+// Keeping the code in sight (iPad 29.11: a code area with no block in it, "refresh fixes it"). Pure decisions, no DOM:
+// - anyRectInView: is any part of any of these rects (screen px, {left, top, right, bottom}) inside the code area?
+//   The test for "would the child see a block at all" after a scroll position is restored; a null area (no code
+//   area yet) says nothing.
+// - mayRescroll: may the editor bring the target back into view by itself now? Only when it is out of view, no
+//   block is in the child's hand, and the view has stood still for VIEW_IDLE_MS (the child's own scroll, ours, a
+//   zoom): the child's own search is never fought (it jumped back while they searched, 2026-11-09). Our own scroll
+//   counts as a view change, so it is not repeated every tick when the view cannot show the target.
+export const VIEW_IDLE_MS = 1500;
+
+export const anyRectInView = (rects, area) => {
+    if (!area) return null;
+    return rects.some(r => r.right > area.left && r.left < area.right && r.bottom > area.top && r.top < area.bottom);
+};
+
+export const mayRescroll = ({unseen, dragging, idleMs}) => Boolean(unseen) && !dragging && idleMs >= VIEW_IDLE_MS;
+
+// The script to show when none is in view: the first one as it is read, from the top, from the side the code begins on
+// (right-to-left: the right). `blocks`: [{id, x, y}], x the left edge. → the id, or null.
+export const firstScriptId = (blocks, rtl) => {
+    let best = null;
+    for (const b of blocks) {
+        if (!best || b.y < best.y || (b.y === best.y && (rtl ? b.x > best.x : b.x < best.x))) best = b;
+    }
+    return best ? best.id : null;
+};
+
+// What the view looks like: when this changes the view moved (a scroll, a zoom, a resize of the area).
+export const viewSignature = (ws, area) => [
+    Math.round(ws.scrollX), Math.round(ws.scrollY), ws.scale,
+    area ? [Math.round(area.left), Math.round(area.top), Math.round(area.right), Math.round(area.bottom)] : null
+].join(',');
