@@ -116,7 +116,7 @@ const UI = {
     'variable-kept': '[class*="prompt_cloud-option_"]',
     'library-search': '[class*="library_filter-input_"], [class*="filter_filter-input_"]'
 };
-import {tileEndOf, tilePlace} from './value-mark.js';
+import {tileEndOf, tilePlace, paletteEndOf} from './value-mark.js';
 import {SCRIPTS_ID, coveredBy, fieldInPane, firstScriptSpot, libraryMissing, samplePoints, scriptsScrollX, scriptsScrollY, scriptsScroller, spriteOnStage, stagePointOf, stagePointOnScreen,
     typing} from './detect.js';
 
@@ -390,6 +390,14 @@ export const tileEnd = (target, found, vm) => {
     if (!rect) return null;
     const list = spriteScroller(tile).scroller;
     return tilePlace(rect, list ? scrollerBox(list.id) : null);
+};
+
+// Where a block to delete is let go: the block palette's visible box (the target's `toPalette`; both editors delete a block by dragging it
+// there), reported like a tile end (drop / dropRect / accept all that box, 'clip'). null: no palette end, the ring is not a block, or no palette on screen.
+export const paletteEnd = (target, found) => {
+    if (!paletteEndOf(target) || !found || found.via !== 'block') return null;
+    const box = scrollerBox('palette');
+    return box ? tilePlace(box, box) : null;
 };
 
 // A target of one sprite while another is open: that sprite's tile, to open it first - a palette block,

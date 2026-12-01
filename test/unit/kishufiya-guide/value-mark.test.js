@@ -3,7 +3,7 @@
 //   npx jest test/unit/kishufiya-guide/value-mark
 import fs from 'fs';
 import path from 'path';
-import {signTagOf, signShownAt, keyLabelOf, valueTagOf, tagPlace, TAG_GAP, choiceOf, choiceIndex, openMenuItems, MENU_ITEM, tileEndOf, tilePlace} from
+import {signTagOf, signShownAt, keyLabelOf, valueTagOf, tagPlace, TAG_GAP, choiceOf, choiceIndex, openMenuItems, MENU_ITEM, tileEndOf, tilePlace, paletteEndOf} from
     '../../../src/components/kishufiya-guide/value-mark.js';
 
 const rect = (left, top, right, bottom) => ({left, top, right, bottom, width: right - left, height: bottom - top});
@@ -185,8 +185,19 @@ describe('the trash sign and the tile end of a drag (platform decision 0055, rev
         expect(tilePlace(tile, list)).toEqual({rect: tile, accept: list, x: 40, y: 340});
         expect(tilePlace(tile, null).accept).toBe(tile);
     });
+    test('a delete drawn to the palette only with toPalette true and the delete sign; old platform keeps ring + trash', () => {
+        expect(paletteEndOf({signs: {act: 'delete'}, toPalette: true})).toBe(true);
+        expect(paletteEndOf({signs: {act: 'delete'}})).toBe(false);
+        expect(paletteEndOf({signs: {act: 'delete'}, toPalette: 'yes'})).toBe(false);
+        expect(paletteEndOf({signs: {act: 'drag'}, toPalette: true})).toBe(false);
+        expect(paletteEndOf(null)).toBe(false);
+    });
+    test('the palette end is the place: the palette box is both frame and accept, centre is the trash point', () => {
+        const box = {left: 0, top: 100, right: 300, bottom: 700};
+        expect(tilePlace(box, box)).toEqual({rect: box, accept: box, x: 150, y: 400});
+    });
     test('this build says it draws both', () => {
         const draws = fs.readFileSync(path.join(__dirname, '../../../scripts/draws.txt'), 'utf8').split(/\s+/).map(l => l.trim()).filter(l => l && l[0] !== '#');
-        expect(draws).toEqual(expect.arrayContaining(['delete', 'toTile']));
+        expect(draws).toEqual(expect.arrayContaining(['delete', 'toTile', 'toPalette']));
     });
 });

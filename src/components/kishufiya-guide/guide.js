@@ -146,7 +146,9 @@
 //                                                   For a target with `toTile: {sprite, spriteKey}` (a place beside `to`: the block is let go on that
 //                                                   sprite's tile; this editor finds the tile by `sprite`) the place is the tile: `drop` its centre,
 //                                                   `dropRect` its box, `accept` the sprite list's visible box, `dropKind` 'clip'.
-//   target.signs.act 'delete': a trash can by the ring, drawn only at a ring on a block of the code (value-mark.js signShownAt)
+//                                                   With `toPalette: true` beside a 'delete' sign the place is the block palette's visible box (the same
+//                                                   drop / dropRect / accept / 'clip'), and the trash can is drawn there, at the arrow's end.
+//   target.signs.act 'delete': a trash can by the ring (at the palette's box with `toPalette`), drawn only at a ring on a block of the code (value-mark.js signShownAt)
 //   ui {name: 'run' | 'flag' | 'stop'}              a run / the green flag itself / the stop sign
 //   script-ran {hat, key?, sprites, from?, blocks, changed, done}
 //                                                   scripts a hat started (the flag, a key - `key` its Scratch
@@ -188,7 +190,7 @@ import {pointerHeld, watchPointerHold} from './pointer-hold.js';
 import {busyTracker} from './rects.js';
 import {setKeptBottom, setKeptTop} from '../../lib/kishufiya-key-bar.js';
 import {thumbFor, makeEditingTeller} from './sprite-thumb.js';
-import {resolve, tileEnd, scrollContainer, codeArea, blockAt, surrounding, uiElement, workspace, editorWindow, frameOf, codeScroller, softFound, stageFrame} from './targets.js';
+import {resolve, tileEnd, paletteEnd, scrollContainer, codeArea, blockAt, surrounding, uiElement, workspace, editorWindow, frameOf, codeScroller, softFound, stageFrame} from './targets.js';
 import {drawnBoxes, TOLD_HATS, GHOST_ROW, attachOf, dropBox, focusGame, forwardedKey, gameHeard, gameKey, gameState, guideMarking, keyReadNow,
     missingStep, onTheWay, passingBy, tidyStep, pointerPlace, pressingBroadcast, quietReports, ranUnder, ringAlone, ringInScreen, scriptInView,
     scriptRan, scriptRing, mayRescroll, nextViewClock, viewSignature, softMarkColours, reserveOf, reserveMetrics, codeAreaMessage, tellsClick, typing, typingOf, keptTyping, endEdit}
@@ -740,7 +742,8 @@ const drawValue = found => {
     valueTag.style.display = text === null ? 'none' : 'block';
     if (text !== null) {
         if (valueTag.textContent !== text) valueTag.textContent = text;
-        at = tagPlace(found.rect, {width: valueTag.offsetWidth, height: valueTag.offsetHeight},
+        // a delete drawn to the palette: the trash sits at the arrow's end (the palette's box), not by the ring
+        at = tagPlace(found.palette && found.tile ? {left: found.tile.x, right: found.tile.x, top: found.tile.y, bottom: found.tile.y} : found.rect, {width: valueTag.offsetWidth, height: valueTag.offsetHeight},
             {width: window.innerWidth, height: window.innerHeight}, Boolean(found.label));
         valueTag.style.left = `${at.left}px`;
         valueTag.style.top = `${at.top}px`;
@@ -805,8 +808,11 @@ const drawGuide = () => {
     const whole = resolve(state.guide.target, vm);
     const area = codeArea();
     const found = seenPart(whole, area);
-    const tile = tileEnd(state.guide.target, found, vm); // a block to be let go on a sprite's tile: the tile is the place (guide-at drop)
+    // a block to be let go on a sprite's tile, or (a delete) on the block palette: that box is the place (guide-at drop)
+    const palette = paletteEnd(state.guide.target, found);
+    const tile = palette || tileEnd(state.guide.target, found, vm);
     if (tile) found.tile = tile;
+    if (palette) found.palette = true;
     const idleMs = viewIdleMs(area);
     if (state.guide.quiet) {
         // a quiet guide draws nothing, but the code is still brought into view when its block is out of it and

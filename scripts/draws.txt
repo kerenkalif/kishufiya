@@ -6,3 +6,4 @@ key
 pick
 delete
 toTile
+toPalette
