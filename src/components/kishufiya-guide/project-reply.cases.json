@@ -1,0 +1,73 @@
+{
+  "about": "Which `project` answers which 'project-please' (SPEC-editor-base 3.2). ONE file, byte for byte the same in the platform (src/lib/lesson/), kishufiya (src/components/kishufiya-guide/) and kishufonet (src/editor/): each editor's project-reply test plays these cases, each build writes this file's hash to BUILD.txt, and the platform's editor-platform test holds both hashes to its own copy. Change it in the platform first, then copy it to both editors.",
+  "deadlineMs": 30000,
+  "cases": [
+    {
+      "name": "a request with no nonce owes nothing, echoes nothing and is never held",
+      "steps": [
+        { "do": "addStarted", "at": 0, "as": "a" },
+        { "do": "asked" },
+        { "do": "owed", "is": false },
+        { "do": "held", "at": 1, "is": false },
+        { "do": "answer", "is": {} }
+      ]
+    },
+    {
+      "name": "two requests before a game is said: the one game echoes both nonces, the last as `nonce`",
+      "steps": [
+        { "do": "asked", "nonce": "pick-1" },
+        { "do": "asked", "nonce": "find-2" },
+        { "do": "asked", "nonce": "pick-1" },
+        { "do": "owed", "is": true },
+        { "do": "answer", "is": { "nonce": "find-2", "nonces": ["pick-1", "find-2"] } },
+        { "do": "owed", "is": false },
+        { "do": "answer", "is": {} }
+      ]
+    },
+    {
+      "name": "a nonce waits for the add in progress to end, and for a second add too; with no nonce nothing is held",
+      "steps": [
+        { "do": "addStarted", "at": 0, "as": "first" },
+        { "do": "held", "at": 10, "is": false },
+        { "do": "asked", "nonce": "pick-1" },
+        { "do": "held", "at": 10, "is": true },
+        { "do": "addStarted", "at": 20, "as": "second" },
+        { "do": "addEnded", "add": "first" },
+        { "do": "held", "at": 30, "is": true },
+        { "do": "addEnded", "add": "second" },
+        { "do": "held", "at": 40, "is": false },
+        { "do": "answer", "is": { "nonce": "pick-1", "nonces": ["pick-1"] } },
+        { "do": "addEnded" },
+        { "do": "asked", "nonce": "pick-2" },
+        { "do": "held", "at": 50, "is": false }
+      ]
+    },
+    {
+      "name": "a slow add is waited for: 16 seconds on its way (a slow network, measured 22.11) still holds the request",
+      "steps": [
+        { "do": "addStarted", "at": 1000, "as": "a" },
+        { "do": "asked", "nonce": "pick-1" },
+        { "do": "held", "at": 6000, "is": true },
+        { "do": "held", "at": 17000, "is": true },
+        { "do": "addExpired", "add": "a", "at": 17000, "is": false },
+        { "do": "addEnded", "add": "a" },
+        { "do": "held", "at": 17200, "is": false }
+      ]
+    },
+    {
+      "name": "the last resort: an add that neither ends nor fails holds a nonce for deadlineMs at most, and is over then",
+      "steps": [
+        { "do": "addStarted", "at": 1000, "as": "a" },
+        { "do": "asked", "nonce": "pick-1" },
+        { "do": "held", "at": 30999, "is": true },
+        { "do": "addExpired", "add": "a", "at": 30999, "is": false },
+        { "do": "held", "at": 31000, "is": false },
+        { "do": "addExpired", "add": "a", "at": 31000, "is": true },
+        { "do": "answer", "is": { "nonce": "pick-1", "nonces": ["pick-1"] } },
+        { "do": "addStarted", "at": 31000, "as": "b" },
+        { "do": "asked", "nonce": "pick-2" },
+        { "do": "held", "at": 31001, "is": true }
+      ]
+    }
+  ]
+}

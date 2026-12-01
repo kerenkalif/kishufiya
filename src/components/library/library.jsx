@@ -14,6 +14,8 @@ import Separator from '../tw-extension-separator/separator.jsx';
 import RemovedTrademarks from '../tw-removed-trademarks/removed-trademarks.jsx';
 import {APP_NAME} from '../../lib/brand.js';
 import {START as MARKS_START, multiPick, itemsFor} from '../../lib/kishufiya-multipick.js';
+import {notePicked} from '../kishufiya-guide/picks.js';
+import {openingTag, librarySettled, searchTyped} from '../kishufiya-guide/library-settled.js';
 
 import styles from './library.css';
 
@@ -68,7 +70,7 @@ class LibraryComponent extends React.Component {
         this.state = {
             playingItem: null,
             filterQuery: '',
-            selectedTag: ALL_TAG.tag,
+            selectedTag: openingTag(props.initialTag, ALL_TAG.tag), // כישופייה: a cached library has its tag at mount
             openTag: null, // the tag whose children the row shows (כישופייה)
             tagChosen: false,
             canDisplay: false,
@@ -136,6 +138,8 @@ class LibraryComponent extends React.Component {
         if (add) {
             const items = itemsFor(add, this.props.data, item => this.keyOf(item));
             this.handleClose();
+            // the tile's own name, in marking order (picks.js); only a library whose pick the lesson hears of
+            if (this.props.tellsPicks) items.forEach(item => notePicked(item.name));
             if (items.length) this.props.onItemsSelected(items);
         }
     }
@@ -165,8 +169,10 @@ class LibraryComponent extends React.Component {
             this.applyMulti({type: 'click', key: this.keyOf(item), ctrl: Boolean(mods && mods.ctrl)});
             return;
         }
+        const picked = this.getFilteredData()[id];
+        if (this.props.tellsPicks) notePicked(picked && picked.name);
         this.handleClose();
-        this.props.onItemSelected(this.getFilteredData()[id]);
+        this.props.onItemSelected(picked);
     }
     readFavoritesFromStorage () {
         let data;
@@ -246,18 +252,14 @@ class LibraryComponent extends React.Component {
         }
     }
     handleFilterChange (event) {
+        // כישופייה: a search typed leaves the opening category, and that is the child's own act (library-settled.js
+        // searchTyped): the library stays settled, as after a category pressed
+        const typed = searchTyped(event.target.value, ALL_TAG.tag);
         if (this.state.playingItem === null) {
-            this.setState({
-                filterQuery: event.target.value,
-                selectedTag: ALL_TAG.tag
-            });
+            this.setState(typed);
         } else {
             this.props.onItemMouseLeave(this.getFilteredData()[[this.state.playingItem]]);
-            this.setState({
-                filterQuery: event.target.value,
-                playingItem: null,
-                selectedTag: ALL_TAG.tag
-            });
+            this.setState({...typed, playingItem: null});
         }
     }
     handleFilterClear () {
@@ -344,6 +346,17 @@ class LibraryComponent extends React.Component {
     setFilteredDataRef (ref) {
         this.filteredDataRef = ref;
     }
+    // כישופייה: has the library loaded its items and moved to its opening category? The guide reads this
+    // (data-kishufiya-settled, editorWindow in targets.js) so it does not speak while the library is still on its way.
+    isSettled () {
+        return librarySettled({
+            canDisplay: this.state.canDisplay,
+            hasData: Boolean(this.props.data),
+            initialTag: this.props.initialTag,
+            tagChosen: this.state.tagChosen,
+            selectedTag: this.state.selectedTag
+        });
+    }
     render () {
         const filteredData = this.state.canDisplay && this.props.data && this.getFilteredData();
         return (
@@ -353,6 +366,11 @@ class LibraryComponent extends React.Component {
                 id={this.props.id}
                 onRequestClose={this.handleClose}
             >
+                <div
+                    data-kishufiya-load-failed={String(Boolean(this.props.loadFailed))}
+                    data-kishufiya-settled={String(this.isSettled())}
+                    hidden
+                />
                 {(this.props.filterable || this.props.tags) && (
                     <div className={styles.filterBar}>
                         {this.props.filterable && (
@@ -502,6 +520,9 @@ LibraryComponent.propTypes = {
     setStopHandler: PropTypes.func,
     showPlayButton: PropTypes.bool,
     initialTag: PropTypes.string,
+    loadFailed: PropTypes.bool, // כישופייה: the list never came (library-load.js): told to the platform for its log; the spinner stays as it was
+    // כישופייה: a pick here is an add the lesson hears of (library-pick): sprites, costumes, backdrops, sounds
+    tellsPicks: PropTypes.bool,
     tags: PropTypes.arrayOf(PropTypes.shape(TagButton.propTypes)),
     title: PropTypes.string.isRequired,
     removedTrademarks: PropTypes.bool

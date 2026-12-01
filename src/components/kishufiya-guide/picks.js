@@ -9,7 +9,26 @@
 const BLANK = ['cd21514d0531fdffb22204e0ec5ed84a', '3339a2953a3bf62bb80e54ff575dbced'];
 const md5Of = value => (typeof value === 'string' && value ? value.split('.')[0] : null);
 
-export const watchPicks = (vm, tell) => {
+// The name a library tile shows, said by the library at the pick itself (library.jsx handleSelect / applyMulti), in the
+// order the items are added. The lesson matches a {library: name} target by this string, so it is told as `label`
+// next to `name`. Only the libraries whose pick is an add note it (library.jsx `tellsPicks`: not the extensions'), each
+// note is taken by one add, and one nobody takes (the add never came) is dropped after a few seconds.
+const LABEL_TTL_MS = 5000;
+let noted = [];
+export const notePicked = name => {
+    if (typeof name !== 'string' || !name) return;
+    noted.push({name, at: Date.now()});
+};
+const takeLabel = () => {
+    const now = Date.now();
+    noted = noted.filter(n => now - n.at < LABEL_TTL_MS);
+    const first = noted.shift();
+    return first ? first.name : undefined;
+};
+
+// `beforeAdd` / `afterAdd`: around every add that is told, so the page's request for the game waits for the add to end
+// (project-reply.js); `afterAdd` is called also when the add failed, with what `beforeAdd` returned (which add it is).
+export const watchPicks = (vm, tell, afterAdd, beforeAdd) => {
     if (!vm || vm.kishufiyaPicks) return;
     vm.kishufiyaPicks = true;
     let fromLibrary = false; // inside addCostumeFromLibrary, which adds through addCostume
@@ -28,8 +47,27 @@ export const watchPicks = (vm, tell) => {
             } catch (e) {
                 // a pick not told is a pick the lesson waits for again: never a reason to fail the add
             }
-            if (pick) tell({type: 'library-pick', ...pick, name: pick.name || '', asset: pick.asset || null});
-            return own(...args);
+            if (pick) {
+                const label = pick.source === 'library' ? takeLabel() : undefined; // paint, upload, restore: no tile
+                tell({
+                    type: 'library-pick', ...pick, name: pick.name || '', asset: pick.asset || null,
+                    ...(label === undefined ? {} : {label})
+                });
+            }
+            if (!pick || !afterAdd) return own(...args);
+            const add = beforeAdd ? beforeAdd() : undefined;
+            const over = () => afterAdd(add);
+            // the add is over (or failed): the page hears of the game even when it did not change
+            let result;
+            try {
+                result = own(...args);
+            } catch (e) {
+                over();
+                throw e;
+            }
+            if (result && typeof result.then === 'function') result.then(over, over);
+            else over();
+            return result;
         };
     };
     const ownDelete = vm.deleteSprite && vm.deleteSprite.bind(vm);

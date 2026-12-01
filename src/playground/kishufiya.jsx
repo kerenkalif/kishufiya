@@ -30,7 +30,12 @@
  *   lesson <-> editor through the page, passed on as they are (the platform's KishufiyaLesson):
  *   lesson -> editor  {kishufiya: 'to-editor', msg: {type, ...}}
  *   editor -> lesson  {kishufiya: 'to-lesson', msg: {type, ...}}
- *     msg {type: 'project-please'} -> {type: 'project', project}: the game as project.json, also sent a
+ *     msg {type: 'project-please', nonce?} -> {type: 'project', project, nonce?, nonces?}: every nonce asked
+ *     waits until a game is said and that game echoes them all (nonces; nonce = the last), after any add in
+ *     progress has ended (a hung one: 30 seconds at most), and even when the game did not change
+ *     (project-reply.js); a request with NO nonce is answered after 500ms with the game as it is, also while an
+ *     add is in flight, and leaves the nonces waiting for the add; also
+ *     after every library pick, changed or not: the game as project.json, also sent a
  *     moment after every change - the lesson opens a step once the game shows it done
  *     every other msg is the guide's: pointing, freezing, picking (components/kishufiya-guide/guide.js)
  *   editor -> parent  {kishufiya: 'width', px}       the least width the editor can work in (its stage shrinks
@@ -70,10 +75,12 @@ import FullScreenLayer from '../components/kishufiya-layer/full-screen-layer.jsx
 import MyGames from '../components/kishufiya-my-games/my-games.jsx';
 import {setChrome, setChromeSender} from '../components/kishufiya-chrome/chrome.jsx';
 import {Theme} from '../lib/themes';
-import {attachGuide, handleGuide} from '../components/kishufiya-guide/guide.js';
+import {attachGuide, handleGuide, setPickedHandler} from '../components/kishufiya-guide/guide.js';
 import getCostumeUrl from '../lib/get-costume-url';
 import {CAPS, opens} from '../components/kishufiya-guide/session.js';
 import {stageModeMessage} from '../components/kishufiya-guide/detect.js';
+import {projectPlan} from '../components/kishufiya-guide/plain-request.js';
+import {projectReplies, ADD_DEADLINE_MS} from '../components/kishufiya-guide/project-reply.js';
 import {attachCloud, readCloud} from '../lib/kishufiya-cloud.js';
 import {setMenus} from '../lib/kishufiya-menus.js';
 import {editorReadyMessage, ownNow, setForeignProject, showingMessage, onLayersChange} from '../lib/kishufiya-showing.js';
@@ -144,23 +151,62 @@ let knownTitle = null; // the name as the platform has it: a change from it is t
 // the uncompressed form sent since 2026-10-25 is larger, not measured again.
 let projectTimer = null;
 let lastSent = null;
-const sendProject = (again = false) => {
+// The page's 'project-please' nonces and the adds in progress: which game answers which request (project-reply.js).
+const replies = projectReplies();
+// The game is said even unchanged. It stays so until a game IS said: a change a moment later restarts the timer
+// and must not drop it (until 22.11 it did, and a request for an unchanged game was never answered).
+let sayAgain = false;
+// A 'project-please' with no nonce asked for the game as it is (the lesson's "which sprite has this block", a pick's
+// question): it is answered after the 500ms exactly as before, also while an add is in flight and a nonce waits. The
+// waiting nonces stay owed: the add's end answers them with the game after the add.
+let plainAsked = false;
+const sendProject = (again = false, plain = false) => {
+    if (again) sayAgain = true;
+    if (plain) plainAsked = true;
     clearTimeout(projectTimer);
     projectTimer = setTimeout(() => {
         if (!vm) return;
+        // a nonce waits and an add is still on its way: the game does not hold the pick yet. The add's end sends,
+        // or its deadline (below). Not for a request that carried no nonce.
+        const plan = projectPlan(replies, Date.now(), plainAsked);
+        if (!plan.send) return;
+        plainAsked = false;
         // the blocks' own ids, not short ones made up for saving: the lesson rings a block of the child's by
         // its id, and a block just added had another id in the editor (2026-10-25)
         const project = vm.toJSON(null, {allowOptimization: false});
-        if (project === lastSent && !again) return;
+        if (project === lastSent && !sayAgain && !replies.owed()) return;
+        sayAgain = false;
         lastSent = project;
-        post({kishufiya: 'to-lesson', msg: {type: 'project', project}});
+        // not echo: the game as it is, with no echo - the nonces still wait for their add
+        post({kishufiya: 'to-lesson', msg: {type: 'project', project, ...(plan.echo ? replies.answer() : {})}});
     }, 500);
 };
 
+// After every pick the lesson hears of the game, changed or not (SPEC-editor-base 3.2: it stays silent until then).
+// A slow add is waited for to its end. Only an add that neither ends nor fails (a download that hangs for good) is
+// answered after ADD_DEADLINE_MS with the game as it is: the last resort, so no child is left with no guide
+// (project-reply.js).
+const lastResorts = new Map(); // an add in progress -> its last-resort timer, cleared when the add ends
+setPickedHandler(add => {
+    clearTimeout(lastResorts.get(add));
+    lastResorts.delete(add);
+    replies.addEnded(add);
+    sendProject(true);
+}, () => {
+    const add = replies.addStarted(Date.now());
+    lastResorts.set(add, setTimeout(() => {
+        lastResorts.delete(add);
+        if (replies.owed()) sendProject();
+    }, ADD_DEADLINE_MS));
+    return add;
+});
+
 // What the lesson asks of the editor.
 const fromLesson = msg => {
-    if (msg.type === 'project-please') sendProject(true);
-    else handleGuide(msg, answer => post({kishufiya: 'to-lesson', msg: answer}));
+    if (msg.type === 'project-please') {
+        replies.asked(msg.nonce);
+        sendProject(true, typeof msg.nonce === 'undefined' || msg.nonce === null);
+    } else handleGuide(msg, answer => post({kishufiya: 'to-lesson', msg: answer}));
 };
 
 // The sprites' stage order as the last load or save had it: a click on "העבר לשכבה ה" changes it without the VM

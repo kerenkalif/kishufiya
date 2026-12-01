@@ -18,6 +18,7 @@ import SoundLibrary from './sound-library.jsx';
 import SoundEditorNotSupported from '../components/tw-sound-editor-not-supported/sound-editor-not-supported.jsx';
 
 import {getSoundLibrary} from '../lib/libraries/tw-async-libraries';
+import {loadedOrNull} from '../lib/libraries/library-load';
 import {handleFileUpload, soundUpload} from '../lib/file-uploader.js';
 import errorBoundaryHOC from '../lib/error-boundary-hoc.jsx';
 import DragConstants from '../lib/drag-constants';
@@ -115,7 +116,8 @@ class SoundTab extends React.Component {
     }
 
     async handleSurpriseSound () {
-        const soundLibraryContent = await getSoundLibrary();
+        const soundLibraryContent = await loadedOrNull(getSoundLibrary());
+        if (!soundLibraryContent) return;
         const soundItem = soundLibraryContent[Math.floor(Math.random() * soundLibraryContent.length)];
         const vmSound = {
             format: soundItem.dataFormat,

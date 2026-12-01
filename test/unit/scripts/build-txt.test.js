@@ -2,7 +2,7 @@
 //   npx jest test/unit/scripts/build-txt
 import fs from 'fs';
 import path from 'path';
-const {drawsOf, buildTxt} = require('../../../scripts/build-txt.js');
+const {drawsOf, buildTxt, hashOf, casesPass} = require('../../../scripts/build-txt.js');
 
 describe('build-txt', () => {
     test('the draws are the names of draws.txt, comments and blank lines skipped', () => {
@@ -14,7 +14,26 @@ describe('build-txt', () => {
         expect(buildTxt('87e13ec', date, ['value'])).toBe('kishufiya 87e13ec, built 2026-11-19 07:05\n# draws: value\n');
         expect(buildTxt('87e13ec', date, ['press', 'value'])).toContain('# draws: press, value');
     });
+    test('the hash of the shared reply cases is the last note, the same with either line ending', () => {
+        const date = new Date(2026, 10, 19, 7, 5);
+        expect(hashOf('{"a": 1}\r\n')).toBe(hashOf('{"a": 1}\n'));
+        expect(hashOf('x')).toMatch(/^[0-9a-f]{12}$/);
+        expect(buildTxt('87e13ec', date, ['value'], 'abc123abc123'))
+            .toBe('kishufiya 87e13ec, built 2026-11-19 07:05\n# draws: value\n# project-reply: abc123abc123\n');
+    });
     test('a build that draws no sign says none', () => {
         expect(buildTxt('87e13ec', new Date(2026, 10, 19, 7, 5), [])).toBe('kishufiya 87e13ec, built 2026-11-19 07:05\n');
+    });
+    test('the reply cases are played before the hash is written: a failing rule writes no BUILD.txt', () => {
+        const calls = [];
+        const root = path.join(__dirname, '../../..');
+        expect(casesPass(root, (bin, args, options) => calls.push({args, options}))).toBe(true);
+        // the editor's own test, from the editor's folder whatever the caller's
+        expect(calls[0].args).toContain('test/unit/kishufiya-guide/project-reply.test.js');
+        expect(calls[0].args).toContain('test/unit/kishufiya-guide/guide-contract.test.js');
+        expect(calls[0].options.cwd).toBe(root);
+        expect(casesPass(root, () => {
+            throw new Error('jest exited 1');
+        })).toBe(false);
     });
 });

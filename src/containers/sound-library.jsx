@@ -12,6 +12,7 @@ import soundIcon from '../components/library-item/lib-icon--sound.svg';
 import soundIconRtl from '../components/library-item/lib-icon--sound-rtl.svg';
 
 import {getSoundLibrary, getLibraryTags, getLibraryInitialTag} from '../lib/libraries/tw-async-libraries';
+import {whenLoaded} from '../lib/libraries/library-load';
 import soundTags from '../lib/libraries/sound-tags';
 
 import {connect} from 'react-redux';
@@ -72,9 +73,10 @@ class SoundLibrary extends React.PureComponent {
     componentDidMount () {
         const soundLibrary = getSoundLibrary();
         if (soundLibrary.then) {
-            soundLibrary.then(data => this.setState({
+            // the list, or the load failed: the window says so to the platform for its log, the child sees the spinner as before (library-load.js)
+            whenLoaded(soundLibrary, data => this.setState({
                 data: getSoundLibraryThumbnailData(data, this.props.isRtl)
-            }));
+            }), () => this.setState({loadFailed: true}));
         } else {
             this.setState({
                 data: getSoundLibraryThumbnailData(soundLibrary, this.props.isRtl)
@@ -183,10 +185,12 @@ class SoundLibrary extends React.PureComponent {
             <LibraryComponent
                 showPlayButton
                 data={this.state.data}
+                loadFailed={Boolean(this.state.loadFailed)}
                 id="soundLibrary"
                 setStopHandler={this.setStopHandler}
                 tags={getLibraryTags('sound') || soundTags}
                 initialTag={getLibraryInitialTag('sound')}
+                tellsPicks
                 title={this.props.intl.formatMessage(messages.libraryTitle)}
                 onItemMouseEnter={this.handleItemMouseEnter}
                 onItemMouseLeave={this.handleItemMouseLeave}

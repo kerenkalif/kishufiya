@@ -5,6 +5,7 @@ import {injectIntl, intlShape, defineMessages} from 'react-intl';
 import VM from 'scratch-vm';
 
 import {getSpriteLibrary, getLibraryTags, getLibraryInitialTag} from '../lib/libraries/tw-async-libraries';
+import {whenLoaded} from '../lib/libraries/library-load';
 import randomizeSpritePosition from '../lib/randomize-sprite-position';
 import spriteTags from '../lib/libraries/sprite-tags';
 
@@ -31,11 +32,8 @@ class SpriteLibrary extends React.PureComponent {
         };
     }
     componentDidMount () {
-        if (this.state.data.then) {
-            this.state.data.then(data => this.setState({
-                data
-            }));
-        }
+        // the list, or the load failed: the window says so to the platform for its log, the child sees the spinner as before (library-load.js)
+        whenLoaded(this.state.data, data => this.setState({data}), () => this.setState({loadFailed: true}));
     }
     handleItemSelect (item) {
         // Randomize position of library sprite
@@ -67,9 +65,11 @@ class SpriteLibrary extends React.PureComponent {
         return (
             <LibraryComponent
                 data={this.state.data.then ? null : this.state.data}
+                loadFailed={Boolean(this.state.loadFailed)}
                 id="spriteLibrary"
                 tags={getLibraryTags('sprite') || spriteTags}
                 initialTag={getLibraryInitialTag('sprite')}
+                tellsPicks
                 title={this.props.intl.formatMessage(messages.libraryTitle)}
                 onItemSelected={this.handleItemSelect}
                 onItemsSelected={this.handleItemsSelect}

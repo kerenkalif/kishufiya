@@ -20,6 +20,7 @@ import {getEventXY} from '../lib/touch-utils';
 import StageSelectorComponent from '../components/stage-selector/stage-selector.jsx';
 
 import {getBackdropLibrary} from '../lib/libraries/tw-async-libraries';
+import {loadedOrNull} from '../lib/libraries/library-load';
 import {handleFileUpload, costumeUpload} from '../lib/file-uploader.js';
 import {placeInViewport} from '../lib/backpack/code-payload.js';
 
@@ -93,7 +94,8 @@ class StageSelector extends React.Component {
     }
     async handleSurpriseBackdrop (e) {
         e.stopPropagation(); // Prevent click from falling through to selecting stage.
-        const backdropLibraryContent = await getBackdropLibrary();
+        const backdropLibraryContent = await loadedOrNull(getBackdropLibrary());
+        if (!backdropLibraryContent) return;
         // @todo should this not add a backdrop you already have?
         const item = backdropLibraryContent[Math.floor(Math.random() * backdropLibraryContent.length)];
         this.addBackdropFromLibraryItem(item, false);
