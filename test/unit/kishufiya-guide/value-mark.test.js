@@ -191,6 +191,7 @@ describe('the trash sign and the tile end of a drag (platform decision 0055, rev
         expect(paletteEndOf({signs: {act: 'delete'}, toPalette: 'yes'})).toBe(false);
         expect(paletteEndOf({signs: {act: 'drag'}, toPalette: true})).toBe(false);
         expect(paletteEndOf(null)).toBe(false);
+        expect(paletteEndOf({toPalette: true}, {act: 'delete'})).toBe(true);
     });
     test('the palette end is the place: the palette box is both frame and accept, centre is the trash point', () => {
         const box = {left: 0, top: 100, right: 300, bottom: 700};

@@ -99,7 +99,7 @@ export const tileEndOf = target => {
 
 // A block to delete is let go on the block palette (platform marks, review mark-draw2): the target's own place `toPalette: true`, beside `to` /
 // `toTile`, with the 'delete' sign. Without it (an older platform) the delete is today's ring and trash by the block.
-export const paletteEndOf = target => Boolean(target && target.toPalette === true && target.signs && target.signs.act === 'delete');
+export const paletteEndOf = (target, signs = target && target.signs) => Boolean(target && target.toPalette === true && signs && signs.act === 'delete');
 
 // What a block let go on a sprite's tile says of its place, ONE shape for guide.js and the outline: the tile's centre is the drop point, its box the
 // frame, and where a release is accepted is the sprite list's VISIBLE box (`accept`; the tile's own box when the list does not scroll), so a tile

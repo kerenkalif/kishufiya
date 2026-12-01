@@ -147,7 +147,7 @@
 //                                                   sprite's tile; this editor finds the tile by `sprite`) the place is the tile: `drop` its centre,
 //                                                   `dropRect` its box, `accept` the sprite list's visible box, `dropKind` 'clip'.
 //                                                   With `toPalette: true` beside a 'delete' sign the place is the block palette's visible box (the same
-//                                                   drop / dropRect / accept / 'clip'), and the trash can is drawn there, at the arrow's end.
+//                                                   drop / dropRect / accept / 'clip'), the ring is on the block, the base outlines the place, and the trash can is drawn at its middle (reported as `label`).
 //   target.signs.act 'delete': a trash can by the ring (at the palette's box with `toPalette`), drawn only at a ring on a block of the code (value-mark.js signShownAt)
 //   ui {name: 'run' | 'flag' | 'stop'}              a run / the green flag itself / the stop sign
 //   script-ran {hat, key?, sprites, from?, blocks, changed, done}
@@ -742,7 +742,7 @@ const drawValue = found => {
     valueTag.style.display = text === null ? 'none' : 'block';
     if (text !== null) {
         if (valueTag.textContent !== text) valueTag.textContent = text;
-        // a delete drawn to the palette: the trash sits at the arrow's end (the palette's box), not by the ring
+        // a delete drawn to the palette: the trash sits at the place's middle (the palette's box), not by the ring
         at = tagPlace(found.palette && found.tile ? {left: found.tile.x, right: found.tile.x, top: found.tile.y, bottom: found.tile.y} : found.rect, {width: valueTag.offsetWidth, height: valueTag.offsetHeight},
             {width: window.innerWidth, height: window.innerHeight}, Boolean(found.label));
         valueTag.style.left = `${at.left}px`;

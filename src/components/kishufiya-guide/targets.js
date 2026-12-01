@@ -395,7 +395,8 @@ export const tileEnd = (target, found, vm) => {
 // Where a block to delete is let go: the block palette's visible box (the target's `toPalette`; both editors delete a block by dragging it
 // there), reported like a tile end (drop / dropRect / accept all that box, 'clip'). null: no palette end, the ring is not a block, or no palette on screen.
 export const paletteEnd = (target, found) => {
-    if (!paletteEndOf(target) || !found || found.via !== 'block') return null;
+    // a block of the CODE only (same as the scratchjr 'code' via): a palette block is not deleted
+    if (!paletteEndOf(target) || !found || found.via !== 'block' || target.in === 'palette') return null;
     const box = scrollerBox('palette');
     return box ? tilePlace(box, box) : null;
 };
