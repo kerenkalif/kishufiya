@@ -378,6 +378,16 @@ const tileOf = (vm, name) => {
     return stage && stage.getName() === name ? uiElement('stage-tile') : spriteTile(name);
 };
 
+// Where a block is let go when the base says its end is a sprite's tile (`signs.toTile`, platform marks/mark-contract.ts TileEnd): that tile's
+// box and centre, for the guide to report as the place (guide-at drop / dropRect / accept, 'clip') - the base draws the outline there.
+// null: the guide has no tile end, or the tile is not on the screen. `found`: the guide's ring (only a block of the code is dragged).
+export const tileEnd = (target, found, vm) => {
+    const end = target && target.signs && target.signs.toTile;
+    if (!found || found.via !== 'block' || !end || typeof end.sprite !== 'string' || end.sprite === '') return null;
+    const rect = rectOf(tileOf(vm, end.sprite));
+    return rect ? {rect, x: (rect.left + rect.right) / 2, y: (rect.top + rect.bottom) / 2} : null;
+};
+
 // A target of one sprite while another is open: that sprite's tile, to open it first - a palette block,
 // a category, a button (its costumes tab) or a block of the code all belong to the sprite they name.
 // -> {rect, via: 'sprite'}; {missing: 'sprite'} when there is no such tile; null when it is open already.

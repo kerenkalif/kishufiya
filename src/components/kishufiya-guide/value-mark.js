@@ -19,10 +19,12 @@ export const keyLabelOf = signs => {
     return typeof say === 'string' && say.trim() !== '' ? say : null;
 };
 
-// The one tag of a ringed target, by the base's signs: a value to type, else a key to press, else a choice to pick (the
-// closed field says it too; its open menu rings it besides). `kind` is the look of the tag: a key is drawn as a key cap.
-// → {text, kind: 'value' | 'key' | 'pick'} or null
+// The one tag of a ringed target, by the base's signs: a block to delete is the trash sign (a picture, no text: `text` is empty),
+// else a value to type, else a key to press, else a choice to pick (the closed field says it too; its open menu rings it
+// besides). `kind` is the look of the tag: a key is drawn as a key cap, a delete as a trash can.
+// → {text, kind: 'delete' | 'value' | 'key' | 'pick'} or null
 export const signTagOf = signs => {
+    if (signs && signs.act === 'delete') return {text: '', kind: 'delete'};
     const value = valueTagOf(signs);
     if (value !== null) return {text: value, kind: 'value'};
     const key = signs && signs.act !== 'type' ? keyLabelOf(signs) : null;
@@ -32,11 +34,11 @@ export const signTagOf = signs => {
     return null;
 };
 
-// Where each tag is drawn: a key by whatever is pressed (the stage has no field), a choice by its field, a value by a field or a
+// Where each tag is drawn: a key, and the trash of a delete, by whatever is ringed (the stage has no field), a choice by its field, a value by a field or a
 // box (`onIt`: the ringed thing is one), never on the way to it. `found`: {via, input}. → the tag, or null
 export const signShownAt = (sign, found) => {
     if (!sign) return null;
-    if (sign.kind === 'key') return sign;
+    if (sign.kind === 'key' || sign.kind === 'delete') return sign;
     if (sign.kind === 'pick') return found && found.via === 'field' ? sign : null;
     return found && (found.via === 'field' || Boolean(found.input)) ? sign : null;
 };
@@ -85,3 +87,10 @@ export const openMenuItems = doc => Array.from(doc.querySelectorAll(MENU_ITEM))
         const r = item.el.getBoundingClientRect();
         return r && r.width > 0 && r.height > 0;
     });
+
+// The tile a block is to be let go on, from the base's signs (`toTile`: {sprite?, spriteKey?} in the words of this editor's targets: the
+// sprite's name): the name, or null when the guide's end is not a sprite's tile.
+export const tileEndOf = signs => {
+    const end = signs && signs.toTile;
+    return end && typeof end.sprite === 'string' && end.sprite !== '' ? end.sprite : null;
+};

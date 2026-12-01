@@ -65,6 +65,17 @@
     border-radius: 10px;
 }
 
+/* A block to delete: the same tag drawn as a trash can, by the ring (no text: a picture says it). */
+.value-tag[data-kind='delete'] {
+    min-width: 0;
+    width: 52px;
+    height: 52px;
+    padding: 0;
+    border-radius: 50%;
+    font-size: 0;
+    background: #e53935 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3'/%3E%3C/svg%3E") center / 30px 30px no-repeat;
+}
+
 /* ...and the choice to pick, in the menu the field opened: the ring, thinner on a row of a menu */
 .choice {
     position: fixed;

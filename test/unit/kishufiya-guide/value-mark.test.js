@@ -3,7 +3,7 @@
 //   npx jest test/unit/kishufiya-guide/value-mark
 import fs from 'fs';
 import path from 'path';
-import {signTagOf, signShownAt, keyLabelOf, valueTagOf, tagPlace, TAG_GAP, choiceOf, choiceIndex, openMenuItems, MENU_ITEM} from
+import {signTagOf, signShownAt, keyLabelOf, valueTagOf, tagPlace, TAG_GAP, choiceOf, choiceIndex, openMenuItems, MENU_ITEM, tileEndOf} from
     '../../../src/components/kishufiya-guide/value-mark.js';
 
 const rect = (left, top, right, bottom) => ({left, top, right, bottom, width: right - left, height: bottom - top});
@@ -151,5 +151,32 @@ describe('the guide draws from the signs and decides nothing', () => {
         }
         expect(guide).toContain('signShownAt(');
         expect(guide).toContain('state.guide.target.signs');
+    });
+});
+
+describe('the trash sign and the tile end of a drag (platform decision 0055, review K-B B1 and B4)', () => {
+    test('a block to delete is the trash sign: a picture, no text, shown by whatever is ringed', () => {
+        const tag = signTagOf({act: 'delete'});
+        expect(tag).toEqual({text: '', kind: 'delete'});
+        expect(signShownAt(tag, {via: 'block'})).toEqual(tag);
+        expect(signShownAt(tag, null)).toEqual(tag);
+    });
+    test('the trash wins over any other tag; no delete, no trash', () => {
+        expect(signTagOf({act: 'delete', value: '5', key: 'space'}).kind).toBe('delete');
+        expect(signTagOf({act: 'press'})).toBe(null);
+    });
+    test('the css draws it (data-kind delete)', () => {
+        const css = fs.readFileSync(path.join(__dirname, '../../../src/components/kishufiya-guide/guide.css'), 'utf8');
+        expect(css).toMatch(/\.value-tag\[data-kind='delete'\]/);
+    });
+    test('the tile a block is let go on: the sprite name of signs.toTile, else none', () => {
+        expect(tileEndOf({act: 'drag', toTile: {sprite: 'כדור', spriteKey: 'k2'}})).toBe('כדור');
+        expect(tileEndOf({act: 'drag'})).toBe(null);
+        expect(tileEndOf({toTile: {spriteKey: 'k2'}})).toBe(null);
+        expect(tileEndOf(null)).toBe(null);
+    });
+    test('this build says it draws both', () => {
+        const draws = fs.readFileSync(path.join(__dirname, '../../../scripts/draws.txt'), 'utf8').split(/\s+/).map(l => l.trim()).filter(l => l && l[0] !== '#');
+        expect(draws).toEqual(expect.arrayContaining(['delete', 'toTile']));
     });
 });

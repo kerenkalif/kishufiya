@@ -4,3 +4,5 @@
 value
 key
 pick
+delete
+toTile

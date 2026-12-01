@@ -184,7 +184,7 @@ import {pointerHeld, watchPointerHold} from './pointer-hold.js';
 import {busyTracker} from './rects.js';
 import {setKeptBottom, setKeptTop} from '../../lib/kishufiya-key-bar.js';
 import {thumbFor, makeEditingTeller} from './sprite-thumb.js';
-import {resolve, scrollContainer, codeArea, blockAt, surrounding, uiElement, workspace, editorWindow, frameOf, codeScroller, softFound, stageFrame} from './targets.js';
+import {resolve, tileEnd, scrollContainer, codeArea, blockAt, surrounding, uiElement, workspace, editorWindow, frameOf, codeScroller, softFound, stageFrame} from './targets.js';
 import {drawnBoxes, TOLD_HATS, GHOST_ROW, attachOf, dropBox, focusGame, forwardedKey, gameHeard, gameKey, gameState, guideMarking, keyReadNow,
     missingStep, onTheWay, passingBy, tidyStep, pointerPlace, pressingBroadcast, quietReports, ranUnder, ringAlone, ringInScreen, scriptInView,
     scriptRan, scriptRing, mayRescroll, nextViewClock, viewSignature, softMarkColours, reserveOf, reserveMetrics, codeAreaMessage, tellsClick, typing, typingOf, keptTyping, endEdit}
@@ -454,7 +454,8 @@ let typedText = null; // the text the child's last key left in the focused box; 
 const tellAt = (rect, via, arrow, extra) => {
     const at = frameOf(rect);
     const more = extra || {};
-    const drop = more.drop ? {x: Math.round(more.drop.x), y: Math.round(more.drop.y)} : null;
+    const at0 = more.drop || more.tile;
+    const drop = at0 ? {x: Math.round(at0.x), y: Math.round(at0.y)} : null;
     const value = typeof more.value === 'string' ? more.value : null;
     const raw = typeof more.raw === 'string' ? more.raw : null;
     // a block of the code, or one of its values: its whole script, for the page's bubble to keep clear of -
@@ -471,17 +472,19 @@ const tellAt = (rect, via, arrow, extra) => {
     const scroller = more.scroller || null; // the scrolling box the target is in: the base asks for its scroll
     // a dragged block's place: the frame it would have and where a release is accepted - reported, never decided here (platform
     // drop-frame.ts answers 'guide-frame', and only that is drawn)
-    const whole = more.drop && rect ? dropBox(rect, more.drop, more.slot) : null;
+    // ...or a sprite's tile (`more.tile`): the place is the tile itself, a 'clip' place accepted only there
+    const tile = more.tile && rect ? more.tile : null;
+    const whole = tile ? tile.rect : more.drop && rect ? dropBox(rect, more.drop, more.slot) : null;
     const dropRect = whole ? frameOf(whole) : null;
-    const accept = whole ? frameOf(codeArea()) : null;
+    const accept = whole ? frameOf(tile ? tile.rect : codeArea()) : null;
     // the code area's scroll, for a dock frame the base wants whole inside `accept` (it answers 'guide-scroll' {container: 'scripts'})
-    const dropScroller = dropRect ? codeScroller() : null;
+    const dropScroller = dropRect && !tile ? codeScroller() : null;
     // a free spot (a new script's hat) is no docking point: the frame is the box it would have, shifted or clipped by the base; a place
     // where a block joins attaches within Blockly's snap radius (zoomed), reported for the base's dock frame
     const free = Boolean(more.free);
     const ws = workspace();
     const snap = (typeof Blockly !== 'undefined' && Blockly.SNAP_RADIUS) || SNAP_RADIUS;
-    const dropAttach = whole && !free && ws ? attachOf(whole, more.drop, snap, ws.scale || 1) : null;
+    const dropAttach = whole && !tile && !free && ws ? attachOf(whole, more.drop, snap, ws.scale || 1) : null;
     typedText = keptTyping(typedText, document.activeElement);
     const typed = typingOf(more, document.activeElement, typedText);
     // everything drawn beside the target, for the page's bubble to keep off (a tag, the outline as it is DRAWN - the frame the base
@@ -506,7 +509,7 @@ const tellAt = (rect, via, arrow, extra) => {
     lastAt = key;
     const id = state.guide ? state.guide.id : null;
     send(inSession({type: 'guide-at', id, rect: at, via: via || null, arrow: arrow || null, value, raw, ...(typed ? {typing: typed} : {}), drop, clear, label: lab, scroller, ...(stage ? {stage} : {}), ...(keepOff.length ? {keepOff} : {}), ...rects,
-        ...(dropRect ? {dropRect, accept, dropKind: free ? 'free' : 'dock', dropScroller, ...(dropAttach ? {dropAttach} : {})} : {})}, state.guide && state.guide.ask, {found: Boolean(at)}));
+        ...(dropRect ? {dropRect, accept, dropKind: tile ? 'clip' : free ? 'free' : 'dock', dropScroller, ...(dropAttach ? {dropAttach} : {})} : {})}, state.guide && state.guide.ask, {found: Boolean(at)}));
 };
 
 // Where a dragged block goes: an outline of its first row, still, at its drop point, softly pulsing (Keren,
@@ -798,6 +801,8 @@ const drawGuide = () => {
     const whole = resolve(state.guide.target, vm);
     const area = codeArea();
     const found = seenPart(whole, area);
+    const tile = tileEnd(state.guide.target, found, vm); // a block to be let go on a sprite's tile: the tile is the place (guide-at drop)
+    if (tile) found.tile = tile;
     const idleMs = viewIdleMs(area);
     if (state.guide.quiet) {
         // a quiet guide draws nothing, but the code is still brought into view when its block is out of it and
@@ -913,7 +918,7 @@ const drawGuide = () => {
     if (state.frozen) louderSince = now;
     louder(!state.frozen && now - louderSince >= LOUDER_AFTER_MS);
     sizeArrow(now - louderSince, state.guide.grow);
-    placeGhost(r, found.drop);
+    placeGhost(r, found.drop || found.tile);
     const tagAt = drawValue(found);
     if (tagAt && !found.label) found.label = tagAt;
     const target = state.guide.target;
