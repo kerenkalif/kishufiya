@@ -38,7 +38,9 @@ export const signTagOf = signs => {
 // box (`onIt`: the ringed thing is one), never on the way to it. `found`: {via, input}. → the tag, or null
 export const signShownAt = (sign, found) => {
     if (!sign) return null;
-    if (sign.kind === 'key' || sign.kind === 'delete') return sign;
+    if (sign.kind === 'key') return sign;
+    // the trash only at a ring on a BLOCK of the code: the ring on a sprite's tile (a sprite not open) would read "delete this sprite"
+    if (sign.kind === 'delete') return found && found.via === 'block' ? sign : null;
     if (sign.kind === 'pick') return found && found.via === 'field' ? sign : null;
     return found && (found.via === 'field' || Boolean(found.input)) ? sign : null;
 };
@@ -88,9 +90,19 @@ export const openMenuItems = doc => Array.from(doc.querySelectorAll(MENU_ITEM))
         return r && r.width > 0 && r.height > 0;
     });
 
-// The tile a block is to be let go on, from the base's signs (`toTile`: {sprite?, spriteKey?} in the words of this editor's targets: the
-// sprite's name): the name, or null when the guide's end is not a sprite's tile.
-export const tileEndOf = signs => {
-    const end = signs && signs.toTile;
+// The tile a block is to be let go on, from the target's own place `toTile` {sprite, spriteKey} (beside `to` / `dragTo`; platform marks, review
+// mark-draw): the sprite's name (this editor finds a tile by name), or null when the guide's end is not a tile.
+export const tileEndOf = target => {
+    const end = target && target.toTile;
     return end && typeof end.sprite === 'string' && end.sprite !== '' ? end.sprite : null;
 };
+
+// What a block let go on a sprite's tile says of its place, ONE shape for guide.js and the outline: the tile's centre is the drop point, its box the
+// frame, and where a release is accepted is the sprite list's VISIBLE box (`accept`; the tile's own box when the list does not scroll), so a tile
+// scrolled out of the list is cut to nothing and no outline floats where a release lands nowhere. rects: {left, top, right, bottom}.
+export const tilePlace = (rect, accept) => ({
+    rect,
+    accept: accept || rect,
+    x: (rect.left + rect.right) / 2,
+    y: (rect.top + rect.bottom) / 2
+});

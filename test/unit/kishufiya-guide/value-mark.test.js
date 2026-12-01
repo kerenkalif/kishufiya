@@ -3,7 +3,7 @@
 //   npx jest test/unit/kishufiya-guide/value-mark
 import fs from 'fs';
 import path from 'path';
-import {signTagOf, signShownAt, keyLabelOf, valueTagOf, tagPlace, TAG_GAP, choiceOf, choiceIndex, openMenuItems, MENU_ITEM, tileEndOf} from
+import {signTagOf, signShownAt, keyLabelOf, valueTagOf, tagPlace, TAG_GAP, choiceOf, choiceIndex, openMenuItems, MENU_ITEM, tileEndOf, tilePlace} from
     '../../../src/components/kishufiya-guide/value-mark.js';
 
 const rect = (left, top, right, bottom) => ({left, top, right, bottom, width: right - left, height: bottom - top});
@@ -159,7 +159,11 @@ describe('the trash sign and the tile end of a drag (platform decision 0055, rev
         const tag = signTagOf({act: 'delete'});
         expect(tag).toEqual({text: '', kind: 'delete'});
         expect(signShownAt(tag, {via: 'block'})).toEqual(tag);
-        expect(signShownAt(tag, null)).toEqual(tag);
+    });
+    test('the trash only at a ring on a block: not on a sprite tile, a category, a button, or nothing', () => {
+        const tag = signTagOf({act: 'delete'});
+        for (const via of ['sprite', 'category', 'ui', 'stage', 'field', undefined]) expect(signShownAt(tag, {via})).toBe(null);
+        expect(signShownAt(tag, null)).toBe(null);
     });
     test('the trash wins over any other tag; no delete, no trash', () => {
         expect(signTagOf({act: 'delete', value: '5', key: 'space'}).kind).toBe('delete');
@@ -169,11 +173,17 @@ describe('the trash sign and the tile end of a drag (platform decision 0055, rev
         const css = fs.readFileSync(path.join(__dirname, '../../../src/components/kishufiya-guide/guide.css'), 'utf8');
         expect(css).toMatch(/\.value-tag\[data-kind='delete'\]/);
     });
-    test('the tile a block is let go on: the sprite name of signs.toTile, else none', () => {
-        expect(tileEndOf({act: 'drag', toTile: {sprite: 'כדור', spriteKey: 'k2'}})).toBe('כדור');
-        expect(tileEndOf({act: 'drag'})).toBe(null);
+    test('the tile a block is let go on: the sprite of the own toTile place of the target, else none', () => {
+        expect(tileEndOf({blockId: 'b', toTile: {sprite: 'כדור', spriteKey: 'k2'}})).toBe('כדור');
+        expect(tileEndOf({blockId: 'b', signs: {act: 'drag'}})).toBe(null);
         expect(tileEndOf({toTile: {spriteKey: 'k2'}})).toBe(null);
         expect(tileEndOf(null)).toBe(null);
+    });
+    test('the tile is the place: centre = drop point, frame = its box, accepted only in the sprite list visible box', () => {
+        const tile = {left: 10, top: 300, right: 70, bottom: 380};
+        const list = {left: 0, top: 100, right: 80, bottom: 320};
+        expect(tilePlace(tile, list)).toEqual({rect: tile, accept: list, x: 40, y: 340});
+        expect(tilePlace(tile, null).accept).toBe(tile);
     });
     test('this build says it draws both', () => {
         const draws = fs.readFileSync(path.join(__dirname, '../../../scripts/draws.txt'), 'utf8').split(/\s+/).map(l => l.trim()).filter(l => l && l[0] !== '#');

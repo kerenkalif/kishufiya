@@ -116,6 +116,7 @@ const UI = {
     'variable-kept': '[class*="prompt_cloud-option_"]',
     'library-search': '[class*="library_filter-input_"], [class*="filter_filter-input_"]'
 };
+import {tileEndOf, tilePlace} from './value-mark.js';
 import {SCRIPTS_ID, coveredBy, fieldInPane, firstScriptSpot, libraryMissing, samplePoints, scriptsScrollX, scriptsScrollY, scriptsScroller, spriteOnStage, stagePointOf, stagePointOnScreen,
     typing} from './detect.js';
 
@@ -378,14 +379,17 @@ const tileOf = (vm, name) => {
     return stage && stage.getName() === name ? uiElement('stage-tile') : spriteTile(name);
 };
 
-// Where a block is let go when the base says its end is a sprite's tile (`signs.toTile`, platform marks/mark-contract.ts TileEnd): that tile's
-// box and centre, for the guide to report as the place (guide-at drop / dropRect / accept, 'clip') - the base draws the outline there.
+// Where a block is let go when the guide's end is a sprite's tile (the target's `toTile`, a place like `to`): that tile's box and centre, for the
+// guide to report as the place (guide-at drop / dropRect / accept = the sprite list's visible box, 'clip') - the base draws the outline there.
 // null: the guide has no tile end, or the tile is not on the screen. `found`: the guide's ring (only a block of the code is dragged).
 export const tileEnd = (target, found, vm) => {
-    const end = target && target.signs && target.signs.toTile;
-    if (!found || found.via !== 'block' || !end || typeof end.sprite !== 'string' || end.sprite === '') return null;
-    const rect = rectOf(tileOf(vm, end.sprite));
-    return rect ? {rect, x: (rect.left + rect.right) / 2, y: (rect.top + rect.bottom) / 2} : null;
+    const name = tileEndOf(target);
+    if (!found || found.via !== 'block' || name === null) return null;
+    const tile = tileOf(vm, name);
+    const rect = rectOf(tile);
+    if (!rect) return null;
+    const list = spriteScroller(tile).scroller;
+    return tilePlace(rect, list ? scrollerBox(list.id) : null);
 };
 
 // A target of one sprite while another is open: that sprite's tile, to open it first - a palette block,

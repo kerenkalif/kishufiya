@@ -143,6 +143,10 @@
 //                                                   a box's label {left, top, width, height}: the words that say what it is;
 //                                                   a dragged block's drop point {x, y} - sent on change - with `dropRect`, the frame it
 //                                                   would have (unclipped), `accept` (the code area) and `dropKind` 'dock'
+//                                                   For a target with `toTile: {sprite, spriteKey}` (a place beside `to`: the block is let go on that
+//                                                   sprite's tile; this editor finds the tile by `sprite`) the place is the tile: `drop` its centre,
+//                                                   `dropRect` its box, `accept` the sprite list's visible box, `dropKind` 'clip'.
+//   target.signs.act 'delete': a trash can by the ring, drawn only at a ring on a block of the code (value-mark.js signShownAt)
 //   ui {name: 'run' | 'flag' | 'stop'}              a run / the green flag itself / the stop sign
 //   script-ran {hat, key?, sprites, from?, blocks, changed, done}
 //                                                   scripts a hat started (the flag, a key - `key` its Scratch
@@ -476,7 +480,7 @@ const tellAt = (rect, via, arrow, extra) => {
     const tile = more.tile && rect ? more.tile : null;
     const whole = tile ? tile.rect : more.drop && rect ? dropBox(rect, more.drop, more.slot) : null;
     const dropRect = whole ? frameOf(whole) : null;
-    const accept = whole ? frameOf(tile ? tile.rect : codeArea()) : null;
+    const accept = whole ? frameOf(tile ? tile.accept : codeArea()) : null;
     // the code area's scroll, for a dock frame the base wants whole inside `accept` (it answers 'guide-scroll' {container: 'scripts'})
     const dropScroller = dropRect && !tile ? codeScroller() : null;
     // a free spot (a new script's hat) is no docking point: the frame is the box it would have, shifted or clipped by the base; a place
