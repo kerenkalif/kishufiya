@@ -3,43 +3,22 @@
 import {costumePickedMessage} from '../../../src/components/kishufiya-guide/costume-pick.js';
 import {watchPicks} from '../../../src/components/kishufiya-guide/picks.js';
 
-// A sprite as scratch-vm has it; setCostume is what a running "switch costume" block calls, the tab's click goes
-// through tell() first (costume-tab.jsx handleSelectCostume)
-const sprite = () => {
-    const target = {
-        id: 'abc', isStage: false, currentCostume: 0,
-        sprite: {costumes: [{name: 'a'}, {name: 'b'}, {name: 'c'}]},
-        getName: () => 'Dragon',
-        setCostume (i) { this.currentCostume = i; }
-    };
-    return target;
-};
-const tabClick = (target, index, said) => {
-    const msg = costumePickedMessage(target, index);
-    if (msg) said.push(msg);
-    target.setCostume(index);
-};
+// A sprite as scratch-vm has it. The click path itself (before setCostume, once, nothing on the same costume) is in
+// costume-tile-real.test.jsx, through the real costume tab.
+const sprite = () => ({
+    id: 'abc', isStage: false, currentCostume: 0,
+    sprite: {costumes: [{name: 'a'}, {name: 'b'}, {name: 'c'}]},
+    getName: () => 'Dragon'
+});
 
 describe('costume-picked', () => {
-    test('the child choosing another costume sends one event with the sprite, its key, the name and the index', () => {
-        const said = [];
-        tabClick(sprite(), 2, said);
-        expect(said).toEqual([{type: 'costume-picked', sprite: 'Dragon', editingKey: 'abc', costume: 'c', index: 2}]);
+    test('a costume other than the one shown gives the message: the sprite, its key, the name and the index', () => {
+        expect(costumePickedMessage(sprite(), 2)).toEqual({type: 'costume-picked', sprite: 'Dragon', editingKey: 'abc', costume: 'c', index: 2});
     });
-    test('choosing the costume already shown sends none', () => {
-        const said = [];
+    test('the costume already shown gives none', () => {
         const t = sprite();
-        tabClick(t, 1, said);
-        tabClick(t, 1, said);
-        tabClick(t, 0 + 1, said);
-        expect(said).toHaveLength(1);
-    });
-    test('a running switch-costume block (setCostume with no tab click) sends none', () => {
-        const said = [];
-        const t = sprite();
-        t.setCostume(1);
-        t.setCostume(2);
-        expect(said).toEqual([]);
+        t.currentCostume = 1;
+        expect(costumePickedMessage(t, 1)).toBeNull();
     });
     test('load sends none: nothing but the tab click makes the message', () => {
         expect(costumePickedMessage(null, 0)).toBeNull();

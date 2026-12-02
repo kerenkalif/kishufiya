@@ -42,7 +42,7 @@ const editor = selectedTab => {
     box(null, 'selector_list-area_cd34', 300);
     box(null, 'sprite-selector_items-wrapper_ef56', 400);
     // three costumes, two of them with the same name: only the place tells them apart (heights 21, 22, 23)
-    if (selectedTab === 'costumes') [21, 22, 23].forEach((h, i) => Object.assign(box(null, 'sprite-selector-item_x', h), {guide: 'costume-tile', index: i, name: i === 2 ? 'a' : 'a'}));
+    if (selectedTab === 'costumes') [21, 22, 23].forEach((h, i) => Object.assign(box(null, 'sprite-selector-item_x', h), {guide: 'costume-tile', index: i, name: 'a'}));
     // the menu bar's tidy button is there on the code tab only (menu-bar.jsx isCodeTab)
     if (selectedTab === 'code') box(null, 'menu-bar_item', 33).guide = 'tidy-blocks';
 };
