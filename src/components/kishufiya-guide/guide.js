@@ -164,6 +164,10 @@
 //   editing {sprite, thumb?}                        the sprite open in the editor ('Stage' for the stage): on
 //                                                   load and whenever another one is opened. thumb: its costume as a small
 //                                                   png data URL (sprite-thumb.js), drawn before its name in the strip
+//   costume-picked {sprite, editingKey, costume, index}     the child chose a costume in the costumes tab ('Stage' for a
+//                                                   backdrop; editingKey: the sprite's id; costume: its name; index: its place in the
+//                                                   list) - only on the child's own click that CHANGES the costume: never on load, a
+//                                                   running "switch costume" block, an add, an undo or a restore. cap 'costume-picked'
 //   sprite-clicked {sprite}                         a sprite (or the stage) clicked on the stage, as its
 //                                                   "when this sprite clicked" scripts start
 //   guide-clicked {via}                             the child clicked the guided target itself (a button, a
@@ -201,6 +205,7 @@ import {drawnBoxes, TOLD_HATS, GHOST_ROW, attachOf, dropBox, focusGame, forwarde
     from './detect.js';
 import styles from './guide.css';
 import {watchPicks} from './picks.js';
+import {costumePickedMessage} from './costume-pick.js';
 import {SNAP_RADIUS} from '../../lib/kishufiya-tidy-layout.js';
 import tidyBlocks from '../../lib/kishufiya-tidy.js';
 import {setNameAsk} from './name-ask.js';
@@ -225,6 +230,12 @@ export const setPickedHandler = (fn, before) => {
     if (before) onPicking = before;
 };
 export const tellMultiAdd = on => send({type: 'multi-add', on});
+// The child chose a costume in the costumes tab (costume-tab.jsx, called BEFORE the vm switches, so a click on the costume
+// already shown is no change). Nothing else calls it: not a running block, a load, an add or an undo.
+export const tellCostumePicked = (target, index) => {
+    const msg = costumePickedMessage(target, index);
+    if (msg) send(msg);
+};
 
 const state = {
     guide: null, // {target, text}
