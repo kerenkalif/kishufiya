@@ -82,7 +82,7 @@ import {stageModeMessage} from '../components/kishufiya-guide/detect.js';
 import {projectPlan} from '../components/kishufiya-guide/plain-request.js';
 import {projectReplies, ADD_DEADLINE_MS} from '../components/kishufiya-guide/project-reply.js';
 import {
-    runRestore, withRestoreCap, RESTORE_CAPS
+    runRestore, changeHold, withRestoreCap, RESTORE_CAPS
 } from '../components/kishufiya-guide/restore.js';
 import {carriedNow, dialogBox} from '../components/kishufiya-guide/rects-dom.js';
 import {attachCloud, readCloud} from '../lib/kishufiya-cloud.js';
@@ -211,12 +211,16 @@ setPickedHandler(endAdd, beginAdd);
 // time. Busy (nothing is changed, the page asks again at the next rest): a block or a sprite dragged, a window open, the
 // costumes or sounds tab open, a load in progress, another restore. A running project is not busy: adding a sprite
 // while the game runs is normal. The add is an add in progress (a request for the game waits for its end) and no pick
-// (the lesson is not told the child chose it); it and the removal of a half add mark nothing changed.
+// (the lesson is not told the child chose it). The VM's changes during the install and the removal of a half add are
+// held; one heard meanwhile may be the child's, so it is said again when the hold ends (restore.js changeHold).
 let restoring = false;
 let loadingNow = () => false; // `loading` and `markChanged` are declared further down
 let markedChanged = () => {};
 let activeTab = BLOCKS_TAB_INDEX; // set by <Bridge> (redux editorTab)
-let heldChanges = 0; // the changes of the VM that are no change of the child's
+let sayChange = () => {}; // set below: the game is said and marked changed
+const changes = changeHold(() => sayChange());
+// moves with every game loaded (load() below, and the VM letting a game go): restore.js `generation`
+let gameCount = 0;
 const spriteDragged = () => Boolean(vm && vm.runtime.targets.some(t => t.dragging));
 const restoreSprite = msg => runRestore(msg, {
     origin: location.origin,
@@ -243,12 +247,8 @@ const restoreSprite = msg => runRestore(msg, {
     setRestoring: on => {
         restoring = on;
     },
-    setQuiet: on => {
-        vm.kishufiyaQuiet = on;
-    },
-    holdChange: on => {
-        heldChanges += on ? 1 : -1;
-    },
+    generation: () => gameCount,
+    holdChange: changes.hold,
     beginAdd,
     endAdd,
     say: message => post({kishufiya: 'to-lesson', msg: message}),
@@ -294,6 +294,7 @@ const load = async (url, title, lesson, id, menus, undoBar) => {
     history.clear(); // a loaded game has nothing to undo
     forgetMenuSprite();
     gameId = id || null;
+    gameCount += 1;
     loading = true;
     try {
         const res = await fetch(url, {credentials: 'same-origin'});
@@ -421,9 +422,19 @@ const onVmInit = _vm => {
     attachGuide(vm, msg => post({kishufiya: 'to-lesson', msg}), getCostumeUrl);
     cloud = attachCloud(vm, values => post({kishufiya: 'cloud', values}));
     vm.on('PROJECT_CHANGED', () => {
-        if (loading || heldChanges > 0) return;
+        if (loading || changes.heard()) return;
         sendProject();
         markChanged();
+    });
+    // a change held back during a restore's add is said when the hold ends (a game being loaded has none to say)
+    sayChange = () => {
+        if (loading) return;
+        sendProject();
+        markChanged();
+    };
+    // any game the VM lets go of (a file from the computer, a new game) is another game to a restore on its way
+    vm.runtime.on('RUNTIME_DISPOSED', () => {
+        gameCount += 1;
     });
     // Once the scripts that ran have ended: a click's changes (the layers, a position) are applied by then,
     // and a forever loop sends nothing while it runs. A game that did not change is dropped by sendProject.

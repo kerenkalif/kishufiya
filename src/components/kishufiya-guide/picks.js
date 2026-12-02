@@ -6,6 +6,7 @@
 //   reaches it later, on a change) - a known item's step passing on the game first took the pick for the step
 //   after it (platform review, 2026-10-28).
 // - Not a sprite brought back from the bin: deleteSprite's restore adds it again through addSprite.
+// - Not a start sprite put back by the platform: its add does not pass this wrapper (restore.js addOwned).
 const BLANK = ['cd21514d0531fdffb22204e0ec5ed84a', '3339a2953a3bf62bb80e54ff575dbced'];
 const md5Of = value => (typeof value === 'string' && value ? value.split('.')[0] : null);
 
@@ -41,8 +42,6 @@ export const watchPicks = (vm, tell, afterAdd, beforeAdd) => {
         const own = vm[method] && vm[method].bind(vm);
         if (!own) return;
         vm[method] = (...args) => {
-            // a sprite put back by the platform (restore.js) is no pick: the lesson is not told of it as the child's
-            if (vm.kishufiyaQuiet) return own(...args);
             let pick = null;
             try {
                 pick = describe(...args);

@@ -2,6 +2,7 @@
 //   npx jest test/unit/kishufiya-guide/restore
 import {
     readRestore, restoredMessage, sameOriginUrl, runRestore, isBusy, REASONS, RESTORE_CAPS, BUSY_SIGNALS, withRestoreCap,
+    changeHold, addOwned
 } from '../../../src/components/kishufiya-guide/restore.js';
 import {CAPS} from '../../../src/components/kishufiya-guide/session.js';
 import {watchPicks} from '../../../src/components/kishufiya-guide/picks.js';
@@ -10,10 +11,11 @@ import {heard, hearWith, opens} from '../../../src/components/kishufiya-guide/se
 const ORIGIN = 'https://kesemhacode.co.il';
 const ask = {type: 'restore', session: 3, request: 9, kind: 'sprite', key: 'dragon', url: '/api/kishufiya/lesson/x/start-thing?sprite=dragon'};
 const quiet = {hasGame: true, signals: {}};
-// a sprite out of the file we add: its costume's picture (abc.svg) is named in the bytes, as in a real sprite3
 const FILE = new TextEncoder().encode('sprite.json abc.svg').buffer;
-const mine = id => ({id, isOriginal: true, isStage: false, sprite: {costumes: [{assetId: 'abc', name: 'a'}]}});
+// a sprite the add makes, and one the child adds: `sameAs` - with the very same costumes (the same library sprite)
+const mine = id => ({id, isOriginal: true, isStage: false, dispose: jest.fn(), sprite: {costumes: [{assetId: 'abc', name: 'a'}]}});
 const childs = id => ({id, isOriginal: true, isStage: false, sprite: {costumes: [{assetId: 'zzz', name: 'z'}]}});
+const sameAs = id => ({id, isOriginal: true, isStage: false, sprite: {costumes: [{assetId: 'abc', name: 'a'}]}});
 
 describe('restore: the message', () => {
     test('the capability is the editor\'s own, the shared CAPS are untouched', () => {
@@ -56,55 +58,64 @@ describe('restore: the answer', () => {
     });
 });
 
+// A VM that does what the real one does as far as restore.js asks: sprites, an editing target, an addSprite of the
+// class that installs what it made through `this.installTargets`, deleteSprite. `add(vm, install)`: what the file's
+// add does; `install(targets, failure?)` puts them in the game (and then fails, for a half add).
+class FakeVm {
+    constructor (add) {
+        const targets = [{id: 's1', isOriginal: true, isStage: false}, {id: 'stage', isOriginal: true, isStage: true}];
+        this.runtime = {targets, getTargetById: id => this.runtime.targets.find(t => t.id === id)};
+        this.editingTarget = targets[0];
+        this.add = add;
+        this.count = {adds: 0};
+        this.on = jest.fn();
+        this.removeListener = jest.fn();
+        this.deleteSprite = jest.fn(id => {
+            this.runtime.targets.splice(this.runtime.targets.findIndex(t => t.id === id), 1);
+        });
+        this.setEditingTarget = jest.fn(id => {
+            this.editingTarget = this.runtime.targets.find(t => t.id === id);
+        });
+    }
+    addSprite () {
+        this.count.adds += 1;
+        return this.add(this, (targets, failure) => this.installTargets(targets, failure));
+    }
+    async installTargets (targets, failure) {
+        targets.forEach(t => this.runtime.targets.push(t));
+        this.editingTarget = targets[0];
+        if (failure) throw failure;
+    }
+}
+const fakeVm = ({addSprite}) => new FakeVm(async (vm, install) => addSprite(vm, install));
+
 describe('restore: no pick', () => {
-    test('a sprite added while the editor is quiet is not told as the child\'s pick', () => {
+    test('the put-back sprite does not pass the picks wrapper: the lesson is told of no pick; a file of the child\'s is', async () => {
         const told = [];
-        const vm = {addSprite: jest.fn(() => Promise.resolve())};
+        const vm = fakeVm({addSprite: (v, install) => install([mine('new')])});
         watchPicks(vm, msg => told.push(msg), () => {}, () => ({}));
-        vm.kishufiyaQuiet = true;
-        vm.addSprite(new ArrayBuffer(4));
+        await addOwned(vm, FILE, (targets, go) => go());
+        expect(vm.runtime.targets.map(t => t.id)).toContain('new');
         expect(told).toEqual([]);
-        vm.kishufiyaQuiet = false;
         vm.addSprite(new ArrayBuffer(4));
         expect(told.map(m => m.source)).toEqual(['upload']);
     });
+    test('a VM that says nothing of the sprite it adds: nothing is added', async () => {
+        const plain = {addSprite: jest.fn(async () => {}), runtime: {targets: []}};
+        await expect(addOwned(plain, FILE, (targets, go) => go())).rejects.toThrow();
+        expect(plain.addSprite).not.toHaveBeenCalled();
+    });
 });
 
-// A VM that does what the real one does as far as restore.js asks: sprites, an editing target, addSprite, deleteSprite.
-const fakeVm = ({addSprite}) => {
-    const vm = {
-        targets: [{id: 's1', isOriginal: true, isStage: false}, {id: 'stage', isOriginal: true, isStage: true}],
-        quietDuring: null
-    };
-    const api = {
-        runtime: {targets: vm.targets, getTargetById: id => vm.targets.find(t => t.id === id)},
-        editingTarget: vm.targets[0],
-        addSprite: jest.fn(async bytes => {
-            api.quietDuring = api.kishufiyaQuiet;
-            await addSprite(vm, bytes);
-            api.editingTarget = vm.targets[vm.targets.length - 1];
-        }),
-        deleteSprite: jest.fn(id => {
-            vm.targets.splice(vm.targets.findIndex(t => t.id === id), 1);
-        }),
-        setEditingTarget: jest.fn(id => {
-            api.editingTarget = vm.targets.find(t => t.id === id);
-        })
-    };
-    return api;
-};
 const setup = (opts = {}) => {
     const log = [];
-    const vm = opts.vm || fakeVm({addSprite: async v => v.targets.push(mine('new'))});
+    const vm = opts.vm || fakeVm({addSprite: (v, install) => install([mine('new')])});
     const deps = {
         origin: ORIGIN,
         now: () => (opts.nowFn ? opts.nowFn() : {hasGame: true, signals: opts.signals || {}}),
         fetchBytes: opts.fetchBytes || jest.fn(async () => FILE),
         vm,
-        setQuiet: on => {
-            log.push(`quiet:${on}`);
-            vm.kishufiyaQuiet = on;
-        },
+        generation: opts.generation,
         holdChange: on => log.push(`hold:${on}`),
         restored: came => log.push({came}),
         setRestoring: on => log.push(`restoring:${on}`),
@@ -130,8 +141,6 @@ describe('restore: a whole request', () => {
         expect(log.indexOf(said(log)[0])).toBeLessThan(log.indexOf('project'));
         expect(log.indexOf('changed')).toBeLessThan(log.indexOf('project'));
         expect(log.filter(x => x === 'project')).toHaveLength(1);
-        expect(vm.quietDuring).toBe(true);
-        expect(vm.kishufiyaQuiet).toBe(false);
         expect(log.filter(x => x && x.came)).toEqual([{came: {id: 'new', name: undefined}}]);
         expect(vm.editingTarget.id).toBe('s1');
         expect(log).toContain('restoring:true');
@@ -154,7 +163,7 @@ describe('restore: a whole request', () => {
         }});
         await runRestore(ask, deps);
         expect(said(log)).toEqual([{type: 'restored', session: 3, request: 9, ok: false, reason: 'fetch'}]);
-        expect(vm.addSprite).not.toHaveBeenCalled();
+        expect(vm.count.adds).toBe(0);
         expect(log.filter(x => x === 'project')).toHaveLength(1);
         expect(log).not.toContain('changed');
     });
@@ -163,27 +172,23 @@ describe('restore: a whole request', () => {
         const {deps, vm, log} = setup({fetchBytes: hang, timeoutMs: 20});
         await runRestore(ask, deps);
         expect(said(log)[0]).toMatchObject({ok: false, reason: 'fetch'});
-        expect(vm.addSprite).not.toHaveBeenCalled();
+        expect(vm.count.adds).toBe(0);
     });
     test('the VM refuses the file: load, and a sprite it half added is taken out again', async () => {
-        const vm = fakeVm({addSprite: async v => {
-            v.targets.push(mine('half'));
-            throw new Error('bad sprite3');
-        }});
+        const vm = fakeVm({addSprite: (v, install) => install([mine('half')], new Error('bad sprite3'))});
         const {deps, log} = setup({vm});
         await runRestore(ask, deps);
         expect(said(log)[0]).toMatchObject({ok: false, reason: 'load'});
         expect(vm.deleteSprite).toHaveBeenCalledWith('half');
         expect(vm.runtime.targets.map(t => t.id)).toEqual(['s1', 'stage']);
         expect(vm.editingTarget.id).toBe('s1');
-        expect(vm.kishufiyaQuiet).toBeFalsy();
         expect(log.filter(x => x === 'project')).toHaveLength(1);
     });
     test('the answer comes after the add has ended: nothing arrives late', async () => {
         let ended = false;
-        const vm = fakeVm({addSprite: async v => {
+        const vm = fakeVm({addSprite: async (v, install) => {
             await new Promise(r => setTimeout(r, 30));
-            v.targets.push(mine('new'));
+            await install([mine('new')]);
             ended = true;
         }});
         const {deps, log} = setup({vm});
@@ -196,7 +201,7 @@ describe('restore: a whole request', () => {
         await runRestore(ask, deps);
         expect(said(log)).toEqual([{type: 'restored', session: 3, request: 9, ok: false, reason: 'busy'}]);
         expect(deps.fetchBytes).not.toHaveBeenCalled();
-        expect(vm.addSprite).not.toHaveBeenCalled();
+        expect(vm.count.adds).toBe(0);
         expect(log).not.toContain('changed');
         expect(log.filter(x => x === 'project')).toHaveLength(1);
         expect(log).not.toContain('restoring:true');
@@ -293,51 +298,76 @@ describe('restore: what happens during the fetch and the add', () => {
         }});
         await runRestore(ask, deps);
         expect(said(log)[0]).toMatchObject({ok: false, reason: 'busy'});
-        expect(vm.addSprite).not.toHaveBeenCalled();
+        expect(vm.count.adds).toBe(0);
         expect(log).not.toContain('changed');
         expect(log.filter(x => x === 'project')).toHaveLength(1);
     });
-    test('quiet is on only during the synchronous call, and a hang does not keep it on', async () => {
-        let release;
-        const vm = fakeVm({addSprite: () => new Promise(resolve => {
-            release = resolve;
-        })});
+    test('an add that hangs: load at the deadline, one restored, then the game', async () => {
+        const vm = fakeVm({addSprite: () => new Promise(() => {})});
         const {deps, log} = setup({vm, loadMs: 20});
         await runRestore(ask, deps);
-        expect(log.filter(x => typeof x === 'string' && x.startsWith('quiet'))).toEqual(['quiet:true', 'quiet:false']);
-        expect(vm.kishufiyaQuiet).toBe(false);
         expect(said(log)[0]).toMatchObject({ok: false, reason: 'load'});
         expect(log.filter(x => x === 'project')).toHaveLength(1);
-        release();
     });
-    test('a sprite that arrives after the timeout is removed, and nothing more is said', async () => {
+    test('a file read only after the timeout never enters the game, and nothing more is said', async () => {
         let release;
-        const vm = fakeVm({addSprite: async v => {
+        const late = mine('late');
+        const vm = fakeVm({addSprite: async (v, install) => {
             await new Promise(resolve => {
                 release = resolve;
             });
-            v.targets.push(mine('late'));
+            await install([late]);
         }});
         const {deps, log} = setup({vm, loadMs: 20});
         await runRestore(ask, deps);
         expect(said(log)).toHaveLength(1);
         release();
         await new Promise(resolve => setTimeout(resolve, 30));
-        expect(vm.deleteSprite).toHaveBeenCalledWith('late');
+        expect(vm.deleteSprite).not.toHaveBeenCalled();
+        expect(late.dispose).toHaveBeenCalledTimes(1);
         expect(vm.runtime.targets.map(t => t.id)).toEqual(['s1', 'stage']);
+        expect(vm.editingTarget.id).toBe('s1');
         expect(said(log)).toHaveLength(1);
         expect(log.filter(x => x === 'changed')).toHaveLength(0);
+        expect(log.filter(x => typeof x === 'string' && x.startsWith('hold'))).toEqual([]);
+    });
+    test('an install that ends only after the timeout: the sprite it put in is taken out when it does', async () => {
+        let release;
+        const vm = fakeVm({addSprite: (v, install) => install([mine('late')])});
+        vm.installTargets = async function (targets) {
+            await new Promise(resolve => {
+                release = resolve;
+            });
+            targets.forEach(t => this.runtime.targets.push(t));
+            this.editingTarget = targets[0];
+        };
+        const {deps, log} = setup({vm, loadMs: 20});
+        await runRestore(ask, deps);
+        expect(said(log)[0]).toMatchObject({ok: false, reason: 'load'});
+        release();
+        await new Promise(resolve => setTimeout(resolve, 30));
+        expect(vm.deleteSprite).toHaveBeenCalledTimes(1);
+        expect(vm.deleteSprite).toHaveBeenCalledWith('late');
+        expect(vm.editingTarget.id).toBe('s1');
+        expect(said(log)).toHaveLength(1);
     });
     test('the VM says ok but no sprite came in: load', async () => {
         const {deps, log} = setup({vm: fakeVm({addSprite: async () => {}})});
         await runRestore(ask, deps);
         expect(said(log)[0]).toMatchObject({ok: false, reason: 'load'});
     });
-    test('changes of the VM are held during the add and the removal, and released', async () => {
+    test('the VM says ok and a sprite of the child\'s came in meanwhile, ours did not: load, theirs is not taken for ours', async () => {
         const vm = fakeVm({addSprite: async v => {
-            v.targets.push(mine('half'));
-            throw new Error('x');
+            v.runtime.targets.push(sameAs('childs'));
         }});
+        const {deps, log} = setup({vm});
+        await runRestore(ask, deps);
+        expect(said(log)[0]).toMatchObject({ok: false, reason: 'load'});
+        expect(vm.deleteSprite).not.toHaveBeenCalled();
+        expect(log.filter(x => x && x.came)).toEqual([]);
+    });
+    test('changes of the VM are held during the add and the removal, and released', async () => {
+        const vm = fakeVm({addSprite: (v, install) => install([mine('half')], new Error('x'))});
         const {deps, log} = setup({vm});
         await runRestore(ask, deps);
         const holds = log.filter(x => typeof x === 'string' && x.startsWith('hold'));
@@ -345,10 +375,10 @@ describe('restore: what happens during the fetch and the add', () => {
         expect(log).not.toContain('changed');
     });
     test('the child adds a sprite while the add runs: it stays, the restored one is the one reported', async () => {
-        const vm = fakeVm({addSprite: async v => {
-            v.targets.push(childs('childs'));
+        const vm = fakeVm({addSprite: async (v, install) => {
+            v.runtime.targets.push(childs('childs'));
             await new Promise(r => setTimeout(r, 5));
-            v.targets.push(mine('new'));
+            await install([mine('new')]);
         }});
         const {deps, log} = setup({vm});
         await runRestore(ask, deps);
@@ -356,10 +386,9 @@ describe('restore: what happens during the fetch and the add', () => {
         expect(vm.runtime.targets.map(t => t.id)).toEqual(['s1', 'stage', 'childs', 'new']);
     });
     test('the add fails after the child added a sprite: only ours goes out', async () => {
-        const vm = fakeVm({addSprite: async v => {
-            v.targets.push(childs('childs'));
-            v.targets.push(mine('half'));
-            throw new Error('x');
+        const vm = fakeVm({addSprite: (v, install) => {
+            v.runtime.targets.push(sameAs('childs')); // the same sprite, from the library
+            return install([mine('half')], new Error('x'));
         }});
         const {deps} = setup({vm});
         await runRestore(ask, deps);
@@ -367,22 +396,21 @@ describe('restore: what happens during the fetch and the add', () => {
         expect(vm.deleteSprite).toHaveBeenCalledWith('half');
         expect(vm.runtime.targets.map(t => t.id)).toContain('childs');
     });
-    test('the child adds a sprite after the timeout: it stays, ours (late) goes', async () => {
+    test('B: the child adds the same sprite from the library after the timeout: it stays, the late one never comes in', async () => {
         let release;
-        const vm = fakeVm({addSprite: async v => {
+        const vm = fakeVm({addSprite: async (v, install) => {
             await new Promise(resolve => {
                 release = resolve;
             });
-            v.targets.push(mine('late'));
+            await install([mine('late')]);
         }});
         const {deps} = setup({vm, loadMs: 20});
         await runRestore(ask, deps);
-        vm.runtime.targets.push(childs('childs2')); // after the timeout, before the file arrives
+        vm.runtime.targets.push(sameAs('childs2')); // after the timeout, before the file arrives
         release();
         await new Promise(resolve => setTimeout(resolve, 30));
-        expect(vm.deleteSprite).toHaveBeenCalledTimes(1);
-        expect(vm.deleteSprite).toHaveBeenCalledWith('late');
-        expect(vm.runtime.targets.map(t => t.id)).toContain('childs2');
+        expect(vm.deleteSprite).not.toHaveBeenCalled();
+        expect(vm.runtime.targets.map(t => t.id)).toEqual(['s1', 'stage', 'childs2']);
     });
     test('the child adds a sprite after a timeout that never ends: nothing of theirs is taken out', async () => {
         const vm = fakeVm({addSprite: () => new Promise(() => {})});
@@ -415,5 +443,169 @@ describe('restore: what happens during the fetch and the add', () => {
         await runRestore(ask, failed.deps);
         expect(spy).not.toHaveBeenCalled();
         expect(log).toBeDefined();
+    });
+});
+
+describe('restore: one in flight, another game, the child\'s change', () => {
+    const hanging = () => {
+        const gate = {};
+        const vm = fakeVm({addSprite: (v, install) => install([mine(`r${v.count.adds}`)])});
+        const own = FakeVm.prototype.installTargets;
+        // the first install hangs until released, later ones go straight in
+        vm.installTargets = async function (targets) {
+            if (!gate.used) {
+                gate.used = true;
+                await new Promise(resolve => {
+                    gate.release = resolve;
+                });
+            }
+            return own.call(this, targets);
+        };
+        return {vm, gate};
+    };
+    test('A: restoring stays on after the timeout until the late add settles; a second request meanwhile is busy', async () => {
+        const {vm, gate} = hanging();
+        let restoring = false;
+        const first = setup({vm, loadMs: 20, nowFn: () => ({hasGame: true, signals: {restoring}})});
+        first.deps.setRestoring = on => {
+            restoring = on;
+        };
+        await runRestore(ask, first.deps);
+        expect(said(first.log)[0]).toMatchObject({ok: false, reason: 'load'});
+        expect(restoring).toBe(true);
+        const second = setup({vm, nowFn: () => ({hasGame: true, signals: {restoring}})});
+        await runRestore({...ask, request: 10}, second.deps);
+        expect(said(second.log)).toEqual([{type: 'restored', session: 3, request: 10, ok: false, reason: 'busy'}]);
+        expect(vm.count.adds).toBe(1);
+        gate.release();
+        await new Promise(resolve => setTimeout(resolve, 30));
+        expect(restoring).toBe(false);
+        expect(vm.runtime.targets.map(t => t.id)).toEqual(['s1', 'stage']);
+        // and now a restore goes in, once
+        const third = setup({vm, nowFn: () => ({hasGame: true, signals: {restoring}})});
+        third.deps.setRestoring = on => {
+            restoring = on;
+        };
+        expect((await runRestore({...ask, request: 11}, third.deps)).ok).toBe(true);
+        expect(vm.runtime.targets.map(t => t.id)).toEqual(['s1', 'stage', 'r2']);
+    });
+    test('A: even with no busy check, a late first add takes out only its own sprite, never the second restore\'s', async () => {
+        const {vm, gate} = hanging();
+        const first = setup({vm, loadMs: 20});
+        await runRestore(ask, first.deps);
+        const second = setup({vm});
+        expect((await runRestore({...ask, request: 10}, second.deps)).ok).toBe(true);
+        gate.release();
+        await new Promise(resolve => setTimeout(resolve, 30));
+        expect(vm.runtime.targets.map(t => t.id)).toEqual(['s1', 'stage', 'r2']);
+    });
+    test('C: another game loaded during the fetch: load, nothing added', async () => {
+        let game = 1;
+        const {deps, vm, log} = setup({generation: () => game, fetchBytes: async () => {
+            game = 2;
+            return FILE;
+        }});
+        await runRestore(ask, deps);
+        expect(said(log)[0]).toMatchObject({ok: false, reason: 'load'});
+        expect(vm.count.adds).toBe(0);
+    });
+    test('C: another game loaded while the file is read: what was read never enters the new game', async () => {
+        let game = 1;
+        const read = mine('old');
+        const vm = fakeVm({addSprite: async (v, install) => {
+            await new Promise(r => setTimeout(r, 5));
+            game = 2;
+            vm.runtime.targets = [{id: 'stage2', isStage: true, isOriginal: true}, sameAs('start')]; // the new game
+            vm.editingTarget = vm.runtime.targets[1];
+            await install([read]);
+        }});
+        const {deps, log} = setup({vm, generation: () => game});
+        await runRestore(ask, deps);
+        expect(said(log)).toEqual([{type: 'restored', session: 3, request: 9, ok: false, reason: 'load'}]);
+        expect(vm.editingTarget.id).toBe('start');
+        expect(vm.runtime.targets.map(t => t.id)).toEqual(['stage2', 'start']);
+        expect(vm.deleteSprite).not.toHaveBeenCalled();
+        expect(vm.setEditingTarget).not.toHaveBeenCalled();
+        expect(read.dispose).toHaveBeenCalledTimes(1);
+        expect(log).not.toContain('changed');
+    });
+    test('C: another game loaded during the install: only our own sprite goes out of it, its start sprite stays', async () => {
+        let game = 1;
+        const vm = fakeVm({addSprite: (v, install) => install([mine('ours')])});
+        vm.installTargets = async function (targets) {
+            await new Promise(r => setTimeout(r, 5));
+            game = 2;
+            this.runtime.targets = [{id: 'stage2', isStage: true, isOriginal: true}, sameAs('start')];
+            targets.forEach(t => this.runtime.targets.push(t));
+            this.editingTarget = targets[0];
+        };
+        const {deps, log} = setup({vm, generation: () => game});
+        await runRestore(ask, deps);
+        expect(said(log)[0]).toMatchObject({ok: false, reason: 'load'});
+        expect(vm.deleteSprite).toHaveBeenCalledTimes(1);
+        expect(vm.deleteSprite).toHaveBeenCalledWith('ours');
+        expect(vm.runtime.targets.map(t => t.id)).toEqual(['stage2', 'start']);
+        expect(log.filter(x => x && x.came)).toEqual([]);
+    });
+    test('the child selects another sprite while the file is read: they stay on it after the add', async () => {
+        const vm = fakeVm({addSprite: async (v, install) => {
+            vm.runtime.targets.push(childs('other'));
+            vm.editingTarget = vm.runtime.targets[vm.runtime.targets.length - 1];
+            await install([mine('new')]);
+        }});
+        const {deps} = setup({vm});
+        expect((await runRestore(ask, deps)).ok).toBe(true);
+        expect(vm.editingTarget.id).toBe('other');
+    });
+    test('changeHold: a change heard while held is said again when the last hold ends; none heard, none said', () => {
+        const replay = jest.fn();
+        const held = changeHold(replay);
+        expect(held.heard()).toBe(false); // not held: the change goes its own way
+        held.hold(true);
+        held.hold(true);
+        expect(held.heard()).toBe(true);
+        held.hold(false);
+        expect(replay).not.toHaveBeenCalled();
+        held.hold(false);
+        expect(replay).toHaveBeenCalledTimes(1);
+        held.hold(true);
+        held.hold(false);
+        expect(replay).toHaveBeenCalledTimes(1);
+        held.hold(false); // one release too many holds nothing back later
+        expect(held.heard()).toBe(false);
+    });
+    test('E: the child changes the game while a hanging install is held: said again at the deadline, the add failed', async () => {
+        const {vm} = hanging();
+        const replay = jest.fn();
+        const held = changeHold(replay);
+        const {deps, log} = setup({vm, loadMs: 30});
+        deps.holdChange = held.hold;
+        const run = runRestore(ask, deps);
+        await new Promise(resolve => setTimeout(resolve, 10));
+        expect(held.heard()).toBe(true); // the child moved a block: held back for now
+        expect(replay).not.toHaveBeenCalled();
+        await run;
+        expect(said(log)[0]).toMatchObject({ok: false, reason: 'load'});
+        expect(replay).toHaveBeenCalledTimes(1);
+        expect(held.heard()).toBe(false); // a never-ending add holds nothing after its deadline
+    });
+    test('E: while the file is only read (no install yet) nothing is held: the child\'s change goes its own way', async () => {
+        const vm = fakeVm({addSprite: () => new Promise(() => {})});
+        const held = changeHold(() => {});
+        const {deps} = setup({vm, loadMs: 30});
+        deps.holdChange = held.hold;
+        const run = runRestore(ask, deps);
+        await new Promise(resolve => setTimeout(resolve, 10));
+        expect(held.heard()).toBe(false);
+        await run;
+    });
+    test('kishufiya.jsx: the change is held through changeHold and said again; every loaded game moves the generation', () => {
+        const fs = require('fs');
+        const page = fs.readFileSync(`${__dirname}/../../../src/playground/kishufiya.jsx`, 'utf8');
+        expect(page).toMatch(/if \(loading \|\| changes\.heard\(\)\) return;/);
+        expect(page).toMatch(/holdChange: changes\.hold/);
+        expect(page).toMatch(/generation: \(\) => gameCount/);
+        expect(page).toMatch(/RUNTIME_DISPOSED/);
+        expect(page).not.toMatch(/heldChanges/);
     });
 });
