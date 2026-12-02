@@ -164,6 +164,8 @@
 //   editing {sprite, thumb?}                        the sprite open in the editor ('Stage' for the stage): on
 //                                                   load and whenever another one is opened. thumb: its costume as a small
 //                                                   png data URL (sprite-thumb.js), drawn before its name in the strip
+//   (target {ui: 'costume-tile', costume: <index>}: the tile of ONE costume of the open costumes list, by its place (copies
+//   share names); the costumes tab first while another tab is open; an index with no tile is missing 'ui', never another tile)
 //   costume-picked {sprite, editingKey, costume, index}     the child chose a costume in the costumes tab ('Stage' for a
 //                                                   backdrop; editingKey: the sprite's id; costume: its name; index: its place in the
 //                                                   list) - only on the child's own click that CHANGES the costume: never on load, a

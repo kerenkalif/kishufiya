@@ -617,6 +617,17 @@ export const resolve = (target, vm) => {
         const rect = tab && !/is-selected/.test(tab.className) && rectOf(tab);
         if (rect) return {rect, via: 'ui'};
     }
+    // ONE costume's tile of the open costumes list, by its place in the list (copies share names): the costumes tab first
+    // while another tab is open; no such place in the list is missing, never another tile
+    if (target.ui === 'costume-tile') {
+        const tab = uiElement('costumes-tab');
+        const tabRect = tab && !/is-selected/.test(tab.className) && rectOf(tab);
+        if (tabRect) return {rect: tabRect, via: 'ui'};
+        const place = target.costume;
+        if (!Number.isInteger(place) || place < 0) return {missing: 'ui'};
+        const rect = rectOf(document.querySelector(`[data-guide="costume-tile"][data-index="${place}"]`));
+        return rect ? {rect, via: 'ui'} : {missing: 'ui'};
+    }
     if (target.ui) {
         const el = uiElement(target.ui);
         const rect = rectOf(el);

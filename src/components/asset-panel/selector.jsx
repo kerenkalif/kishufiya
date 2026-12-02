@@ -72,6 +72,7 @@ const Selector = props => {
                             details={item.details}
                             dragPayload={item.dragPayload}
                             dragType={dragType}
+                            data-guide={dragType === DragConstants.COSTUME ? 'costume-tile' : undefined}
                             id={index}
                             index={index}
                             name={item.name}

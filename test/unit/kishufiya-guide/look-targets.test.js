@@ -5,6 +5,8 @@ import {resolve} from '../../../src/components/kishufiya-guide/targets.js';
 
 const all = [];
 const matches = (el, part) => {
+    const tile = /^\[data-guide="([^"]+)"\]\[data-index="(\d+)"\]$/.exec(part);
+    if (tile) return el.guide === tile[1] && el.index === Number(tile[2]);
     const g = /^\[data-guide="([^"]+)"\]$/.exec(part);
     if (g) return el.guide === g[1];
     const m = /^\[class\*="([^"]+)"\]$/.exec(part);
@@ -39,6 +41,8 @@ const editor = selectedTab => {
     });
     box(null, 'selector_list-area_cd34', 300);
     box(null, 'sprite-selector_items-wrapper_ef56', 400);
+    // three costumes, two of them with the same name: only the place tells them apart (heights 21, 22, 23)
+    if (selectedTab === 'costumes') [21, 22, 23].forEach((h, i) => Object.assign(box(null, 'sprite-selector-item_x', h), {guide: 'costume-tile', index: i, name: i === 2 ? 'a' : 'a'}));
     // the menu bar's tidy button is there on the code tab only (menu-bar.jsx isCodeTab)
     if (selectedTab === 'code') box(null, 'menu-bar_item', 33).guide = 'tidy-blocks';
 };
@@ -75,5 +79,25 @@ describe('look targets', () => {
         expect(resolve({ui: 'sprite-list'}, null)).toMatchObject({rect: {height: 400}});
         all.length = 0;
         expect(resolve({ui: 'sprite-list'}, null)).toEqual({missing: 'ui'});
+    });
+});
+
+describe('costume-tile target', () => {
+    test('a tile of the open costumes list resolves by its index, also when copies share a name', () => {
+        editor('costumes');
+        expect(resolve({ui: 'costume-tile', costume: 0}, null)).toMatchObject({via: 'ui', rect: {height: 21}});
+        expect(resolve({ui: 'costume-tile', costume: 2}, null)).toMatchObject({via: 'ui', rect: {height: 23}});
+    });
+    test('another tab open: the costumes tab first', () => {
+        editor('code');
+        expect(resolve({ui: 'costume-tile', costume: 1}, null)).toMatchObject({via: 'ui', rect: {height: 11}});
+        editor('sounds');
+        expect(resolve({ui: 'costume-tile', costume: 1}, null)).toMatchObject({via: 'ui', rect: {height: 11}});
+    });
+    test('an index with no tile is missing, never another tile', () => {
+        editor('costumes');
+        for (const costume of [3, -1, 1.5, undefined, '1']) {
+            expect(resolve({ui: 'costume-tile', costume}, null)).toEqual({missing: 'ui'});
+        }
     });
 });
