@@ -81,6 +81,8 @@ import {CAPS, opens} from '../components/kishufiya-guide/session.js';
 import {stageModeMessage} from '../components/kishufiya-guide/detect.js';
 import {projectPlan} from '../components/kishufiya-guide/plain-request.js';
 import {projectReplies, ADD_DEADLINE_MS} from '../components/kishufiya-guide/project-reply.js';
+import {runRestore, RESTORE_CAPS} from '../components/kishufiya-guide/restore.js';
+import {carriedNow, dialogBox} from '../components/kishufiya-guide/rects-dom.js';
 import {attachCloud, readCloud} from '../lib/kishufiya-cloud.js';
 import {setMenus} from '../lib/kishufiya-menus.js';
 import {editorReadyMessage, ownNow, setForeignProject, showingMessage, onLayersChange} from '../lib/kishufiya-showing.js';
@@ -187,18 +189,62 @@ const sendProject = (again = false, plain = false) => {
 // answered after ADD_DEADLINE_MS with the game as it is: the last resort, so no child is left with no guide
 // (project-reply.js).
 const lastResorts = new Map(); // an add in progress -> its last-resort timer, cleared when the add ends
-setPickedHandler(add => {
-    clearTimeout(lastResorts.get(add));
-    lastResorts.delete(add);
-    replies.addEnded(add);
-    sendProject(true);
-}, () => {
+const beginAdd = () => {
     const add = replies.addStarted(Date.now());
     lastResorts.set(add, setTimeout(() => {
         lastResorts.delete(add);
         if (replies.owed()) sendProject();
     }, ADD_DEADLINE_MS));
     return add;
+};
+const endAdd = add => {
+    clearTimeout(lastResorts.get(add));
+    lastResorts.delete(add);
+    replies.addEnded(add);
+    sendProject(true);
+};
+setPickedHandler(endAdd, beginAdd);
+
+// A start sprite put back on the platform's request (restore.js): fetched, added the way a sprite file is, and the
+// sprite the child was editing stays the one being edited. One at a time; a drag, an open window or a load in progress
+// is 'busy' and the page asks again. The add is an add in progress (a request for the game waits for its end) and
+// no pick (the lesson is not told the child chose it).
+let restoring = false;
+let loadingNow = () => false; // `loading` and `markChanged` are declared further down
+let markedChanged = () => {};
+const paintOpen = () => Array.from(document.querySelectorAll('[class*="paint-editor_"]'))
+    .some(el => el.offsetParent !== null);
+const restoreSprite = msg => runRestore(msg, {
+    origin: location.origin,
+    now: () => ({
+        hasGame: Boolean(vm && up),
+        signals: {
+            carried: carriedNow(),
+            dialog: Boolean(dialogBox(document)),
+            paint: paintOpen(),
+            running: Boolean(vm && vm.runtime.threads.length > 0),
+            restoring,
+            loading: loadingNow()
+        }
+    }),
+    fetchBytes: async (url, signal) => {
+        const res = await fetch(url, {credentials: 'same-origin', redirect: 'error', signal});
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return res.arrayBuffer();
+    },
+    get vm () {
+        return vm;
+    },
+    setRestoring: on => {
+        restoring = on;
+    },
+    setQuiet: on => {
+        vm.kishufiyaQuiet = on;
+    },
+    beginAdd,
+    endAdd,
+    say: message => post({kishufiya: 'to-lesson', msg: message}),
+    changed: () => markedChanged()
 });
 
 // What the lesson asks of the editor.
@@ -206,7 +252,8 @@ const fromLesson = msg => {
     if (msg.type === 'project-please') {
         replies.asked(msg.nonce);
         sendProject(true, typeof msg.nonce === 'undefined' || msg.nonce === null);
-    } else handleGuide(msg, answer => post({kishufiya: 'to-lesson', msg: answer}));
+    } else if (msg.type === 'restore') restoreSprite(msg);
+    else handleGuide(msg, answer => post({kishufiya: 'to-lesson', msg: answer}));
 };
 
 // The sprites' stage order as the last load or save had it: a click on "העבר לשכבה ה" changes it without the VM
@@ -222,11 +269,14 @@ const markChanged = () => {
     dirty = true;
     post({kishufiya: 'changed'});
 };
+markedChanged = markChanged;
 
 // Loading a game builds it block by block, and the VM calls each block a change: not the child's, so not
 // a reason to save (it cost one save per opened game, 2026-10-24).
 let loading = false;
+loadingNow = () => loading;
 
+const READY_CAPS = [...CAPS, ...RESTORE_CAPS];
 const load = async (url, title, lesson, id, menus, undoBar) => {
     setLibraryLesson(lesson);
     setMenus(menus, Boolean(lesson), undoBar);
@@ -253,7 +303,7 @@ const load = async (url, title, lesson, id, menus, undoBar) => {
         post({kishufiya: 'loaded'});
         // and to the page beside it: what it sent before the game was in never arrived (the guide, a freeze)
         // caps: what this build knows of the layered engine's protocol (session.js)
-        post({kishufiya: 'to-lesson', msg: editorReadyMessage(CAPS)});
+        post({kishufiya: 'to-lesson', msg: editorReadyMessage(READY_CAPS)});
         toldFull = false; // the page that hears 'editor-ready' knows nothing yet: once more if the stage is full-screen now
         tellStageMode();
         toldOwn = null; // the same: a page that loads anew hears it once

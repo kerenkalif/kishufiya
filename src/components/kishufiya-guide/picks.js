@@ -41,6 +41,8 @@ export const watchPicks = (vm, tell, afterAdd, beforeAdd) => {
         const own = vm[method] && vm[method].bind(vm);
         if (!own) return;
         vm[method] = (...args) => {
+            // a sprite put back by the platform (restore.js) is no pick: the lesson is not told of it as the child's
+            if (vm.kishufiyaQuiet) return own(...args);
             let pick = null;
             try {
                 pick = describe(...args);
