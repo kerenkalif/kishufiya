@@ -40,7 +40,8 @@ export const isBusy = signals => Boolean(signals) && BUSY_SIGNALS.some(name => B
 
 // -> {ok: true, url, key} to go on, or {ok: false, reason} for the answer. `now`: {hasGame, signals}
 export const readRestore = (msg, now, origin) => {
-    if (!now.hasGame) return {ok: false, reason: 'no-page'};
+    // a game still loading (the editor is not up yet) is busy, not absent: the page asks again at the next rest
+    if (!now.hasGame) return {ok: false, reason: now.signals && now.signals.loading ? 'busy' : 'no-page'};
     if (isBusy(now.signals)) return {ok: false, reason: 'busy'};
     // a message of no session is not the page's engine: the session check (session.js) lets only a live session through
     if (!msg || !numbered(msg.session) || msg.kind !== 'sprite' || !filled(msg.key)) return {ok: false, reason: 'load'};
@@ -65,18 +66,26 @@ export const withRestoreCap = message => {
     return {...message, caps: [...message.caps, ...RESTORE_CAPS.filter(cap => !message.caps.includes(cap))]};
 };
 
-// The answer for a restore that arrived where no game is ready to take it: before the editor is up (busy while a game
-// loads, else no-page). The page hears one `restored` for every request.
-export const earlyAnswer = (msg, loading) => restoredMessage(msg, {ok: false, reason: loading ? 'busy' : 'no-page'});
-
-// The name a sprite has once its trailing digits (the editor's rename on a clash: דמות1 -> דמות2) are taken off.
-export const baseName = name => String(name || '').replace(/\d+$/, '');
+// A sprite file's costume pictures are named in it by their md5 (`<md5>.svg`), in the clear: a sprite that came in is
+// ours when one of its costumes is named in the bytes we added. Never by name or by "it was not there before".
+const mentioned = (bytes, text) => {
+    if (!filled(text) || !bytes) return false;
+    const view = bytes instanceof ArrayBuffer ? new Uint8Array(bytes) : new Uint8Array(bytes.buffer || bytes);
+    let latin = '';
+    for (let i = 0; i < view.length; i++) latin += String.fromCharCode(view[i]);
+    return latin.includes(text);
+};
+const costumesOf = target => (target && target.sprite && target.sprite.costumes) || [];
+const madeBy = (target, bytes) => costumesOf(target).some(c => mentioned(bytes, c.assetId));
 
 const spriteIds = vm => vm.runtime.targets.filter(t => t.isOriginal && !t.isStage).map(t => t.id);
+// the sprites that came in since `before` out of THIS file (the child's own, added meanwhile, are not among them)
+const addedFrom = (vm, before, bytes) => vm.runtime.targets
+    .filter(t => t.isOriginal && !t.isStage && !before.has(t.id) && madeBy(t, bytes));
 
 // Does one restore. deps: {origin, now: () => {hasGame, signals}, fetchBytes(url, signal) -> ArrayBuffer, vm,
 // setRestoring(on), setQuiet(on) (the VM add is no pick), holdChange(on) (the add and the removal of a half add mark
-// nothing changed), beginAdd() -> add, endAdd(add) (the game is said), say(message) (the `restored`),
+// nothing changed, held around the add and the removal only), beginAdd() -> add, endAdd(add) (the game is said), say(message) (the `restored`),
 // restored({id, name}) (the sprite that came in: the editor's history), changed(), timeoutMs, loadMs}
 export const runRestore = async (msg, deps) => {
     let answered = false;
@@ -93,16 +102,15 @@ export const runRestore = async (msg, deps) => {
     }
     const {vm} = deps;
     deps.setRestoring(true);
-    deps.holdChange(true);
     const add = deps.beginAdd();
     let result = {ok: false, reason: 'load'};
     let came = null;
-    // a sprite that came in since `before` goes out again (a half add, or one that arrived after the answer)
-    const takeOut = before => {
+    // the sprite this restore made goes out again (a half add, or one that arrived after the answer): only a sprite
+    // out of the file we added, never one the child added meanwhile
+    const takeOut = (before, bytes) => {
         deps.holdChange(true);
         try {
-            const added = spriteIds(vm).filter(id => !before.has(id));
-            added.forEach(id => {
+            addedFrom(vm, before, bytes).forEach(({id}) => {
                 try {
                     vm.deleteSprite(id);
                 } catch (e) {
@@ -133,6 +141,8 @@ export const runRestore = async (msg, deps) => {
                 const before = new Set(spriteIds(vm));
                 const owner = vm.editingTarget;
                 let pending;
+                // the add's own changes mark nothing changed - held for the add only, never over the fetch
+                deps.holdChange(true);
                 // quiet only for the synchronous call: the picks wrapper decides there, and no later pick is hidden
                 deps.setQuiet(true);
                 try {
@@ -144,26 +154,33 @@ export const runRestore = async (msg, deps) => {
                 }
                 let late = false;
                 let loadTimer;
-                const outcome = await Promise.race([
-                    pending.then(() => 'ok', () => 'load'),
-                    new Promise(resolve => {
-                        loadTimer = setTimeout(() => {
-                            late = true;
-                            resolve('timeout');
-                        }, deps.loadMs || RESTORE_LOAD_MS);
-                    })
-                ]);
-                clearTimeout(loadTimer);
-                const target = vm.runtime.targets.find(t => t.isOriginal && !t.isStage && !before.has(t.id));
+                let outcome;
+                try {
+                    outcome = await Promise.race([
+                        pending.then(() => 'ok', () => 'load'),
+                        new Promise(resolve => {
+                            loadTimer = setTimeout(() => {
+                                late = true;
+                                resolve('timeout');
+                            }, deps.loadMs || RESTORE_LOAD_MS);
+                        })
+                    ]);
+                } finally {
+                    clearTimeout(loadTimer);
+                    deps.holdChange(false);
+                }
+                // the sprite the add made: out of our file; a lone newcomer is ours too (a file with no costume to name)
+                const fresh = vm.runtime.targets.filter(t => t.isOriginal && !t.isStage && !before.has(t.id));
+                const target = addedFrom(vm, before, bytes)[0] || (fresh.length === 1 ? fresh[0] : null);
                 if (outcome === 'ok' && target) {
                     const name = target.getName ? target.getName() : target.sprite && target.sprite.name;
                     came = {id: target.id, name};
                     result = {ok: true, key: read.key};
                 } else {
                     result = {ok: false, reason: 'load'};
-                    takeOut(before);
+                    takeOut(before, bytes);
                     // a sprite that arrives after the timeout is removed when it does
-                    if (late) pending.then(() => takeOut(before), () => takeOut(before));
+                    if (late) pending.then(() => takeOut(before, bytes), () => takeOut(before, bytes));
                 }
                 // the add selects the new sprite: the child goes on with the one they were editing, if it is still there
                 const stays = owner && vm.runtime.getTargetById(owner.id) && vm.editingTarget !== owner;
@@ -173,7 +190,6 @@ export const runRestore = async (msg, deps) => {
     } catch (e) {
         result = {ok: false, reason: 'load'};
     } finally {
-        deps.holdChange(false);
         deps.setRestoring(false);
     }
     if (came) deps.restored(came);

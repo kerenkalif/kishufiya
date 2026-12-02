@@ -2,7 +2,6 @@
 //   npx jest test/unit/kishufiya-guide/restore
 import {
     readRestore, restoredMessage, sameOriginUrl, runRestore, isBusy, REASONS, RESTORE_CAPS, BUSY_SIGNALS, withRestoreCap,
-    earlyAnswer, baseName
 } from '../../../src/components/kishufiya-guide/restore.js';
 import {CAPS} from '../../../src/components/kishufiya-guide/session.js';
 import {watchPicks} from '../../../src/components/kishufiya-guide/picks.js';
@@ -11,6 +10,10 @@ import {heard, hearWith, opens} from '../../../src/components/kishufiya-guide/se
 const ORIGIN = 'https://kesemhacode.co.il';
 const ask = {type: 'restore', session: 3, request: 9, kind: 'sprite', key: 'dragon', url: '/api/kishufiya/lesson/x/start-thing?sprite=dragon'};
 const quiet = {hasGame: true, signals: {}};
+// a sprite out of the file we add: its costume's picture (abc.svg) is named in the bytes, as in a real sprite3
+const FILE = new TextEncoder().encode('sprite.json abc.svg').buffer;
+const mine = id => ({id, isOriginal: true, isStage: false, sprite: {costumes: [{assetId: 'abc', name: 'a'}]}});
+const childs = id => ({id, isOriginal: true, isStage: false, sprite: {costumes: [{assetId: 'zzz', name: 'z'}]}});
 
 describe('restore: the message', () => {
     test('the capability is the editor\'s own, the shared CAPS are untouched', () => {
@@ -92,11 +95,11 @@ const fakeVm = ({addSprite}) => {
 };
 const setup = (opts = {}) => {
     const log = [];
-    const vm = opts.vm || fakeVm({addSprite: async v => v.targets.push({id: 'new', isOriginal: true, isStage: false})});
+    const vm = opts.vm || fakeVm({addSprite: async v => v.targets.push(mine('new'))});
     const deps = {
         origin: ORIGIN,
         now: () => (opts.nowFn ? opts.nowFn() : {hasGame: true, signals: opts.signals || {}}),
-        fetchBytes: opts.fetchBytes || jest.fn(async () => new ArrayBuffer(8)),
+        fetchBytes: opts.fetchBytes || jest.fn(async () => FILE),
         vm,
         setQuiet: on => {
             log.push(`quiet:${on}`);
@@ -164,7 +167,7 @@ describe('restore: a whole request', () => {
     });
     test('the VM refuses the file: load, and a sprite it half added is taken out again', async () => {
         const vm = fakeVm({addSprite: async v => {
-            v.targets.push({id: 'half', isOriginal: true, isStage: false});
+            v.targets.push(mine('half'));
             throw new Error('bad sprite3');
         }});
         const {deps, log} = setup({vm});
@@ -180,7 +183,7 @@ describe('restore: a whole request', () => {
         let ended = false;
         const vm = fakeVm({addSprite: async v => {
             await new Promise(r => setTimeout(r, 30));
-            v.targets.push({id: 'new', isOriginal: true, isStage: false});
+            v.targets.push(mine('new'));
             ended = true;
         }});
         const {deps, log} = setup({vm});
@@ -235,6 +238,9 @@ describe('restore: the page\'s session', () => {
         const page = fs.readFileSync(`${__dirname}/../../../src/playground/kishufiya.jsx`, 'utf8');
         expect(page).not.toMatch(/msg\.type === 'restore'\) restoreSprite/);
         expect(page).toMatch(/setRestoreHandler\(restoreSprite\)/);
+        // a restore before the editor is up goes the same way in (the session check), with no answer of its own
+        expect(page).not.toMatch(/earlyAnswer/);
+        expect(page).toMatch(/\(opens\(e\.data\.msg\) \|\| \(e\.data\.msg && e\.data\.msg\.type === 'restore'\)\)/);
     });
 });
 
@@ -247,19 +253,15 @@ describe('restore: the welcome and the editor that is not up', () => {
         expect(withRestoreCap(withRestoreCap(welcome)).caps.filter(c => c === 'restore')).toHaveLength(1);
         expect(withRestoreCap({type: 'other', caps: []})).toEqual({type: 'other', caps: []});
     });
-    test('a restore before the editor is up is answered: no-page, or busy while a game loads', () => {
-        expect(earlyAnswer(ask, false)).toEqual({type: 'restored', session: 3, request: 9, ok: false, reason: 'no-page'});
-        expect(earlyAnswer(ask, true)).toMatchObject({ok: false, reason: 'busy'});
+    test('a game still loading (no game yet) is busy, a page with no game at all is no-page', () => {
+        expect(readRestore(ask, {hasGame: false, signals: {loading: true}}, ORIGIN)).toEqual({ok: false, reason: 'busy'});
+        expect(readRestore(ask, {hasGame: false, signals: {}}, ORIGIN)).toEqual({ok: false, reason: 'no-page'});
     });
     test('a foreign game (a file, "my games"): the editor says it has no game for the lesson', async () => {
         const {deps, log} = setup({nowFn: () => ({hasGame: false, signals: {}})});
         await runRestore(ask, deps);
         expect(said(log)[0]).toMatchObject({ok: false, reason: 'no-page'});
         expect(deps.fetchBytes).not.toHaveBeenCalled();
-    });
-    test('baseName takes the clash digits off', () => {
-        expect(baseName('\u05d3\u05de\u05d5\u05ea1')).toBe(baseName('\u05d3\u05de\u05d5\u05ea2'));
-        expect(baseName('x')).toBe('x');
     });
 });
 
@@ -271,9 +273,9 @@ describe('restore: what happens during the fetch and the add', () => {
         const {deps, log} = setup({
             vm,
             fetchBytes: async () => {
-                vm.runtime.targets.push({id: 'childs', isOriginal: true, isStage: false});
+                vm.runtime.targets.push(childs('childs'));
                 vm.editingTarget = vm.runtime.targets[vm.runtime.targets.length - 1];
-                return new ArrayBuffer(8);
+                return FILE;
             }
         });
         await runRestore(ask, deps);
@@ -314,7 +316,7 @@ describe('restore: what happens during the fetch and the add', () => {
             await new Promise(resolve => {
                 release = resolve;
             });
-            v.targets.push({id: 'late', isOriginal: true, isStage: false});
+            v.targets.push(mine('late'));
         }});
         const {deps, log} = setup({vm, loadMs: 20});
         await runRestore(ask, deps);
@@ -333,7 +335,7 @@ describe('restore: what happens during the fetch and the add', () => {
     });
     test('changes of the VM are held during the add and the removal, and released', async () => {
         const vm = fakeVm({addSprite: async v => {
-            v.targets.push({id: 'half', isOriginal: true, isStage: false});
+            v.targets.push(mine('half'));
             throw new Error('x');
         }});
         const {deps, log} = setup({vm});
@@ -341,5 +343,77 @@ describe('restore: what happens during the fetch and the add', () => {
         const holds = log.filter(x => typeof x === 'string' && x.startsWith('hold'));
         expect(holds.filter(h => h === 'hold:true')).toHaveLength(holds.filter(h => h === 'hold:false').length);
         expect(log).not.toContain('changed');
+    });
+    test('the child adds a sprite while the add runs: it stays, the restored one is the one reported', async () => {
+        const vm = fakeVm({addSprite: async v => {
+            v.targets.push(childs('childs'));
+            await new Promise(r => setTimeout(r, 5));
+            v.targets.push(mine('new'));
+        }});
+        const {deps, log} = setup({vm});
+        await runRestore(ask, deps);
+        expect(log.filter(x => x && x.came)).toEqual([{came: {id: 'new', name: undefined}}]);
+        expect(vm.runtime.targets.map(t => t.id)).toEqual(['s1', 'stage', 'childs', 'new']);
+    });
+    test('the add fails after the child added a sprite: only ours goes out', async () => {
+        const vm = fakeVm({addSprite: async v => {
+            v.targets.push(childs('childs'));
+            v.targets.push(mine('half'));
+            throw new Error('x');
+        }});
+        const {deps} = setup({vm});
+        await runRestore(ask, deps);
+        expect(vm.deleteSprite).toHaveBeenCalledTimes(1);
+        expect(vm.deleteSprite).toHaveBeenCalledWith('half');
+        expect(vm.runtime.targets.map(t => t.id)).toContain('childs');
+    });
+    test('the child adds a sprite after the timeout: it stays, ours (late) goes', async () => {
+        let release;
+        const vm = fakeVm({addSprite: async v => {
+            await new Promise(resolve => {
+                release = resolve;
+            });
+            v.targets.push(mine('late'));
+        }});
+        const {deps} = setup({vm, loadMs: 20});
+        await runRestore(ask, deps);
+        vm.runtime.targets.push(childs('childs2')); // after the timeout, before the file arrives
+        release();
+        await new Promise(resolve => setTimeout(resolve, 30));
+        expect(vm.deleteSprite).toHaveBeenCalledTimes(1);
+        expect(vm.deleteSprite).toHaveBeenCalledWith('late');
+        expect(vm.runtime.targets.map(t => t.id)).toContain('childs2');
+    });
+    test('the child adds a sprite after a timeout that never ends: nothing of theirs is taken out', async () => {
+        const vm = fakeVm({addSprite: () => new Promise(() => {})});
+        const {deps} = setup({vm, loadMs: 20});
+        await runRestore(ask, deps);
+        vm.runtime.targets.push(childs('childs3'));
+        await new Promise(resolve => setTimeout(resolve, 20));
+        expect(vm.deleteSprite).not.toHaveBeenCalled();
+    });
+    test('changes are held for the add only: not during the fetch, and a failed fetch holds nothing', async () => {
+        const order = [];
+        const {deps, log} = setup({fetchBytes: async () => {
+            order.push('fetch');
+            await Promise.resolve();
+            return FILE;
+        }});
+        const hold = deps.holdChange;
+        deps.holdChange = on => {
+            order.push(`hold:${on}`);
+            hold(on);
+        };
+        await runRestore(ask, deps);
+        expect(order.indexOf('fetch')).toBeLessThan(order.indexOf('hold:true'));
+        expect(order.filter(x => x === 'hold:true')).toHaveLength(order.filter(x => x === 'hold:false').length);
+        const failed = setup({fetchBytes: async () => {
+            throw new Error('x');
+        }});
+        const spy = jest.fn();
+        failed.deps.holdChange = spy;
+        await runRestore(ask, failed.deps);
+        expect(spy).not.toHaveBeenCalled();
+        expect(log).toBeDefined();
     });
 });

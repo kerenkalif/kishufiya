@@ -82,7 +82,7 @@ import {stageModeMessage} from '../components/kishufiya-guide/detect.js';
 import {projectPlan} from '../components/kishufiya-guide/plain-request.js';
 import {projectReplies, ADD_DEADLINE_MS} from '../components/kishufiya-guide/project-reply.js';
 import {
-    runRestore, withRestoreCap, earlyAnswer, baseName, RESTORE_CAPS
+    runRestore, withRestoreCap, RESTORE_CAPS
 } from '../components/kishufiya-guide/restore.js';
 import {carriedNow, dialogBox} from '../components/kishufiya-guide/rects-dom.js';
 import {attachCloud, readCloud} from '../lib/kishufiya-cloud.js';
@@ -253,9 +253,7 @@ const restoreSprite = msg => runRestore(msg, {
     endAdd,
     say: message => post({kishufiya: 'to-lesson', msg: message}),
     // the deleted sprite's own ways back are dropped, and the restore is the history's newest entry (never two copies)
-    restored: came => recordSpriteRestored(
-        vm, came, () => clearRestoreState(), (deleted, now) => baseName(deleted) === baseName(now)
-    ),
+    restored: came => recordSpriteRestored(vm, came, () => clearRestoreState()),
     changed: () => markedChanged()
 });
 setRestoreHandler(restoreSprite);
@@ -398,13 +396,10 @@ const save = async (id, withThumbnail) => {
 
 window.addEventListener('message', e => {
     if (e.origin !== location.origin || e.source !== parent || !e.data) return;
-    // the lesson's opening is answered from the moment this page loads, as כישופונת does: everything else waits for the editor
-    if (!up && e.data.kishufiya === 'to-editor' && e.data.msg && e.data.msg.type === 'restore') {
-        // a restore with no editor up to do it is still answered: the page waits for one `restored` per request
-        post({kishufiya: 'to-lesson', msg: earlyAnswer(e.data.msg, loadingNow())});
-        return;
-    }
-    if (!up && !(e.data.kishufiya === 'to-editor' && opens(e.data.msg))) return;
+    // the lesson's opening is answered from the moment this page loads, as כישופונת does: everything else waits for the editor.
+    // A restore that comes before the editor is up is heard like any other: the session check, then the restore's own
+    // answer (restore.js: no game or still loading), so the page waits for one `restored` per request
+    if (!up && !(e.data.kishufiya === 'to-editor' && (opens(e.data.msg) || (e.data.msg && e.data.msg.type === 'restore')))) return;
     if (e.data.kishufiya === 'hello') post({kishufiya: 'ready'});
     else if (e.data.kishufiya === 'load') {
         const {url, title, lesson, gameId: id, menus, undoBar} = e.data;

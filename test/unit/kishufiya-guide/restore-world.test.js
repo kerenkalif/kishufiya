@@ -3,19 +3,19 @@
 //   npx jest test/unit/kishufiya-guide/restore-world
 import VirtualMachine from 'scratch-vm';
 import JSZip from 'jszip';
-import {runRestore, baseName} from '../../../src/components/kishufiya-guide/restore.js';
+import {runRestore} from '../../../src/components/kishufiya-guide/restore.js';
 import {history} from '../../../src/lib/kishufiya-history.js';
 import {setMenus} from '../../../src/lib/kishufiya-menus.js';
-import {recordSpriteDeletion, recordSpriteRestored, forgetMenuSprite} from '../../../src/lib/kishufiya-deletions.js';
+import {recordSpriteDeletion, recordSpriteRestored, recordItemDeletion, looksOf, forgetMenuSprite} from '../../../src/lib/kishufiya-deletions.js';
 
 jest.setTimeout(60000); // the first VM of a busy run is slow to start
 const SVG = '<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"><rect width="10" height="10" fill="#f00"/></svg>';
 
 // a sprite3: sprite.json and the costume files, as the editor exports one
-const sprite3 = async (name, costumes = ['a', 'b']) => {
+const sprite3 = async (name, costumes = ['a', 'b'], seed = 0) => {
     const zip = new JSZip();
     const list = costumes.map((costumeName, i) => {
-        const assetId = `${String(i).repeat(32)}`;
+        const assetId = `${String((i + seed) % 10).repeat(32)}`;
         zip.file(`${assetId}.svg`, SVG.replace('#f00', `#${i}${i}${i}`));
         return {name: costumeName, bitmapResolution: 1, dataFormat: 'svg', assetId, md5ext: `${assetId}.svg`, rotationCenterX: 5, rotationCenterY: 5};
     });
@@ -90,7 +90,7 @@ describe('a real sprite3', () => {
         expect(new Set(namesOf(vm)).size).toBe(2);
         // reported by the run: the name the restored sprite got
         process.stdout.write(`CLASH-NAME ${JSON.stringify(namesOf(vm))}\n`);
-        expect(baseName(came.name)).toBe(baseName('דמות1'));
+        expect(came.name).not.toBe('דמות1');
     });
     test('a file that is not a sprite: load, nothing left behind', async () => {
         const vm = await newVm();
@@ -111,12 +111,13 @@ describe('delete, restore by the lesson, undo: never two copies', () => {
         const vm = await newVm();
         await vm.addSprite(await sprite3('Dragon'));
         const id = sprites(vm)[0].id;
+        const deleted = looksOf(vm.runtime.getTargetById(id));
         const restore = vm.deleteSprite(id);
-        recordSpriteDeletion(vm, id, 'Dragon', restore, () => {});
+        recordSpriteDeletion(vm, id, 'Dragon', restore, () => {}, deleted);
         expect(namesOf(vm)).toEqual([]);
         const menu = jest.fn();
         const {deps, log} = depsFor(vm, await sprite3('Dragon'));
-        deps.restored = came => recordSpriteRestored(vm, came, menu, (a, b) => baseName(a) === baseName(b));
+        deps.restored = came => recordSpriteRestored(vm, came, menu);
         await runRestore(ask, deps);
         return {vm, menu, log};
     };
@@ -145,10 +146,11 @@ describe('delete, restore by the lesson, undo: never two copies', () => {
         const vm = await newVm();
         await vm.addSprite(await sprite3('Dragon'));
         const id = sprites(vm)[0].id;
-        recordSpriteDeletion(vm, id, 'Dragon', vm.deleteSprite(id), () => {});
+        const deleted = looksOf(vm.runtime.getTargetById(id));
+        recordSpriteDeletion(vm, id, 'Dragon', vm.deleteSprite(id), () => {}, deleted);
         const menu = jest.fn();
         const {deps} = depsFor(vm, await sprite3('Dragon'));
-        deps.restored = came => recordSpriteRestored(vm, came, menu, (a, b) => baseName(a) === baseName(b));
+        deps.restored = came => recordSpriteRestored(vm, came, menu);
         await runRestore(ask, deps);
         expect(menu).toHaveBeenCalledTimes(1);
         expect(history.projectSize()).toEqual({undo: 0, redo: 0});
@@ -156,15 +158,79 @@ describe('delete, restore by the lesson, undo: never two copies', () => {
     test('another sprite deleted since: the Edit menu holds that one, and it is left alone', async () => {
         const vm = await newVm();
         await vm.addSprite(await sprite3('Dragon'));
-        await vm.addSprite(await sprite3('Cat'));
+        await vm.addSprite(await sprite3('Cat', ['c', 'd'], 5));
         const [dragon, cat] = sprites(vm).map(t => t.id);
-        recordSpriteDeletion(vm, dragon, 'Dragon', vm.deleteSprite(dragon), () => {});
-        recordSpriteDeletion(vm, cat, 'Cat', vm.deleteSprite(cat), () => {});
+        const [dragonT, catT] = [dragon, cat].map(id => looksOf(vm.runtime.getTargetById(id)));
+        recordSpriteDeletion(vm, dragon, 'Dragon', vm.deleteSprite(dragon), () => {}, dragonT);
+        recordSpriteDeletion(vm, cat, 'Cat', vm.deleteSprite(cat), () => {}, catT);
         const menu = jest.fn();
         const {deps} = depsFor(vm, await sprite3('Dragon'));
-        deps.restored = came => recordSpriteRestored(vm, came, menu, (a, b) => baseName(a) === baseName(b));
+        deps.restored = came => recordSpriteRestored(vm, came, menu);
         await runRestore(ask, deps);
         expect(menu).not.toHaveBeenCalled(); // the menu's restore is Cat's
         expect(history.projectSize().undo).toBe(2); // Cat's deletion and the restore of Dragon
+    });
+});
+
+describe('which deleted sprite came back: by looks, never by name', () => {
+    beforeEach(() => {
+        history.clear();
+        forgetMenuSprite();
+        setMenus('child', true, true);
+    });
+    const deleteIt = (vm, id, name) => {
+        const looks = looksOf(vm.runtime.getTargetById(id));
+        recordSpriteDeletion(vm, id, name, vm.deleteSprite(id), () => {}, looks);
+    };
+    const restoreWith = async (vm, bytes, menu) => {
+        const {deps} = depsFor(vm, bytes);
+        deps.restored = came => recordSpriteRestored(vm, came, menu);
+        await runRestore(ask, deps);
+    };
+    test('a start sprite the child renamed: its undo entry is dropped, no second copy', async () => {
+        const vm = await newVm();
+        await vm.addSprite(await sprite3('Dragon'));
+        vm.renameSprite(sprites(vm)[0].id, 'Fire');
+        deleteIt(vm, sprites(vm)[0].id, 'Fire');
+        const menu = jest.fn();
+        await restoreWith(vm, await sprite3('Dragon'), menu);
+        expect(menu).toHaveBeenCalledTimes(1);
+        expect(history.projectSize().undo).toBe(1); // only the restore itself
+        expect(history.peek().undo.added).toBe(true);
+    });
+    test('two painted sprites named דמות1 and דמות2: restoring one leaves the other undo entry', async () => {
+        const vm = await newVm();
+        await vm.addSprite(await sprite3('דמות1', ['p'], 1));
+        await vm.addSprite(await sprite3('דמות2', ['p'], 2));
+        const [one, two] = sprites(vm).map(t => t.id);
+        deleteIt(vm, one, 'דמות1');
+        deleteIt(vm, two, 'דמות2');
+        const menu = jest.fn();
+        await restoreWith(vm, await sprite3('דמות1', ['p'], 1), menu);
+        expect(menu).not.toHaveBeenCalled(); // the menu holds דמות2
+        expect(history.projectSize().undo).toBe(2); // דמות2's deletion and the restore
+        const names = [];
+        for (let i = 0; i < 2; i++) {
+            names.push(history.peek().undo.name);
+            await history.run(false);
+        }
+        expect(names).toEqual(['דמות1', 'דמות2']);
+        expect(namesOf(vm)).toEqual(['דמות2']);
+    });
+    test('sprite deleted, then a costume deleted, then the sprite restored: the costume Edit-menu restore stays', async () => {
+        const vm = await newVm();
+        await vm.addSprite(await sprite3('Dragon'));
+        await vm.addSprite(await sprite3('Cat', ['c', 'd'], 5));
+        const [dragon, cat] = sprites(vm).map(t => t.id);
+        deleteIt(vm, dragon, 'Dragon');
+        const catTarget = vm.runtime.getTargetById(cat);
+        const costume = catTarget.sprite.costumes[0];
+        vm.setEditingTarget(cat);
+        recordItemDeletion(vm, 'Costume', costume, catTarget, vm.deleteCostume(0));
+        const menu = jest.fn();
+        await restoreWith(vm, await sprite3('Dragon'), menu);
+        expect(menu).not.toHaveBeenCalled(); // the menu now holds the costume
+        expect(history.projectSize().undo).toBe(1); // the restore: the deleted sprite's own entry is gone
+        expect(history.sizeOf(cat).undo).toBe(1); // the child's costume deletion is kept
     });
 });

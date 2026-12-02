@@ -174,12 +174,18 @@ export const createHistory = () => {
             notice = null;
             notify();
         },
-        // Drops the deleted-sprite entries `match` picks (undo and redo lists): the lesson put that sprite back itself, so
-        // restoring it from the history would make a second copy. Entries of a sprite put back (`added`) stay.
+        // Drops the one deleted-sprite entry `match` picks (the newest, in the undo list, else in the redo list): the lesson
+        // put that sprite back itself, so restoring it from the history would make a second copy. Only one: a second
+        // deleted sprite that looks the same is another sprite. Entries of a sprite put back (`added`) stay.
         dropSpriteDeletions: match => {
-            const keep = e => !(e.item === 'Sprite' && !e.added && match(e));
-            project.undo = project.undo.filter(keep);
-            project.redo = project.redo.filter(keep);
+            const picked = e => e.item === 'Sprite' && !e.added && match(e);
+            for (const list of ['undo', 'redo']) {
+                const at = project[list].map(picked).lastIndexOf(true);
+                if (at >= 0) {
+                    project[list] = project[list].filter((e, i) => i !== at);
+                    break;
+                }
+            }
             notify();
         },
         // The workspace is about to be reloaded (blocks.jsx onWorkspaceUpdate): the stacks it holds are the open
@@ -246,9 +252,9 @@ export const createHistory = () => {
                     entry.failures = (entry.failures || 0) + 1;
                     if (entry.failures >= 2) {
                         take(from, entry); // twice: it must not block the older ones for ever
-                        notice = {kind: 'skipped', item: entry.item, name: entry.name};
+                        notice = {kind: 'skipped', item: entry.item, name: entry.name, added: Boolean(entry.added)};
                     } else {
-                        notice = {kind: 'failed', item: entry.item, name: entry.name};
+                        notice = {kind: 'failed', item: entry.item, name: entry.name, added: Boolean(entry.added)};
                     }
                     busy = false; // eslint-disable-line require-atomic-updates
                     notify();

@@ -183,6 +183,16 @@ const kishufiyaMessages = defineMessages({
         defaultMessage: 'Could not bring back {name}, so it was skipped.',
         description: 'Menu bar undo / redo: tooltip or notice about a deleted sprite, costume or sound'
     },
+    restoreFailed: {
+        id: 'kishufiya.menuBar.restoreFailed',
+        defaultMessage: 'Could not change {name}. You can press again.',
+        description: 'Menu bar undo / redo: notice about a sprite the lesson put back, when its undo or redo failed'
+    },
+    restoreSkipped: {
+        id: 'kishufiya.menuBar.restoreSkipped',
+        defaultMessage: 'Could not change {name}, so it was skipped.',
+        description: 'Menu bar undo / redo: notice about a sprite the lesson put back, when its undo or redo failed twice'
+    },
     tidyBlocks: {
         id: 'kishufiya.menuBar.tidyBlocks',
         defaultMessage: 'Tidy up blocks',
@@ -528,7 +538,8 @@ class MenuBar extends React.Component {
         };
         const notice = currentNotice();
         const noticeText = notice && intl.formatMessage(
-            kishufiyaMessages[notice.kind === 'skipped' ? 'undoSkipped' : 'undoFailed'], {name: notice.name});
+            kishufiyaMessages[`${notice.added ? 'restore' : 'undo'}${notice.kind === 'skipped' ? 'Skipped' : 'Failed'}`],
+            {name: notice.name});
         const button = (key, icon, label, side, onClick) => (
             <div
                 className={classNames(styles.menuBarItem, {

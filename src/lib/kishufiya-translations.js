@@ -22,6 +22,8 @@ const addedMessages = {
         'kishufiya.menuBar.redoDeleteSound': 'ביצוע חוזר: מחיקת הצליל {name} של הדמות {sprite}',
         'kishufiya.menuBar.undoFailed': 'לא הצלחנו להחזיר את {name}. אפשר ללחוץ שוב.',
         'kishufiya.menuBar.undoSkipped': 'לא הצלחנו להחזיר את {name}, אז דילגנו עליו.',
+        'kishufiya.menuBar.restoreFailed': 'לא הצלחנו לשנות את {name}. אפשר ללחוץ שוב.',
+        'kishufiya.menuBar.restoreSkipped': 'לא הצלחנו לשנות את {name}, אז דילגנו עליו.',
         'kishufiya.menuBar.projectTitleLabel': 'שם הפרויקט',
         // Tooltips scratch-l10n has no Hebrew for (accessibility audit 8-4)
         'tw.stageHeader.full': 'עברו לבמה מלאה',
