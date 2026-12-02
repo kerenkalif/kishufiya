@@ -28,8 +28,52 @@ const fingerprint = target => {
     return `${part(target.sprite.costumes)}#${part(target.sprite.sounds)}`;
 };
 
-// restoreSprite: the function the VM returned; activateBlocks: what the sprite restore does after (back to the code tab)
+// The sprite the Edit menu's "restore" would bring back (it holds the last deletion only), by name: the menu's own
+// function says nothing of what it holds. Null once it was dropped, or a game loaded.
+let menuSprite = null;
+export const forgetMenuSprite = () => {
+    menuSprite = null;
+};
+
+// The lesson put a sprite back (restore request): the deleted sprite's own ways back are dropped (the Edit menu's, the
+// history's), so a second copy never comes. `same(deletedName, restoredName)` decides which deleted sprite it is (the
+// editor's clash digits taken off, דמות1 -> דמות2); another deleted sprite of that base name goes with it, which is the
+// safe side. Then the restore itself is recorded, so an undo takes out only the sprite that came in.
+export const recordSpriteRestored = (vm, {id, name}, clearMenu, same) => {
+    if (menuSprite !== null && same(menuSprite, name)) {
+        menuSprite = null;
+        clearMenu();
+    }
+    history.dropSpriteDeletions(entry => same(entry.name, name));
+    if (!currentMenuRules().undoBar) return;
+    history.recordDeletion({
+        item: 'Sprite',
+        added: true,
+        name,
+        spriteKey: id,
+        vmRestore: null,
+        // undo: the sprite goes out
+        restore: self => {
+            const target = vm.runtime.getTargetById(self.spriteKey);
+            if (!target || !target.isOriginal) throw new Error(`sprite ${self.name} is not there`);
+            self.vmRestore = vm.deleteSprite(target.id);
+            if (typeof self.vmRestore !== 'function') throw new Error(`sprite ${self.name} could not be taken out`);
+            return Promise.resolve();
+        },
+        // redo: it comes in again, under the id the VM gives it now
+        deleteAgain: async self => {
+            const before = new Set(vm.runtime.targets.map(t => t.id));
+            await self.vmRestore();
+            const target = vm.runtime.targets.find(t => t.isOriginal && !before.has(t.id));
+            if (!target) throw new Error(`sprite ${self.name} did not come back`);
+            self.spriteKey = target.id; // eslint-disable-line require-atomic-updates
+        }
+    });
+};
+
+// restoreSprite: the function the VM returned; activateBlocks: what the restore does after (back to the code tab)
 export const recordSpriteDeletion = (vm, id, name, restoreSprite, activateBlocks) => {
+    menuSprite = name; // the Edit menu's restore holds this one, with the undo bar on or off
     if (!restoreSprite || !currentMenuRules().undoBar) return;
     const entry = {
         item: 'Sprite',

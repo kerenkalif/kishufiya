@@ -16,6 +16,10 @@
 //   {kind: 'deleted', item: 'Sprite', name, spriteKey, restore(entry), deleteAgain(entry), spriteState, at}
 //                                   in the project list; spriteState is that sprite's own history, kept with the entry
 //                                   while the sprite is deleted and handed back (adopted) when it is restored.
+//   {kind: 'deleted', item: 'Sprite', added: true, name, spriteKey, restore, deleteAgain, at}
+//                                   a sprite the LESSON put back (restore request): the inverse, so its undo takes that sprite
+//                                   out (`restore` deletes) and its redo puts it in again (`deleteAgain` adds, and says the
+//                                   new spriteKey). Never two copies of one sprite.
 //   restore(entry) brings it back (a promise; a sprite resolves {targetId}); deleteAgain(entry) deletes it again (redo).
 //   A restore that does nothing must THROW: a no-op is never counted as done.
 //
@@ -41,7 +45,9 @@ export const MAX_SPRITE_DELETIONS = 10;
 // deletion what it is; menu-bar.jsx turns it into words (kishufiyaMessages).
 export const describeEntry = (entry, redo) => {
     if (!entry || entry.kind !== 'deleted' || !entry.item) return null;
-    return {redo: Boolean(redo), item: entry.item, name: entry.name || '', spriteName: entry.spriteName || ''};
+    // a sprite the lesson put back (entry.added) has its own words: the undo of it takes the sprite out again
+    const item = entry.added ? `${entry.item}Added` : entry.item;
+    return {redo: Boolean(redo), item, name: entry.name || '', spriteName: entry.spriteName || ''};
 };
 
 const top = list => (list.length ? list[list.length - 1] : null);
@@ -168,6 +174,14 @@ export const createHistory = () => {
             notice = null;
             notify();
         },
+        // Drops the deleted-sprite entries `match` picks (undo and redo lists): the lesson put that sprite back itself, so
+        // restoring it from the history would make a second copy. Entries of a sprite put back (`added`) stay.
+        dropSpriteDeletions: match => {
+            const keep = e => !(e.item === 'Sprite' && !e.added && match(e));
+            project.undo = project.undo.filter(keep);
+            project.redo = project.redo.filter(keep);
+            notify();
+        },
         // The workspace is about to be reloaded (blocks.jsx onWorkspaceUpdate): the stacks it holds are the open
         // sprite's, and they are cleared right after the load.
         beforeReload: () => {
@@ -244,7 +258,9 @@ export const createHistory = () => {
                 entry.at = stamp();
                 entry.failures = 0;
                 if (entry.item === 'Sprite') {
-                    if (redo) {
+                    // a sprite put back by the lesson runs the other way: its undo deletes, its redo adds
+                    const deleting = entry.added ? !redo : redo;
+                    if (deleting) {
                         entry.spriteState = sprites.get(entry.spriteKey) || freshState();
                         sprites.delete(entry.spriteKey);
                     } else {

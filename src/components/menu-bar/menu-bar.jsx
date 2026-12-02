@@ -143,6 +143,16 @@ const kishufiyaMessages = defineMessages({
         defaultMessage: 'Redo: delete sprite {name}',
         description: 'Menu bar undo / redo: tooltip or notice about a deleted sprite, costume or sound'
     },
+    undoDeleteSpriteAdded: {
+        id: 'kishufiya.menuBar.undoDeleteSpriteAdded',
+        defaultMessage: 'Undo: put back sprite {name}',
+        description: 'Menu bar undo: tooltip about a sprite the lesson put back for the child'
+    },
+    redoDeleteSpriteAdded: {
+        id: 'kishufiya.menuBar.redoDeleteSpriteAdded',
+        defaultMessage: 'Redo: put back sprite {name}',
+        description: 'Menu bar redo: tooltip about a sprite the lesson put back for the child'
+    },
     undoDeleteCostume: {
         id: 'kishufiya.menuBar.undoDeleteCostume',
         defaultMessage: 'Undo: delete costume {name} of sprite {sprite}',

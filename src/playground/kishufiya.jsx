@@ -59,7 +59,7 @@ import {setProjectTitle} from '../reducers/project-title';
 import {setProjectUnchanged} from '../reducers/project-changed';
 import {clearRestore} from '../reducers/restore-deletion';
 import {history} from '../lib/kishufiya-history.js';
-import {setTabOpener, TABS} from '../lib/kishufiya-deletions.js';
+import {setTabOpener, TABS, forgetMenuSprite, recordSpriteRestored} from '../lib/kishufiya-deletions.js';
 import {activateTab, BLOCKS_TAB_INDEX, COSTUMES_TAB_INDEX, SOUNDS_TAB_INDEX} from '../reducers/editor-tab';
 import {
     STAGE_SIZE_MODES, STAGE_DISPLAY_SCALE_METADATA, MIN_DRAGGED_STAGE_WIDTH, FIXED_WIDTH
@@ -75,13 +75,15 @@ import FullScreenLayer from '../components/kishufiya-layer/full-screen-layer.jsx
 import MyGames from '../components/kishufiya-my-games/my-games.jsx';
 import {setChrome, setChromeSender} from '../components/kishufiya-chrome/chrome.jsx';
 import {Theme} from '../lib/themes';
-import {attachGuide, handleGuide, setPickedHandler} from '../components/kishufiya-guide/guide.js';
+import {attachGuide, handleGuide, setPickedHandler, setRestoreHandler} from '../components/kishufiya-guide/guide.js';
 import getCostumeUrl from '../lib/get-costume-url';
 import {CAPS, opens} from '../components/kishufiya-guide/session.js';
 import {stageModeMessage} from '../components/kishufiya-guide/detect.js';
 import {projectPlan} from '../components/kishufiya-guide/plain-request.js';
 import {projectReplies, ADD_DEADLINE_MS} from '../components/kishufiya-guide/project-reply.js';
-import {runRestore, RESTORE_CAPS} from '../components/kishufiya-guide/restore.js';
+import {
+    runRestore, withRestoreCap, earlyAnswer, baseName, RESTORE_CAPS
+} from '../components/kishufiya-guide/restore.js';
 import {carriedNow, dialogBox} from '../components/kishufiya-guide/rects-dom.js';
 import {attachCloud, readCloud} from '../lib/kishufiya-cloud.js';
 import {setMenus} from '../lib/kishufiya-menus.js';
@@ -205,24 +207,27 @@ const endAdd = add => {
 };
 setPickedHandler(endAdd, beginAdd);
 
-// A start sprite put back on the platform's request (restore.js): fetched, added the way a sprite file is, and the
-// sprite the child was editing stays the one being edited. One at a time; a drag, an open window or a load in progress
-// is 'busy' and the page asks again. The add is an add in progress (a request for the game waits for its end) and
-// no pick (the lesson is not told the child chose it).
+// A start sprite put back on the platform's request (restore.js), heard through the session check (guide.js). One at a
+// time. Busy (nothing is changed, the page asks again at the next rest): a block or a sprite dragged, a window open, the
+// costumes or sounds tab open, a load in progress, another restore. A running project is not busy: adding a sprite
+// while the game runs is normal. The add is an add in progress (a request for the game waits for its end) and no pick
+// (the lesson is not told the child chose it); it and the removal of a half add mark nothing changed.
 let restoring = false;
 let loadingNow = () => false; // `loading` and `markChanged` are declared further down
 let markedChanged = () => {};
-const paintOpen = () => Array.from(document.querySelectorAll('[class*="paint-editor_"]'))
-    .some(el => el.offsetParent !== null);
+let activeTab = BLOCKS_TAB_INDEX; // set by <Bridge> (redux editorTab)
+let heldChanges = 0; // the changes of the VM that are no change of the child's
+const spriteDragged = () => Boolean(vm && vm.runtime.targets.some(t => t.dragging));
 const restoreSprite = msg => runRestore(msg, {
     origin: location.origin,
     now: () => ({
-        hasGame: Boolean(vm && up),
+        hasGame: Boolean(vm && up && ownNow()), // a file from the computer, "my games" or a layer is not the lesson's game
         signals: {
             carried: carriedNow(),
+            dragging: spriteDragged(),
             dialog: Boolean(dialogBox(document)),
-            paint: paintOpen(),
-            running: Boolean(vm && vm.runtime.threads.length > 0),
+            paint: activeTab === COSTUMES_TAB_INDEX,
+            sound: activeTab === SOUNDS_TAB_INDEX,
             restoring,
             loading: loadingNow()
         }
@@ -241,19 +246,26 @@ const restoreSprite = msg => runRestore(msg, {
     setQuiet: on => {
         vm.kishufiyaQuiet = on;
     },
+    holdChange: on => {
+        heldChanges += on ? 1 : -1;
+    },
     beginAdd,
     endAdd,
     say: message => post({kishufiya: 'to-lesson', msg: message}),
+    // the deleted sprite's own ways back are dropped, and the restore is the history's newest entry (never two copies)
+    restored: came => recordSpriteRestored(
+        vm, came, () => clearRestoreState(), (deleted, now) => baseName(deleted) === baseName(now)
+    ),
     changed: () => markedChanged()
 });
+setRestoreHandler(restoreSprite);
 
 // What the lesson asks of the editor.
 const fromLesson = msg => {
     if (msg.type === 'project-please') {
         replies.asked(msg.nonce);
         sendProject(true, typeof msg.nonce === 'undefined' || msg.nonce === null);
-    } else if (msg.type === 'restore') restoreSprite(msg);
-    else handleGuide(msg, answer => post({kishufiya: 'to-lesson', msg: answer}));
+    } else handleGuide(msg, answer => post({kishufiya: 'to-lesson', msg: withRestoreCap(answer)}));
 };
 
 // The sprites' stage order as the last load or save had it: a click on "העבר לשכבה ה" changes it without the VM
@@ -282,6 +294,7 @@ const load = async (url, title, lesson, id, menus, undoBar) => {
     setMenus(menus, Boolean(lesson), undoBar);
     clearRestoreState();
     history.clear(); // a loaded game has nothing to undo
+    forgetMenuSprite();
     gameId = id || null;
     loading = true;
     try {
@@ -386,6 +399,11 @@ const save = async (id, withThumbnail) => {
 window.addEventListener('message', e => {
     if (e.origin !== location.origin || e.source !== parent || !e.data) return;
     // the lesson's opening is answered from the moment this page loads, as כישופונת does: everything else waits for the editor
+    if (!up && e.data.kishufiya === 'to-editor' && e.data.msg && e.data.msg.type === 'restore') {
+        // a restore with no editor up to do it is still answered: the page waits for one `restored` per request
+        post({kishufiya: 'to-lesson', msg: earlyAnswer(e.data.msg, loadingNow())});
+        return;
+    }
     if (!up && !(e.data.kishufiya === 'to-editor' && opens(e.data.msg))) return;
     if (e.data.kishufiya === 'hello') post({kishufiya: 'ready'});
     else if (e.data.kishufiya === 'load') {
@@ -408,7 +426,7 @@ const onVmInit = _vm => {
     attachGuide(vm, msg => post({kishufiya: 'to-lesson', msg}), getCostumeUrl);
     cloud = attachCloud(vm, values => post({kishufiya: 'cloud', values}));
     vm.on('PROJECT_CHANGED', () => {
-        if (loading) return;
+        if (loading || heldChanges > 0) return;
         sendProject();
         markChanged();
     });
@@ -462,7 +480,8 @@ const Bridge = connect(
         size: state.scratchGui.stageSize.stageSize,
         width: state.scratchGui.stageSize.width,
         title: state.scratchGui.projectTitle,
-        full: Boolean(state.scratchGui.mode.isFullScreen)
+        full: Boolean(state.scratchGui.mode.isFullScreen),
+        tabIndex: state.scratchGui.editorTab.activeTabIndex
     }),
     dispatch => ({
         onLarge: () => dispatch(setStageSize(STAGE_SIZE_MODES.large)),
@@ -472,7 +491,7 @@ const Bridge = connect(
         onClearRestore: () => dispatch(clearRestore()),
         onShowTab: tab => dispatch(activateTab(tab))
     })
-)(({size, width, title, full, onLarge, onTitle, onFit, onSaved, onClearRestore, onShowTab}) => {
+)(({size, width, title, full, tabIndex, onLarge, onTitle, onFit, onSaved, onClearRestore, onShowTab}) => {
     useEffect(onLarge, []);
     useEffect(() => {
         fullNow = full;
@@ -480,6 +499,7 @@ const Bridge = connect(
         if (up) tellStageMode();
     }, [full]);
     nameProject = onTitle;
+    activeTab = tabIndex;
     markSaved = onSaved;
     clearRestoreState = onClearRestore;
     // what the undo bar brings back is shown: its tab opens (lib/kishufiya-deletions.js)

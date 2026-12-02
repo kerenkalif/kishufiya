@@ -224,6 +224,12 @@ export const setPickedHandler = (fn, before) => {
     onPicked = fn;
     if (before) onPicking = before;
 };
+// The page's 'restore' (restore.js) is heard through the contract like every message of the page: a session that is over
+// is dropped there, and only a live one reaches the editor's own handler, set once by kishufiya.jsx.
+let onRestore = () => {};
+export const setRestoreHandler = fn => {
+    onRestore = fn || (() => {});
+};
 export const tellMultiAdd = on => send({type: 'multi-add', on});
 
 const state = {
@@ -1302,6 +1308,9 @@ const stopGame = () => {
 // What a message of the page does here, once the contract let it through (handleGuide). → true when msg was the guide's
 const handleSaid = msg => {
     switch (msg.type) {
+    case 'restore':
+        onRestore(msg);
+        return true;
     case 'guide': {
         const id = answerId(msg);
         if (!state.guide || state.guide.id !== id) closeFieldEditors();

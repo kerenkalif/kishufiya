@@ -1,8 +1,12 @@
 // A start sprite put back on the platform's request (restore.js) and what the VM does with its variables.
 //   npx jest test/unit/kishufiya-guide/restore
-import {readRestore, restoredMessage, sameOriginUrl, runRestore, isBusy, REASONS, RESTORE_CAPS} from '../../../src/components/kishufiya-guide/restore.js';
+import {
+    readRestore, restoredMessage, sameOriginUrl, runRestore, isBusy, REASONS, RESTORE_CAPS, BUSY_SIGNALS, withRestoreCap,
+    earlyAnswer, baseName
+} from '../../../src/components/kishufiya-guide/restore.js';
 import {CAPS} from '../../../src/components/kishufiya-guide/session.js';
 import {watchPicks} from '../../../src/components/kishufiya-guide/picks.js';
+import {heard, hearWith, opens} from '../../../src/components/kishufiya-guide/session.js';
 
 const ORIGIN = 'https://kesemhacode.co.il';
 const ask = {type: 'restore', session: 3, request: 9, kind: 'sprite', key: 'dragon', url: '/api/kishufiya/lesson/x/start-thing?sprite=dragon'};
@@ -19,7 +23,7 @@ describe('restore: the message', () => {
     test('no game open: no-page, before anything else', () => {
         expect(readRestore(ask, {hasGame: false, signals: {carried: true}}, ORIGIN)).toEqual({ok: false, reason: 'no-page'});
     });
-    test.each(['carried', 'dialog', 'paint', 'running', 'restoring', 'loading'])('busy by %s: busy', name => {
+    test.each(BUSY_SIGNALS)('busy by %s: busy', name => {
         expect(isBusy({[name]: true})).toBe(true);
         expect(readRestore(ask, {hasGame: true, signals: {[name]: true}}, ORIGIN)).toEqual({ok: false, reason: 'busy'});
     });
@@ -91,12 +95,15 @@ const setup = (opts = {}) => {
     const vm = opts.vm || fakeVm({addSprite: async v => v.targets.push({id: 'new', isOriginal: true, isStage: false})});
     const deps = {
         origin: ORIGIN,
-        now: () => ({hasGame: true, signals: opts.signals || {}}),
+        now: () => (opts.nowFn ? opts.nowFn() : {hasGame: true, signals: opts.signals || {}}),
         fetchBytes: opts.fetchBytes || jest.fn(async () => new ArrayBuffer(8)),
         vm,
         setQuiet: on => {
+            log.push(`quiet:${on}`);
             vm.kishufiyaQuiet = on;
         },
+        holdChange: on => log.push(`hold:${on}`),
+        restored: came => log.push({came}),
         setRestoring: on => log.push(`restoring:${on}`),
         beginAdd: () => {
             log.push('begin');
@@ -105,7 +112,8 @@ const setup = (opts = {}) => {
         endAdd: () => log.push('project'),
         say: m => log.push(m),
         changed: () => log.push('changed'),
-        timeoutMs: opts.timeoutMs
+        timeoutMs: opts.timeoutMs,
+        loadMs: opts.loadMs
     };
     return {deps, vm, log};
 };
@@ -121,9 +129,11 @@ describe('restore: a whole request', () => {
         expect(log.filter(x => x === 'project')).toHaveLength(1);
         expect(vm.quietDuring).toBe(true);
         expect(vm.kishufiyaQuiet).toBe(false);
+        expect(log.filter(x => x && x.came)).toEqual([{came: {id: 'new', name: undefined}}]);
         expect(vm.editingTarget.id).toBe('s1');
         expect(log).toContain('restoring:true');
         expect(log[log.length - 1]).toBe('project');
+        expect(log.filter(x => x === 'changed')).toHaveLength(1);
     });
     test('the file is fetched from the same origin only, and the fetch gets an abort signal', async () => {
         const {deps} = setup();
@@ -178,7 +188,7 @@ describe('restore: a whole request', () => {
         await runRestore(ask, deps);
         expect(said(log)[0].afterAdd).toBe(true);
     });
-    test.each(['carried', 'dialog', 'paint', 'running', 'restoring', 'loading'])('busy by %s: busy, nothing fetched or changed, one restored, then the game', async name => {
+    test.each(BUSY_SIGNALS)('busy by %s: busy, nothing fetched or changed, one restored, then the game', async name => {
         const {deps, vm, log} = setup({signals: {[name]: true}});
         await runRestore(ask, deps);
         expect(said(log)).toEqual([{type: 'restored', session: 3, request: 9, ok: false, reason: 'busy'}]);
@@ -193,5 +203,143 @@ describe('restore: a whole request', () => {
         deps.now = () => ({hasGame: false, signals: {}});
         await runRestore(ask, deps);
         expect(said(log)[0].reason).toBe('no-page');
+    });
+});
+
+describe('restore: a project that runs is not busy; a sprite dragged is', () => {
+    test('the signals', () => {
+        expect(BUSY_SIGNALS).not.toContain('running');
+        expect(isBusy({running: true})).toBe(false);
+        expect(isBusy({dragging: true})).toBe(true);
+        expect(isBusy({sound: true})).toBe(true);
+    });
+});
+
+describe('restore: the page\'s session', () => {
+    const live = {session: 5, locates: []};
+    const through = msg => {
+        const handled = [];
+        hearWith(live, msg, () => {}, m => handled.push(m), () => {});
+        return handled.filter(m => m.type === 'restore');
+    };
+    test('a restore of a session that is over is dropped before the editor handles it', () => {
+        expect(through({...ask, session: 3})).toEqual([]);
+        expect(heard(live, {...ask, session: 3}).heard).toBe('stale');
+    });
+    test('a live session reaches the handler', () => expect(through({...ask, session: 5})).toHaveLength(1));
+    test('a restore with no session is no restore of the page\'s engine: load', () => {
+        expect(readRestore({...ask, session: undefined}, quiet, ORIGIN).reason).toBe('load');
+    });
+    test('kishufiya.jsx has one way in: through the contract (handleGuide), never straight to the restore', () => {
+        const fs = require('fs');
+        const page = fs.readFileSync(`${__dirname}/../../../src/playground/kishufiya.jsx`, 'utf8');
+        expect(page).not.toMatch(/msg\.type === 'restore'\) restoreSprite/);
+        expect(page).toMatch(/setRestoreHandler\(restoreSprite\)/);
+    });
+});
+
+describe('restore: the welcome and the editor that is not up', () => {
+    test('the welcome the contract says gets the restore cap, session.js untouched', () => {
+        const welcome = heard({session: null, locates: []}, {type: 'engine-hello'}).say[0];
+        expect(opens({type: 'engine-hello'})).toBe(true);
+        expect(welcome.caps).not.toContain('restore');
+        expect(withRestoreCap(welcome).caps).toEqual([...welcome.caps, 'restore']);
+        expect(withRestoreCap(withRestoreCap(welcome)).caps.filter(c => c === 'restore')).toHaveLength(1);
+        expect(withRestoreCap({type: 'other', caps: []})).toEqual({type: 'other', caps: []});
+    });
+    test('a restore before the editor is up is answered: no-page, or busy while a game loads', () => {
+        expect(earlyAnswer(ask, false)).toEqual({type: 'restored', session: 3, request: 9, ok: false, reason: 'no-page'});
+        expect(earlyAnswer(ask, true)).toMatchObject({ok: false, reason: 'busy'});
+    });
+    test('a foreign game (a file, "my games"): the editor says it has no game for the lesson', async () => {
+        const {deps, log} = setup({nowFn: () => ({hasGame: false, signals: {}})});
+        await runRestore(ask, deps);
+        expect(said(log)[0]).toMatchObject({ok: false, reason: 'no-page'});
+        expect(deps.fetchBytes).not.toHaveBeenCalled();
+    });
+    test('baseName takes the clash digits off', () => {
+        expect(baseName('\u05d3\u05de\u05d5\u05ea1')).toBe(baseName('\u05d3\u05de\u05d5\u05ea2'));
+        expect(baseName('x')).toBe('x');
+    });
+});
+
+describe('restore: what happens during the fetch and the add', () => {
+    test('a sprite the child added during the fetch stays when the add fails, and the child keeps their new target', async () => {
+        const vm = fakeVm({addSprite: async () => {
+            throw new Error('bad');
+        }});
+        const {deps, log} = setup({
+            vm,
+            fetchBytes: async () => {
+                vm.runtime.targets.push({id: 'childs', isOriginal: true, isStage: false});
+                vm.editingTarget = vm.runtime.targets[vm.runtime.targets.length - 1];
+                return new ArrayBuffer(8);
+            }
+        });
+        await runRestore(ask, deps);
+        expect(said(log)[0]).toMatchObject({ok: false, reason: 'load'});
+        expect(vm.deleteSprite).not.toHaveBeenCalled();
+        expect(vm.runtime.targets.map(t => t.id)).toContain('childs');
+        expect(vm.editingTarget.id).toBe('childs');
+        expect(vm.setEditingTarget).not.toHaveBeenCalled();
+    });
+    test('busy again right before the add (a load began during the fetch): busy, nothing added', async () => {
+        let calls = 0;
+        const {deps, vm, log} = setup({nowFn: () => {
+            calls += 1;
+            return {hasGame: true, signals: calls > 1 ? {loading: true} : {}};
+        }});
+        await runRestore(ask, deps);
+        expect(said(log)[0]).toMatchObject({ok: false, reason: 'busy'});
+        expect(vm.addSprite).not.toHaveBeenCalled();
+        expect(log).not.toContain('changed');
+        expect(log.filter(x => x === 'project')).toHaveLength(1);
+    });
+    test('quiet is on only during the synchronous call, and a hang does not keep it on', async () => {
+        let release;
+        const vm = fakeVm({addSprite: () => new Promise(resolve => {
+            release = resolve;
+        })});
+        const {deps, log} = setup({vm, loadMs: 20});
+        await runRestore(ask, deps);
+        expect(log.filter(x => typeof x === 'string' && x.startsWith('quiet'))).toEqual(['quiet:true', 'quiet:false']);
+        expect(vm.kishufiyaQuiet).toBe(false);
+        expect(said(log)[0]).toMatchObject({ok: false, reason: 'load'});
+        expect(log.filter(x => x === 'project')).toHaveLength(1);
+        release();
+    });
+    test('a sprite that arrives after the timeout is removed, and nothing more is said', async () => {
+        let release;
+        const vm = fakeVm({addSprite: async v => {
+            await new Promise(resolve => {
+                release = resolve;
+            });
+            v.targets.push({id: 'late', isOriginal: true, isStage: false});
+        }});
+        const {deps, log} = setup({vm, loadMs: 20});
+        await runRestore(ask, deps);
+        expect(said(log)).toHaveLength(1);
+        release();
+        await new Promise(resolve => setTimeout(resolve, 30));
+        expect(vm.deleteSprite).toHaveBeenCalledWith('late');
+        expect(vm.runtime.targets.map(t => t.id)).toEqual(['s1', 'stage']);
+        expect(said(log)).toHaveLength(1);
+        expect(log.filter(x => x === 'changed')).toHaveLength(0);
+    });
+    test('the VM says ok but no sprite came in: load', async () => {
+        const {deps, log} = setup({vm: fakeVm({addSprite: async () => {}})});
+        await runRestore(ask, deps);
+        expect(said(log)[0]).toMatchObject({ok: false, reason: 'load'});
+    });
+    test('changes of the VM are held during the add and the removal, and released', async () => {
+        const vm = fakeVm({addSprite: async v => {
+            v.targets.push({id: 'half', isOriginal: true, isStage: false});
+            throw new Error('x');
+        }});
+        const {deps, log} = setup({vm});
+        await runRestore(ask, deps);
+        const holds = log.filter(x => typeof x === 'string' && x.startsWith('hold'));
+        expect(holds.filter(h => h === 'hold:true')).toHaveLength(holds.filter(h => h === 'hold:false').length);
+        expect(log).not.toContain('changed');
     });
 });

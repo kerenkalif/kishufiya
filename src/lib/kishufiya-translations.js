@@ -14,6 +14,8 @@ const addedMessages = {
         'kishufiya.menuBar.redo': 'ביצוע חוזר',
         'kishufiya.menuBar.undoDeleteSprite': 'ביטול: מחיקת הדמות {name}',
         'kishufiya.menuBar.redoDeleteSprite': 'ביצוע חוזר: מחיקת הדמות {name}',
+        'kishufiya.menuBar.undoDeleteSpriteAdded': 'ביטול: החזרת הדמות {name}',
+        'kishufiya.menuBar.redoDeleteSpriteAdded': 'ביצוע חוזר: החזרת הדמות {name}',
         'kishufiya.menuBar.undoDeleteCostume': 'ביטול: מחיקת התלבושת {name} של הדמות {sprite}',
         'kishufiya.menuBar.redoDeleteCostume': 'ביצוע חוזר: מחיקת התלבושת {name} של הדמות {sprite}',
         'kishufiya.menuBar.undoDeleteSound': 'ביטול: מחיקת הצליל {name} של הדמות {sprite}',

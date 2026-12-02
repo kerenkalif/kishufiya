@@ -9,10 +9,12 @@
 //   is changed and the answer is 'busy';
 // - a failure leaves nothing behind: a sprite half added is deleted, the editing target stays;
 // - the VM is told `kishufiyaQuiet` for the add: a sprite put back is never the child's pick (picks.js).
-// Reasons: 'fetch' (the file did not come), 'load' (the VM did not take it, or the message is not one this editor does),
+// Reasons: 'fetch' (the file did not come), 'load' (the VM did not take it, or the message is not one this editor
+// does),
 // 'no-page' (no game is open here), 'busy'.
 export const RESTORE_CAPS = Object.freeze(['restore']);
-export const RESTORE_TIMEOUT_MS = 20000;
+export const RESTORE_TIMEOUT_MS = 20000; // the file's fetch
+export const RESTORE_LOAD_MS = 20000; // the VM's taking it
 export const REASONS = Object.freeze(['fetch', 'load', 'no-page', 'busy']);
 
 const numbered = value => typeof value === 'number' && Number.isFinite(value);
@@ -30,15 +32,18 @@ export const sameOriginUrl = (url, origin) => {
 };
 
 // Anything the child is doing now, or this editor is in the middle of:
-// `signals` {carried, dialog, paint, running, restoring, loading}
-export const isBusy = signals => Boolean(signals) &&
-    ['carried', 'dialog', 'paint', 'running', 'restoring', 'loading'].some(name => Boolean(signals[name]));
+// `signals` {carried, dragging, dialog, paint, sound, restoring, loading}
+// A running project is NOT busy: adding a sprite while the game runs is normal.
+// carried: a block dragged; dragging: a sprite dragged on the stage; paint / sound: the costumes / sounds tab is open.
+export const BUSY_SIGNALS = Object.freeze(['carried', 'dragging', 'dialog', 'paint', 'sound', 'restoring', 'loading']);
+export const isBusy = signals => Boolean(signals) && BUSY_SIGNALS.some(name => Boolean(signals[name]));
 
 // -> {ok: true, url, key} to go on, or {ok: false, reason} for the answer. `now`: {hasGame, signals}
 export const readRestore = (msg, now, origin) => {
     if (!now.hasGame) return {ok: false, reason: 'no-page'};
     if (isBusy(now.signals)) return {ok: false, reason: 'busy'};
-    if (!msg || msg.kind !== 'sprite' || !filled(msg.key)) return {ok: false, reason: 'load'};
+    // a message of no session is not the page's engine: the session check (session.js) lets only a live session through
+    if (!msg || !numbered(msg.session) || msg.kind !== 'sprite' || !filled(msg.key)) return {ok: false, reason: 'load'};
     const url = sameOriginUrl(msg.url, origin);
     if (!url) return {ok: false, reason: 'fetch'};
     return {ok: true, url, key: msg.key};
@@ -54,11 +59,25 @@ export const restoredMessage = (msg, result) => {
     return {...said, ok: false, reason: REASONS.includes(result.reason) ? result.reason : 'load'};
 };
 
+// The welcome the contract says to the opening (session.js) carries the shared caps; this editor adds its own.
+export const withRestoreCap = message => {
+    if (!message || message.type !== 'engine-welcome' || !Array.isArray(message.caps)) return message;
+    return {...message, caps: [...message.caps, ...RESTORE_CAPS.filter(cap => !message.caps.includes(cap))]};
+};
+
+// The answer for a restore that arrived where no game is ready to take it: before the editor is up (busy while a game
+// loads, else no-page). The page hears one `restored` for every request.
+export const earlyAnswer = (msg, loading) => restoredMessage(msg, {ok: false, reason: loading ? 'busy' : 'no-page'});
+
+// The name a sprite has once its trailing digits (the editor's rename on a clash: דמות1 -> דמות2) are taken off.
+export const baseName = name => String(name || '').replace(/\d+$/, '');
+
 const spriteIds = vm => vm.runtime.targets.filter(t => t.isOriginal && !t.isStage).map(t => t.id);
 
 // Does one restore. deps: {origin, now: () => {hasGame, signals}, fetchBytes(url, signal) -> ArrayBuffer, vm,
-// setRestoring(on), setQuiet(on), beginAdd() -> add, endAdd(add) (the game is said), say(message) (the `restored`),
-// changed(), timeoutMs}
+// setRestoring(on), setQuiet(on) (the VM add is no pick), holdChange(on) (the add and the removal of a half add mark
+// nothing changed), beginAdd() -> add, endAdd(add) (the game is said), say(message) (the `restored`),
+// restored({id, name}) (the sprite that came in: the editor's history), changed(), timeoutMs, loadMs}
 export const runRestore = async (msg, deps) => {
     let answered = false;
     const finish = result => {
@@ -74,10 +93,26 @@ export const runRestore = async (msg, deps) => {
     }
     const {vm} = deps;
     deps.setRestoring(true);
+    deps.holdChange(true);
     const add = deps.beginAdd();
-    const before = new Set(spriteIds(vm));
-    const owner = vm.editingTarget;
     let result = {ok: false, reason: 'load'};
+    let came = null;
+    // a sprite that came in since `before` goes out again (a half add, or one that arrived after the answer)
+    const takeOut = before => {
+        deps.holdChange(true);
+        try {
+            const added = spriteIds(vm).filter(id => !before.has(id));
+            added.forEach(id => {
+                try {
+                    vm.deleteSprite(id);
+                } catch (e) {
+                    // ignored: the sprite was not there to delete
+                }
+            });
+        } finally {
+            deps.holdChange(false);
+        }
+    };
     try {
         let bytes = null;
         const control = new AbortController();
@@ -90,35 +125,58 @@ export const runRestore = async (msg, deps) => {
             clearTimeout(timer);
         }
         if (bytes) {
-            // The add is local (the file is in hand) and awaited to its end, so nothing arrives after the answer.
-            deps.setQuiet(true);
-            try {
-                await vm.addSprite(bytes);
-                result = {ok: true, key: read.key};
-            } catch (e) {
-                result = {ok: false, reason: 'load'};
-            } finally {
-                deps.setQuiet(false);
+            // the child may have started something during the fetch: looked at again, right before the add
+            const now = deps.now();
+            if (!now.hasGame || isBusy({...now.signals, restoring: false})) {
+                result = {ok: false, reason: now.hasGame ? 'busy' : 'no-page'};
+            } else {
+                const before = new Set(spriteIds(vm));
+                const owner = vm.editingTarget;
+                let pending;
+                // quiet only for the synchronous call: the picks wrapper decides there, and no later pick is hidden
+                deps.setQuiet(true);
+                try {
+                    pending = Promise.resolve(vm.addSprite(bytes));
+                } catch (e) {
+                    pending = Promise.reject(e);
+                } finally {
+                    deps.setQuiet(false);
+                }
+                let late = false;
+                let loadTimer;
+                const outcome = await Promise.race([
+                    pending.then(() => 'ok', () => 'load'),
+                    new Promise(resolve => {
+                        loadTimer = setTimeout(() => {
+                            late = true;
+                            resolve('timeout');
+                        }, deps.loadMs || RESTORE_LOAD_MS);
+                    })
+                ]);
+                clearTimeout(loadTimer);
+                const target = vm.runtime.targets.find(t => t.isOriginal && !t.isStage && !before.has(t.id));
+                if (outcome === 'ok' && target) {
+                    const name = target.getName ? target.getName() : target.sprite && target.sprite.name;
+                    came = {id: target.id, name};
+                    result = {ok: true, key: read.key};
+                } else {
+                    result = {ok: false, reason: 'load'};
+                    takeOut(before);
+                    // a sprite that arrives after the timeout is removed when it does
+                    if (late) pending.then(() => takeOut(before), () => takeOut(before));
+                }
+                // the add selects the new sprite: the child goes on with the one they were editing, if it is still there
+                const stays = owner && vm.runtime.getTargetById(owner.id) && vm.editingTarget !== owner;
+                if (stays) vm.setEditingTarget(owner.id);
             }
         }
-        if (!result.ok) {
-            // nothing left behind: a sprite the failed add did put in is taken out again
-            const added = spriteIds(vm).filter(id => !before.has(id));
-            added.forEach(id => {
-                try {
-                    vm.deleteSprite(id);
-                } catch (e) {
-                    // ignored: the sprite was not there to delete
-                }
-            });
-        }
-        // the add selects the new sprite: the child goes on with the one they were editing, if it is still there
-        if (owner && vm.runtime.getTargetById(owner.id) && vm.editingTarget !== owner) vm.setEditingTarget(owner.id);
     } catch (e) {
         result = {ok: false, reason: 'load'};
     } finally {
+        deps.holdChange(false);
         deps.setRestoring(false);
     }
+    if (came) deps.restored(came);
     finish(result);
     if (result.ok) deps.changed();
     deps.endAdd(add);
