@@ -90,7 +90,7 @@ import {
 import {carriedNow, dialogBox} from '../components/kishufiya-guide/rects-dom.js';
 import {attachCloud, readCloud} from '../lib/kishufiya-cloud.js';
 import {setMenus} from '../lib/kishufiya-menus.js';
-import {editorReadyMessage, ownNow, projectLoaded, noteOwnTitle, showingMessage, onLayersChange} from '../lib/kishufiya-showing.js';
+import {editorReadyMessage, ownNow, projectLoaded, noteOwnTitle, forgetOwnTitles, showingMessage, onLayersChange} from '../lib/kishufiya-showing.js';
 import {layerOrderChanged, stageOrder} from '../lib/kishufiya-layers.js';
 import {
     PLATFORM_MAX_THUMBNAIL_BYTES,
@@ -295,6 +295,7 @@ const load = async (url, title, lesson, id, menus, undoBar) => {
     setMenus(menus, Boolean(lesson), undoBar);
     clearRestoreState();
     history.clear(); // a loaded game has nothing to undo
+    forgetOwnTitles(); // titles of an earlier game are not this game's (restore points of game A are foreign in B)
     forgetMenuSprite();
     gameId = id || null;
     gameCount += 1;

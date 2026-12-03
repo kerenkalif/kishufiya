@@ -15,7 +15,7 @@ export const showingMessage = (told, own) => (told === own ? null : {type: 'show
 
 // THE ONE ANSWER, readable from anywhere in the editor (away has one writer, the editor): `own` goes on every 'showing', on every
 // 'code-area' and on 'editor-ready', so the page never infers it from a message that is not about it (the code area is measured
-// forever, also while "המשחקים שלי" covers it). foreignProject is set by the page that loads projects (kishufiya.jsx).
+// forever, also while "המשחקים שלי" covers it). foreignProject is decided only by projectLoaded() below.
 let foreign = false;
 
 // THE ONE OWNER of foreignProject (SPEC-editor-base 16: "own: false iff the editor shows something that is not the

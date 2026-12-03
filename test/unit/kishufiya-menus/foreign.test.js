@@ -64,3 +64,15 @@ describe('never stuck', () => {
         expect(ownNow()).toBe(true);
     });
 });
+
+describe('titles belong to the game on show', () => {
+    test('load A then B: a restore point titled A is foreign', () => {
+        noteOwnTitle('A');
+        forgetOwnTitles(); // load() of game B starts
+        noteOwnTitle('B');
+        beginRestoreLoad('A');
+        expect(projectLoaded({byPage: false})).toBe(true);
+        beginRestoreLoad('B');
+        expect(projectLoaded({byPage: false})).toBe(false);
+    });
+});
