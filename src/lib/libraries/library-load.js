@@ -11,7 +11,11 @@
 export const LIBRARY_LOAD_MS = 20000;
 
 // `promise`, or a rejection once `ms` have passed with no answer. `timers`: handed in by the test.
-export const withDeadline = (promise, ms, timers = {set: setTimeout, clear: clearTimeout}) => (
+// Arrow wrappers, not the bare functions: a built-in stored as a property and called as `timers.set(...)` runs with
+// `this` = the object and throws "Illegal invocation" (the library spinner never ended, 22.11-03.12).
+const DEFAULT_TIMERS = {set: (fn, ms) => setTimeout(fn, ms), clear: id => clearTimeout(id)};
+
+export const withDeadline = (promise, ms, timers = DEFAULT_TIMERS) => (
     new Promise((resolve, reject) => {
         const timer = timers.set(() => reject(new Error('library load timed out')), ms);
         promise.then(value => {

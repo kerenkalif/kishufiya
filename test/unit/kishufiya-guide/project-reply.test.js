@@ -118,6 +118,23 @@ describe('a library\'s list is waited for with an end', () => {
         await expect(withDeadline(Promise.resolve(['a']), LIBRARY_LOAD_MS, timers)).resolves.toEqual(['a']);
         expect(timers.all).toEqual([expect.objectContaining({ms: LIBRARY_LOAD_MS, cleared: true})]);
     });
+    test('library load with the default timers resolves', async () => {
+        // a browser built-in throws "Illegal invocation" when called with `this` set to some other object
+        const realSet = global.setTimeout;
+        const realClear = global.clearTimeout;
+        const strict = realFn => function (...args) {
+            if (this !== undefined && this !== global) throw new TypeError('Illegal invocation');
+            return realFn(...args);
+        };
+        global.setTimeout = strict(realSet);
+        global.clearTimeout = strict(realClear);
+        try {
+            await expect(withDeadline(Promise.resolve(['a']), LIBRARY_LOAD_MS)).resolves.toEqual(['a']);
+        } finally {
+            global.setTimeout = realSet;
+            global.clearTimeout = realClear;
+        }
+    });
     test('a load that fails is a failure at once', async () => {
         const timers = fakeTimers();
         await expect(withDeadline(Promise.reject(new Error('HTTP 500')), 50, timers)).rejects.toThrow('HTTP 500');
