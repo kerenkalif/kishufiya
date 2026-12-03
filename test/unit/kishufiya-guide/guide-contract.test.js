@@ -9,8 +9,29 @@ import {CAPS, CONTRACT_VERSION, opens, answerId, asking, heard, inSession, locat
 import {projectReplies} from '../../../src/components/kishufiya-guide/project-reply.js';
 import {costumePickedMessage} from '../../../src/components/kishufiya-guide/costume-pick.js';
 import {librarySettled} from '../../../src/components/kishufiya-guide/library-settled.js';
+import {watchCostume, COSTUME_SEND_MS} from '../../../src/components/kishufiya-guide/costume-watch.js';
 
 const contract = JSON.parse(readFileSync(join(__dirname, 'guide-contract.cases.json'), 'utf8'));
+
+// The costume case: the editor's costume-watch.js run on a fake vm with its timers held by hand. `changes`: the costume the editing
+// sprite shows at each update of the targets and whether scripts run then; `runningAtEnd`: whether scripts run when the window ends.
+// -> how many times the editor asked to say the project
+const watchedCostume = ({changes, runningAtEnd}) => {
+    const handlers = [];
+    const target = {id: 't1', currentCostume: 0};
+    const vm = {runtime: {threads: []}, editingTarget: target, on: (name, handler) => handlers.push(handler), off: () => {}};
+    const timers = [];
+    let asked = 0;
+    watchCostume(vm, () => { asked++; }, {ms: COSTUME_SEND_MS, setTimer: fn => timers.push(fn)});
+    changes.forEach(({costume, running}) => {
+        target.currentCostume = costume;
+        vm.runtime.threads = running ? [{}] : [];
+        handlers.forEach(handler => handler());
+    });
+    vm.runtime.threads = runningAtEnd ? [{}] : [];
+    timers.forEach(fn => fn());
+    return {asked};
+};
 
 // One step of a case on the state so far -> [the state after it, what came out, what the case expects]
 const run = (state, step) => {
@@ -31,6 +52,7 @@ const run = (state, step) => {
     if ('opens' in step) return [state, opens(step.opens)];
     if ('alive' in step) return [state, Boolean(locateOf(state, step.alive))];
     if (step.reason) return [state, reasonSaid(step.reason.word, asking(step.reason.to))];
+    if (step.costume) return [state, watchedCostume(step.costume)];
     throw new Error(`a step this editor's test cannot read: ${JSON.stringify(step)}`);
 };
 
@@ -51,6 +73,10 @@ describe('the guide contract, the same cases in both editors', () => {
             expect(contract.caps).toContain(cap);
             expect([cap, implemented[cap]]).toEqual([cap, true]);
         }
+    });
+    // a case with `needs` is for an editor that says that cap: this one says every cap it names, so none is skipped here
+    test('every case that needs a cap needs one this build says', () => {
+        contract.cases.filter(one => one.needs).forEach(one => expect(CAPS).toContain(one.needs));
     });
     for (const one of contract.cases) {
         test(one.name, () => {

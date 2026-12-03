@@ -1,6 +1,6 @@
 {
-  "contract": "guide-contract cases v3 - the editor half of session, request and locate (platform SPEC-lesson-layers section 3, stage A1). The same file, byte for byte, in kishufiya, kishufonet and the platform.",
-  "version": 3,
+  "contract": "guide-contract cases v4 - the editor half of session, request and locate (platform SPEC-lesson-layers section 3, stage A1). The same file, byte for byte, in kishufiya, kishufonet and the platform.",
+  "version": 4,
   "caps": [
     "session",
     "locate",
@@ -23,7 +23,8 @@
     "id": "answerId(msg) -> expect the id",
     "opens": "opens(msg) -> expect whether the editor answers it before it is up",
     "alive": "Boolean(locateOf(state, request)) -> expect (a guide-scroll {id: request} is done only for a place alive)",
-    "reason": "reasonSaid(word, asking(to)) -> expect the word said in guide-missing"
+    "reason": "reasonSaid(word, asking(to)) -> expect the word said in guide-missing",
+    "costume": "watchedCostume(changes, runningAtEnd) -> expect {asked}: how many times the editor asks to say the project. `changes` is the costume index the editing sprite shows at each update of its targets, with whether scripts run at that moment ({costume, running}); `runningAtEnd`: whether scripts run when the short window that the first change opened ends (a case's own caps: `needs`)"
   },
   "cases": [
     {
@@ -3071,6 +3072,128 @@
             }
           },
           "expect": "no-game"
+        }
+      ]
+    },
+    {
+      "name": "costume: the project is said once after a costume change by a click, and not while scripts run",
+      "needs": "costume-picked",
+      "steps": [
+        {
+          "costume": {
+            "changes": [
+              {
+                "costume": 0,
+                "running": false
+              },
+              {
+                "costume": 1,
+                "running": false
+              }
+            ],
+            "runningAtEnd": false
+          },
+          "expect": {
+            "asked": 1
+          }
+        },
+        {
+          "costume": {
+            "changes": [
+              {
+                "costume": 0,
+                "running": false
+              },
+              {
+                "costume": 1,
+                "running": false
+              },
+              {
+                "costume": 2,
+                "running": false
+              },
+              {
+                "costume": 1,
+                "running": false
+              }
+            ],
+            "runningAtEnd": false
+          },
+          "expect": {
+            "asked": 1
+          }
+        },
+        {
+          "costume": {
+            "changes": [
+              {
+                "costume": 0,
+                "running": false
+              },
+              {
+                "costume": 1,
+                "running": true
+              },
+              {
+                "costume": 2,
+                "running": true
+              }
+            ],
+            "runningAtEnd": false
+          },
+          "expect": {
+            "asked": 0
+          }
+        },
+        {
+          "costume": {
+            "changes": [
+              {
+                "costume": 0,
+                "running": false
+              },
+              {
+                "costume": 1,
+                "running": false
+              }
+            ],
+            "runningAtEnd": true
+          },
+          "expect": {
+            "asked": 0
+          }
+        },
+        {
+          "costume": {
+            "changes": [
+              {
+                "costume": 0,
+                "running": false
+              },
+              {
+                "costume": 0,
+                "running": false
+              }
+            ],
+            "runningAtEnd": false
+          },
+          "expect": {
+            "asked": 0
+          }
+        },
+        {
+          "costume": {
+            "changes": [
+              {
+                "costume": 1,
+                "running": false
+              }
+            ],
+            "runningAtEnd": false
+          },
+          "expect": {
+            "asked": 0
+          }
         }
       ]
     }

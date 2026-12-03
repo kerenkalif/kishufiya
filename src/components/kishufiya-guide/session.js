@@ -31,7 +31,7 @@
 //   `via` the way's kind, no rect.
 // - The soft mark (`highlight`) is drawn at a found target only: never on the way, never while it is out of its box's view.
 
-export const CONTRACT_VERSION = 3;
+export const CONTRACT_VERSION = 4;
 
 // What this build knows of the protocol, said on 'editor-ready' {caps}. A page says a session and 'locate' only to an
 // editor that said so. 'reply': a `project` echoes the `nonce` of the 'project-please' it answers (project-reply.js),
