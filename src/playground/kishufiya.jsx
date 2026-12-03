@@ -37,6 +37,8 @@
  *     add is in flight, and leaves the nonces waiting for the add; also
  *     after every library pick, changed or not: the game as project.json, also sent a
  *     moment after every change - the lesson opens a step once the game shows it done
+ *     also a moment (300ms, costume-watch.js) after the editing sprite's current costume changes, by a tile or a
+ *     block: the lesson's costume ring reads currentCostume from the last project
  *     every other msg is the guide's: pointing, freezing, picking (components/kishufiya-guide/guide.js)
  *   editor -> parent  {kishufiya: 'width', px}       the least width the editor can work in (its stage shrinks
  *                                                    to fit whatever it is given above that)
@@ -76,6 +78,7 @@ import MyGames from '../components/kishufiya-my-games/my-games.jsx';
 import {setChrome, setChromeSender} from '../components/kishufiya-chrome/chrome.jsx';
 import {Theme} from '../lib/themes';
 import {attachGuide, handleGuide, setPickedHandler, setRestoreHandler} from '../components/kishufiya-guide/guide.js';
+import {watchCostume} from '../components/kishufiya-guide/costume-watch.js';
 import getCostumeUrl from '../lib/get-costume-url';
 import {CAPS, opens} from '../components/kishufiya-guide/session.js';
 import {stageModeMessage} from '../components/kishufiya-guide/detect.js';
@@ -448,6 +451,11 @@ const onVmInit = _vm => {
         if (loading) return;
         setForeignProject(true);
         if (up) tellShowing();
+    });
+    // the editing sprite's costume changed (a tile, a block): the lesson's costume ring reads it from the project
+    watchCostume(vm, () => {
+        if (loading || changes.heard()) return;
+        sendProject();
     });
     vm.on('EXTENSION_ADDED', () => sendProject()); // the pen, for one, is not a change of the project for the VM
 };
