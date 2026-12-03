@@ -6,7 +6,7 @@ const setup = () => {
     jest.useFakeTimers();
     const handlers = [];
     const target = {id: 't1', currentCostume: 0};
-    const vm = {editingTarget: target, on: (e, h) => handlers.push(h), off: () => {}};
+    const vm = {runtime: {threads: []}, editingTarget: target, on: (e, h) => handlers.push(h), off: () => {}};
     const sent = [];
     // the sender reads the game at the time it fires, like sendProject's vm.toJSON
     watchCostume(vm, () => sent.push(target.currentCostume), {ms: COSTUME_SEND_MS, setTimer: setTimeout});
@@ -16,6 +16,21 @@ const setup = () => {
 };
 
 describe('costume-watch', () => {
+    test('changes while a script runs ask for nothing; the same change when stopped asks once', () => {
+        const {target, vm, sent, update} = setup();
+        vm.runtime.threads.push({});
+        for (let i = 1; i <= 6; i++) {
+            target.currentCostume = i;
+            update();
+            jest.advanceTimersByTime(COSTUME_SEND_MS);
+        }
+        expect(sent).toEqual([]);
+        vm.runtime.threads.length = 0;
+        target.currentCostume = 9;
+        update();
+        jest.advanceTimersByTime(COSTUME_SEND_MS);
+        expect(sent).toEqual([9]);
+    });
     afterEach(() => jest.useRealTimers());
     test('a tile click: the project is sent after the debounce with the new costume', () => {
         const {target, sent, update} = setup();
