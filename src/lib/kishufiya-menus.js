@@ -16,6 +16,9 @@ export const UNDO_BAR_ENABLED = false;
 
 export const undoBarShown = previewed => UNDO_BAR_ENABLED || previewed === true;
 
+// "שחזר" in the edit menu (Keren, 03.12): wherever the undo bar shows, "ביטול" is the one way back, so the item goes.
+export const restoreItemShown = previewed => !undoBarShown(previewed);
+
 // inLesson: the game is a lesson's (the load message names a lesson). "New" opens a game of the child's
 // own and leaves the lesson, so it shows only outside one (a child has "המשחקים שלי" to leave).
 export const menuRules = (mode, inLesson = false, undoBar = false) => {
@@ -35,7 +38,7 @@ export const menuRules = (mode, inLesson = false, undoBar = false) => {
         downloadToComputer: true, // "הורדה למחשב": a child's own copy, the platform checks nothing here
         // "שחזר" (the last deleted sprite, costume or sound). With the undo bar, "ביטול" brings deletions back,
         // in order, so nobody keeps this item.
-        restoreDeleted: !undoBar,
+        restoreDeleted: restoreItemShown(undoBar),
         undoBar // the "ביטול" / "ביצוע חוזר" buttons, for everyone
     };
 };

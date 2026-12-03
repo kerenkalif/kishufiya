@@ -1,5 +1,5 @@
 //   npx jest test/unit/kishufiya-menus
-import {menuRules, menusMode, menusShown, setMenus, currentMenuRules, subscribeMenus, undoBarShown, UNDO_BAR_ENABLED} from '../../../src/lib/kishufiya-menus.js';
+import {menuRules, menusMode, menusShown, setMenus, currentMenuRules, subscribeMenus, undoBarShown, restoreItemShown, UNDO_BAR_ENABLED} from '../../../src/lib/kishufiya-menus.js';
 import {isOwn, showingMessage} from '../../../src/lib/kishufiya-showing.js';
 
 describe('menusMode', () => {
@@ -130,4 +130,12 @@ describe('the undo bar switch', () => {
         setMenus('child', true);
         expect(currentMenuRules().undoBar).toBe(false);
     });
+});
+
+test('the restore item is hidden whenever the undo bar shows (Keren 03.12)', () => {
+    for (const previewed of [true, false, undefined]) {
+        expect(restoreItemShown(previewed)).toBe(!undoBarShown(previewed));
+        expect(menuRules('child', true, undoBarShown(previewed)).restoreDeleted).toBe(restoreItemShown(previewed));
+    }
+    expect(restoreItemShown(true)).toBe(false);
 });
