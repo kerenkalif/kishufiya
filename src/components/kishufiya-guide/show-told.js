@@ -11,3 +11,7 @@ export const drawnBy = (told, scroller) => {
     if (scroller) return Boolean(told) && told.container === scroller.id && told.show;
     return !(told && told.container === null && !told.show);
 };
+
+// A place the page asked for ('locate', session.js): its soft mark is drawn unless the base said show:false for that request (the base
+// answers 'guide-show' {id: request}); a place is not held for want of an answer, as the page's own guide is in a scrolling box.
+export const locateDrawnBy = told => !(told && !told.show);

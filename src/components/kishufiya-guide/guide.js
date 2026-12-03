@@ -201,7 +201,7 @@ import {readRects, carriedNow, dialogBox} from './rects-dom.js';
 import {pointerHeld, watchPointerHold} from './pointer-hold.js';
 import {handHeld, watchHand, openWindowBox} from './child-hand.js';
 import {busyTracker} from './rects.js';
-import {toldOf, drawnBy} from './show-told.js';
+import {toldOf, drawnBy, locateDrawnBy} from './show-told.js';
 import {setKeptBottom, setKeptTop} from '../../lib/kishufiya-key-bar.js';
 import {thumbFor, makeEditingTeller} from './sprite-thumb.js';
 import {resolve, tileEnd, paletteEnd, scrollContainer, codeArea, blockAt, surrounding, uiElement, workspace, editorWindow, frameOf, codeScroller, softFound, stageFrame} from './targets.js';
@@ -560,6 +560,7 @@ const tellAt = (rect, via, arrow, extra) => {
 // where the block goes).
 // What is drawn is the frame the base told ('guide-frame', {left, top, width, height} | null): none until it comes, nothing on null
 let toldFrame = null;
+const locateTold = new Map(); // a place's request -> the base's last 'guide-show' for it (show-told.js locateDrawnBy)
 let shownTold = null; // the base's last 'guide-show' for this guide (show-told.js); none yet: nothing drawn in a scrolling box
 let lastGhost = '';
 const placeGhost = (r, drop) => {
@@ -1032,6 +1033,7 @@ const lookOf = (target, found) => {
 };
 const drawLocates = () => {
     for (const request of [...softMarks.keys()]) if (!locateOf(state.contract, request)) softMark(request, null);
+    for (const request of [...locateTold.keys()]) if (!locateOf(state.contract, request)) locateTold.delete(request);
     if (!state.contract.locates.length) return;
     const area = codeArea();
     const now = performance.now();
@@ -1040,7 +1042,7 @@ const drawLocates = () => {
         const step = looked(state.contract, request, lookOf(target, found), now, MISSING_AFTER_MS);
         state.contract = step.state;
         for (const msg of step.say) send(msg);
-        softMark(request, step.soft ? found : null, markColour);
+        softMark(request, step.soft && locateDrawnBy(locateTold.get(request)) ? found : null, markColour);
     }
 };
 
@@ -1387,6 +1389,7 @@ const handleSaid = msg => {
         break;
     case 'guide-show':
         if (state.guide && answerId(msg) === state.guide.id) shownTold = toldOf(msg);
+        else if (locateOf(state.contract, answerId(msg))) locateTold.set(answerId(msg), toldOf(msg));
         break;
     case 'guide-clear':
         toldFrame = null;
