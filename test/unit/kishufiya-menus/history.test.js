@@ -324,7 +324,7 @@ describe('one history per sprite, and the project list of deleted sprites', () =
         cat.sprite.costumes.length = 0;
         recordItemDeletion(vm, 'Costume', object, cat, async () => {}); // a restore that adds nothing
         expect(await runUndo(false)).toBe(false);
-        expect(history.notice()).toEqual({kind: 'failed', item: 'Costume', name: 'c0'});
+        expect(history.notice()).toEqual({kind: 'failed', item: 'Costume', name: 'c0', added: false});
         expect(history.sizeOf(cat.id).undo).toBe(1);
     });
 

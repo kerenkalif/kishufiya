@@ -211,7 +211,7 @@ import {costumePickedMessage} from './costume-pick.js';
 import {SNAP_RADIUS} from '../../lib/kishufiya-tidy-layout.js';
 import tidyBlocks from '../../lib/kishufiya-tidy.js';
 import {setNameAsk} from './name-ask.js';
-import {answerId, asking, hearWith, inSession, opens, locateOf, looked, newContract, reasonSaid, toldAnew} from './session.js';
+import {answerId, asking, hearWith, heard, inSession, opens, locateOf, looked, newContract, reasonSaid, toldAnew} from './session.js';
 import {openMenuRects} from './open-menus.js';
 import {ownNow} from '../../lib/kishufiya-showing.js';
 import {scriptBoxes, topBlocksOf} from './script-boxes.js';
@@ -230,6 +230,12 @@ let onPicking = () => {};
 export const setPickedHandler = (fn, before) => {
     onPicked = fn;
     if (before) onPicking = before;
+};
+// The page's 'restore' (restore.js) is heard through the contract like every message of the page: a session that is over
+// is dropped there, and only a live one reaches the editor's own handler, set once by kishufiya.jsx.
+let onRestore = () => {};
+export const setRestoreHandler = fn => {
+    onRestore = fn || (() => {});
 };
 export const tellMultiAdd = on => send({type: 'multi-add', on});
 // The child chose a costume in the costumes tab (costume-tab.jsx, called BEFORE the vm switches, so a click on the costume
@@ -1315,6 +1321,9 @@ const stopGame = () => {
 // What a message of the page does here, once the contract let it through (handleGuide). → true when msg was the guide's
 const handleSaid = msg => {
     switch (msg.type) {
+    case 'restore':
+        onRestore(msg);
+        return true;
     case 'guide': {
         const id = answerId(msg);
         if (!state.guide || state.guide.id !== id) closeFieldEditors();
@@ -1432,7 +1441,15 @@ const handleSaid = msg => {
 // from the moment the page loads: before the editor is up there is no layer here and no sender of the guide's
 // (kishufiya.jsx hears it then, and hands in its own way to answer).
 export const handleGuide = (msg, say = send) => {
-    if (!msg || (!layer && !opens(msg))) return false;
+    if (!msg) return false;
+    if (!layer && !opens(msg)) {
+        // a restore that came before the editor is up goes through the session check too (a session that is over is
+        // dropped), and the editor's own handler answers it (no game: 'no-page', still loading: 'busy'); the contract
+        // keeps nothing of it, the session that begins later starts as it should
+        if (msg.type !== 'restore') return false;
+        if (heard(state.contract, msg).heard !== 'stale') onRestore(msg);
+        return true;
+    }
     if (document.body.hasAttribute('data-kishufiya-library-step')) {
         document.body.setAttribute('data-kishufiya-library-step', String(Date.now()));
     }

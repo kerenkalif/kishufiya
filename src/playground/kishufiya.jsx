@@ -59,7 +59,7 @@ import {setProjectTitle} from '../reducers/project-title';
 import {setProjectUnchanged} from '../reducers/project-changed';
 import {clearRestore} from '../reducers/restore-deletion';
 import {history} from '../lib/kishufiya-history.js';
-import {setTabOpener, TABS} from '../lib/kishufiya-deletions.js';
+import {setTabOpener, TABS, forgetMenuSprite, recordSpriteRestored} from '../lib/kishufiya-deletions.js';
 import {activateTab, BLOCKS_TAB_INDEX, COSTUMES_TAB_INDEX, SOUNDS_TAB_INDEX} from '../reducers/editor-tab';
 import {
     STAGE_SIZE_MODES, STAGE_DISPLAY_SCALE_METADATA, MIN_DRAGGED_STAGE_WIDTH, FIXED_WIDTH
@@ -75,12 +75,16 @@ import FullScreenLayer from '../components/kishufiya-layer/full-screen-layer.jsx
 import MyGames from '../components/kishufiya-my-games/my-games.jsx';
 import {setChrome, setChromeSender} from '../components/kishufiya-chrome/chrome.jsx';
 import {Theme} from '../lib/themes';
-import {attachGuide, handleGuide, setPickedHandler} from '../components/kishufiya-guide/guide.js';
+import {attachGuide, handleGuide, setPickedHandler, setRestoreHandler} from '../components/kishufiya-guide/guide.js';
 import getCostumeUrl from '../lib/get-costume-url';
 import {CAPS, opens} from '../components/kishufiya-guide/session.js';
 import {stageModeMessage} from '../components/kishufiya-guide/detect.js';
 import {projectPlan} from '../components/kishufiya-guide/plain-request.js';
 import {projectReplies, ADD_DEADLINE_MS} from '../components/kishufiya-guide/project-reply.js';
+import {
+    runRestore, changeHold, withRestoreCap, RESTORE_CAPS
+} from '../components/kishufiya-guide/restore.js';
+import {carriedNow, dialogBox} from '../components/kishufiya-guide/rects-dom.js';
 import {attachCloud, readCloud} from '../lib/kishufiya-cloud.js';
 import {setMenus} from '../lib/kishufiya-menus.js';
 import {editorReadyMessage, ownNow, setForeignProject, showingMessage, onLayersChange} from '../lib/kishufiya-showing.js';
@@ -187,26 +191,79 @@ const sendProject = (again = false, plain = false) => {
 // answered after ADD_DEADLINE_MS with the game as it is: the last resort, so no child is left with no guide
 // (project-reply.js).
 const lastResorts = new Map(); // an add in progress -> its last-resort timer, cleared when the add ends
-setPickedHandler(add => {
-    clearTimeout(lastResorts.get(add));
-    lastResorts.delete(add);
-    replies.addEnded(add);
-    sendProject(true);
-}, () => {
+const beginAdd = () => {
     const add = replies.addStarted(Date.now());
     lastResorts.set(add, setTimeout(() => {
         lastResorts.delete(add);
         if (replies.owed()) sendProject();
     }, ADD_DEADLINE_MS));
     return add;
+};
+const endAdd = add => {
+    clearTimeout(lastResorts.get(add));
+    lastResorts.delete(add);
+    replies.addEnded(add);
+    sendProject(true);
+};
+setPickedHandler(endAdd, beginAdd);
+
+// A start sprite put back on the platform's request (restore.js), heard through the session check (guide.js). One at a
+// time. Busy (nothing is changed, the page asks again at the next rest): a block or a sprite dragged, a window open, the
+// costumes or sounds tab open, a load in progress, another restore. A running project is not busy: adding a sprite
+// while the game runs is normal. The add is an add in progress (a request for the game waits for its end) and no pick
+// (the lesson is not told the child chose it). The VM's changes during the install and the removal of a half add are
+// held; one heard meanwhile may be the child's, so it is said again when the hold ends (restore.js changeHold).
+let restoring = false;
+let loadingNow = () => false; // `loading` and `markChanged` are declared further down
+let markedChanged = () => {};
+let activeTab = BLOCKS_TAB_INDEX; // set by <Bridge> (redux editorTab)
+let sayChange = () => {}; // set below: the game is said and marked changed
+const changes = changeHold(() => sayChange());
+// moves with every game loaded (load() below, and the VM letting a game go): restore.js `generation`
+let gameCount = 0;
+const spriteDragged = () => Boolean(vm && vm.runtime.targets.some(t => t.dragging));
+const restoreSprite = msg => runRestore(msg, {
+    origin: location.origin,
+    now: () => ({
+        hasGame: Boolean(vm && up && ownNow()), // a file from the computer, "my games" or a layer is not the lesson's game
+        signals: {
+            carried: carriedNow(),
+            dragging: spriteDragged(),
+            dialog: Boolean(dialogBox(document)),
+            paint: activeTab === COSTUMES_TAB_INDEX,
+            sound: activeTab === SOUNDS_TAB_INDEX,
+            restoring,
+            loading: loadingNow()
+        }
+    }),
+    fetchBytes: async (url, signal) => {
+        const res = await fetch(url, {credentials: 'same-origin', redirect: 'error', signal});
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return res.arrayBuffer();
+    },
+    get vm () {
+        return vm;
+    },
+    setRestoring: on => {
+        restoring = on;
+    },
+    generation: () => gameCount,
+    holdChange: changes.hold,
+    beginAdd,
+    endAdd,
+    say: message => post({kishufiya: 'to-lesson', msg: message}),
+    // the deleted sprite's own ways back are dropped, and the restore is the history's newest entry (never two copies)
+    restored: came => recordSpriteRestored(vm, came, () => clearRestoreState()),
+    changed: () => markedChanged()
 });
+setRestoreHandler(restoreSprite);
 
 // What the lesson asks of the editor.
 const fromLesson = msg => {
     if (msg.type === 'project-please') {
         replies.asked(msg.nonce);
         sendProject(true, typeof msg.nonce === 'undefined' || msg.nonce === null);
-    } else handleGuide(msg, answer => post({kishufiya: 'to-lesson', msg: answer}));
+    } else handleGuide(msg, answer => post({kishufiya: 'to-lesson', msg: withRestoreCap(answer)}));
 };
 
 // The sprites' stage order as the last load or save had it: a click on "העבר לשכבה ה" changes it without the VM
@@ -222,17 +279,22 @@ const markChanged = () => {
     dirty = true;
     post({kishufiya: 'changed'});
 };
+markedChanged = markChanged;
 
 // Loading a game builds it block by block, and the VM calls each block a change: not the child's, so not
 // a reason to save (it cost one save per opened game, 2026-10-24).
 let loading = false;
+loadingNow = () => loading;
 
+const READY_CAPS = [...CAPS, ...RESTORE_CAPS];
 const load = async (url, title, lesson, id, menus, undoBar) => {
     setLibraryLesson(lesson);
     setMenus(menus, Boolean(lesson), undoBar);
     clearRestoreState();
     history.clear(); // a loaded game has nothing to undo
+    forgetMenuSprite();
     gameId = id || null;
+    gameCount += 1;
     loading = true;
     try {
         const res = await fetch(url, {credentials: 'same-origin'});
@@ -253,7 +315,7 @@ const load = async (url, title, lesson, id, menus, undoBar) => {
         post({kishufiya: 'loaded'});
         // and to the page beside it: what it sent before the game was in never arrived (the guide, a freeze)
         // caps: what this build knows of the layered engine's protocol (session.js)
-        post({kishufiya: 'to-lesson', msg: editorReadyMessage(CAPS)});
+        post({kishufiya: 'to-lesson', msg: editorReadyMessage(READY_CAPS)});
         toldFull = false; // the page that hears 'editor-ready' knows nothing yet: once more if the stage is full-screen now
         tellStageMode();
         toldOwn = null; // the same: a page that loads anew hears it once
@@ -335,8 +397,10 @@ const save = async (id, withThumbnail) => {
 
 window.addEventListener('message', e => {
     if (e.origin !== location.origin || e.source !== parent || !e.data) return;
-    // the lesson's opening is answered from the moment this page loads, as כישופונת does: everything else waits for the editor
-    if (!up && !(e.data.kishufiya === 'to-editor' && opens(e.data.msg))) return;
+    // the lesson's opening is answered from the moment this page loads, as כישופונת does: everything else waits for the editor.
+    // A restore that comes before the editor is up is heard like any other: the session check, then the restore's own
+    // answer (restore.js: no game or still loading), so the page waits for one `restored` per request
+    if (!up && !(e.data.kishufiya === 'to-editor' && (opens(e.data.msg) || (e.data.msg && e.data.msg.type === 'restore')))) return;
     if (e.data.kishufiya === 'hello') post({kishufiya: 'ready'});
     else if (e.data.kishufiya === 'load') {
         const {url, title, lesson, gameId: id, menus, undoBar} = e.data;
@@ -358,9 +422,19 @@ const onVmInit = _vm => {
     attachGuide(vm, msg => post({kishufiya: 'to-lesson', msg}), getCostumeUrl);
     cloud = attachCloud(vm, values => post({kishufiya: 'cloud', values}));
     vm.on('PROJECT_CHANGED', () => {
+        if (loading || changes.heard()) return;
+        sendProject();
+        markChanged();
+    });
+    // a change held back during a restore's add is said when the hold ends (a game being loaded has none to say)
+    sayChange = () => {
         if (loading) return;
         sendProject();
         markChanged();
+    };
+    // any game the VM lets go of (a file from the computer, a new game) is another game to a restore on its way
+    vm.runtime.on('RUNTIME_DISPOSED', () => {
+        gameCount += 1;
     });
     // Once the scripts that ran have ended: a click's changes (the layers, a position) are applied by then,
     // and a forever loop sends nothing while it runs. A game that did not change is dropped by sendProject.
@@ -412,7 +486,8 @@ const Bridge = connect(
         size: state.scratchGui.stageSize.stageSize,
         width: state.scratchGui.stageSize.width,
         title: state.scratchGui.projectTitle,
-        full: Boolean(state.scratchGui.mode.isFullScreen)
+        full: Boolean(state.scratchGui.mode.isFullScreen),
+        tabIndex: state.scratchGui.editorTab.activeTabIndex
     }),
     dispatch => ({
         onLarge: () => dispatch(setStageSize(STAGE_SIZE_MODES.large)),
@@ -422,7 +497,7 @@ const Bridge = connect(
         onClearRestore: () => dispatch(clearRestore()),
         onShowTab: tab => dispatch(activateTab(tab))
     })
-)(({size, width, title, full, onLarge, onTitle, onFit, onSaved, onClearRestore, onShowTab}) => {
+)(({size, width, title, full, tabIndex, onLarge, onTitle, onFit, onSaved, onClearRestore, onShowTab}) => {
     useEffect(onLarge, []);
     useEffect(() => {
         fullNow = full;
@@ -430,6 +505,7 @@ const Bridge = connect(
         if (up) tellStageMode();
     }, [full]);
     nameProject = onTitle;
+    activeTab = tabIndex;
     markSaved = onSaved;
     clearRestoreState = onClearRestore;
     // what the undo bar brings back is shown: its tab opens (lib/kishufiya-deletions.js)
