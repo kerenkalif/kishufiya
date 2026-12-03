@@ -36,7 +36,7 @@ export const CONTRACT_VERSION = 3;
 // What this build knows of the protocol, said on 'editor-ready' {caps}. A page says a session and 'locate' only to an
 // editor that said so. 'reply': a `project` echoes the `nonce` of the 'project-please' it answers (project-reply.js),
 // and the library window says `settled` and `failed` (library-settled.js, library-load.js): the page may wait for them.
-export const CAPS = Object.freeze(['session', 'locate', 'reply']);
+export const CAPS = Object.freeze(['session', 'locate', 'reply', 'costume-picked']);
 
 const numbered = value => typeof value === 'number' && Number.isFinite(value);
 const PLACES = ['locate', 'locate-clear'];

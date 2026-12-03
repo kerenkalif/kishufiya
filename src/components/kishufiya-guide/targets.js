@@ -121,7 +121,7 @@ import {SCRIPTS_ID, coveredBy, fieldInPane, firstScriptSpot, libraryMissing, sam
     typing} from './detect.js';
 
 // The tab a list lives in: while another tab is open the tab is pointed at first, like a closed category.
-export const TAB_OF_LIST = {'costume-list': 'costumes-tab', 'sound-list': 'sounds-tab'};
+export const TAB_OF_LIST = {'costume-list': 'costumes-tab', 'costume-tile': 'costumes-tab', 'sound-list': 'sounds-tab'};
 
 // The sprite info pane's parts: when the pane is collapsed or not drawn, they are missing 'pane-hidden' (not 'ui').
 const PANE_FIELDS = new Set(['sprite-name', 'sprite-x', 'sprite-y', 'sprite-size', 'sprite-direction', 'sprite-visible']);
@@ -616,6 +616,14 @@ export const resolve = (target, vm) => {
         const tab = uiElement(TAB_OF_LIST[target.ui]);
         const rect = tab && !/is-selected/.test(tab.className) && rectOf(tab);
         if (rect) return {rect, via: 'ui'};
+    }
+    // ONE costume's tile of the open costumes list, by its place in the list (copies share names; the costumes tab was
+    // pointed at above while another tab is open): no such place in the list is missing, never another tile
+    if (target.ui === 'costume-tile') {
+        const place = target.costume;
+        if (!Number.isInteger(place) || place < 0) return {missing: 'ui'};
+        const rect = rectOf(document.querySelector(`[data-guide="costume-tile"][data-index="${place}"]`));
+        return rect ? {rect, via: 'ui'} : {missing: 'ui'};
     }
     if (target.ui) {
         const el = uiElement(target.ui);

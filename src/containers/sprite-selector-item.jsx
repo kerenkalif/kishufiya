@@ -147,6 +147,7 @@ class SpriteSelectorItem extends React.PureComponent {
                 onMouseDown={this.handleMouseDown}
                 onMouseEnter={this.handleMouseEnter}
                 onMouseLeave={this.handleMouseLeave}
+                index={index /* the tile's place: the guide's data-index (sprite-selector-item.jsx) */}
                 {...props}
             />
         );

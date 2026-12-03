@@ -25,6 +25,7 @@ import {
 } from '../reducers/editor-tab';
 
 import {setRestore} from '../reducers/restore-deletion';
+import {tellCostumePicked} from '../components/kishufiya-guide/guide.js';
 import {recordItemDeletion} from '../lib/kishufiya-deletions.js';
 import {showStandardAlert, closeAlertWithId} from '../reducers/alerts';
 
@@ -131,6 +132,7 @@ class CostumeTab extends React.Component {
         }
     }
     handleSelectCostume (costumeIndex) {
+        tellCostumePicked(this.props.vm.editingTarget, costumeIndex); // before the switch: it tells a change only
         this.props.vm.editingTarget.setCostume(costumeIndex);
         this.setState({selectedCostumeIndex: costumeIndex});
     }

@@ -4,7 +4,8 @@
   "caps": [
     "session",
     "locate",
-    "reply"
+    "reply",
+    "costume-picked"
   ],
   "after": 500,
   "reasons": {
@@ -42,7 +43,8 @@
                 "caps": [
                   "session",
                   "locate",
-                  "reply"
+                  "reply",
+                  "costume-picked"
                 ],
                 "session": 0
               }
@@ -145,7 +147,8 @@
                 "caps": [
                   "session",
                   "locate",
-                  "reply"
+                  "reply",
+                  "costume-picked"
                 ],
                 "session": 3
               }
@@ -214,7 +217,8 @@
                 "caps": [
                   "session",
                   "locate",
-                  "reply"
+                  "reply",
+                  "costume-picked"
                 ],
                 "session": 4
               }
@@ -269,7 +273,8 @@
                 "caps": [
                   "session",
                   "locate",
-                  "reply"
+                  "reply",
+                  "costume-picked"
                 ],
                 "session": 0
               }
@@ -364,7 +369,8 @@
                 "caps": [
                   "session",
                   "locate",
-                  "reply"
+                  "reply",
+                  "costume-picked"
                 ],
                 "session": 900
               }

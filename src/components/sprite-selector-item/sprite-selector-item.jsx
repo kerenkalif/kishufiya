@@ -17,6 +17,8 @@ const SpriteSelectorItem = props => (
             className: classNames(props.className, styles.spriteSelectorItem, {
                 [styles.isSelected]: props.selected
             }),
+            // the lesson's guide finds a costume's tile by its place (asset-panel/selector.jsx, targets.js 'costume-tile')
+            ...(props['data-guide'] ? {'data-guide': props['data-guide'], 'data-index': props.index} : {}),
             onClick: props.onClick,
             onMouseEnter: props.onMouseEnter,
             onMouseLeave: props.onMouseLeave,
