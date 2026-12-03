@@ -17,8 +17,40 @@ export const showingMessage = (told, own) => (told === own ? null : {type: 'show
 // 'code-area' and on 'editor-ready', so the page never infers it from a message that is not about it (the code area is measured
 // forever, also while "המשחקים שלי" covers it). foreignProject is set by the page that loads projects (kishufiya.jsx).
 let foreign = false;
-export const setForeignProject = value => {
-    foreign = Boolean(value);
+
+// THE ONE OWNER of foreignProject (SPEC-editor-base 16: "own: false iff the editor shows something that is not the
+// current lesson game"). Every project that reaches the VM goes through projectLoaded() below, from the one
+// PROJECT_LOADED listener and from load() in kishufiya.jsx; nothing else sets the flag. Pure rule:
+//  - the page's own load() (byPage): the lesson's game, not foreign;
+//  - a restore point of the child's own game (restoreOwn): the lesson's game, not foreign;
+//  - anything else (a file from the computer, a restore point of another game): foreign.
+export const loadIsForeign = ({byPage = false, restoreOwn = false} = {}) => !byPage && restoreOwn !== true;
+
+// "Own" for a restore point, from data that exists: its title is the title the game had when it was saved, and the
+// page knows every title this game carried (the platform's, and each rename). PROVISIONAL: a restore point saved
+// under a title this session never saw (another game, or the game before this page opened) counts as another game.
+const ownTitles = new Set();
+export const noteOwnTitle = title => {
+    if (typeof title === 'string' && title) ownTitles.add(title);
+};
+export const forgetOwnTitles = () => ownTitles.clear();
+export const restoreIsOwn = restoreTitle => typeof restoreTitle === 'string' && ownTitles.has(restoreTitle);
+
+// A restore point being loaded (tw-restore-point-manager.jsx says so just before vm.loadProject, and says when it failed).
+let pendingRestore = null;
+export const beginRestoreLoad = restoreTitle => {
+    pendingRestore = {own: restoreIsOwn(restoreTitle)};
+};
+export const cancelRestoreLoad = () => {
+    pendingRestore = null;
+};
+
+// Called for every loaded project; returns whether it is foreign now.
+export const projectLoaded = ({byPage}) => {
+    const restore = pendingRestore;
+    pendingRestore = null;
+    foreign = loadIsForeign({byPage, restoreOwn: Boolean(restore && restore.own)});
+    return foreign;
 };
 export const ownNow = () => isOwn({foreignProject: foreign, replacedByLayer: layerIsOpen()});
 // What the editor says when it is up: `own` is in it, so a page that hears it never starts from a guess.

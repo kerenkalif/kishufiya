@@ -90,7 +90,7 @@ import {
 import {carriedNow, dialogBox} from '../components/kishufiya-guide/rects-dom.js';
 import {attachCloud, readCloud} from '../lib/kishufiya-cloud.js';
 import {setMenus} from '../lib/kishufiya-menus.js';
-import {editorReadyMessage, ownNow, setForeignProject, showingMessage, onLayersChange} from '../lib/kishufiya-showing.js';
+import {editorReadyMessage, ownNow, projectLoaded, noteOwnTitle, showingMessage, onLayersChange} from '../lib/kishufiya-showing.js';
 import {layerOrderChanged, stageOrder} from '../lib/kishufiya-layers.js';
 import {
     PLATFORM_MAX_THUMBNAIL_BYTES,
@@ -305,9 +305,10 @@ const load = async (url, title, lesson, id, menus, undoBar) => {
         // 204: nothing to load, the child starts from the editor's own empty project
         if (res.status !== 204) await vm.loadProject(await res.arrayBuffer());
         cloud.start(await readCloud(res, url));
-        setForeignProject(false); // the page's own project is the one loaded now
+        projectLoaded({byPage: true}); // the page's own project is the one loaded now
         if (title) {
             knownTitle = title;
+            noteOwnTitle(title);
             nameProject(title);
         }
         dirty = false;
@@ -415,6 +416,7 @@ window.addEventListener('message', e => {
         setChrome({status: status || '', lessonHidden: Boolean(lessonHidden), alone: Boolean(alone)});
     } else if (e.data.kishufiya === 'title' && e.data.title) {
         knownTitle = e.data.title;
+        noteOwnTitle(e.data.title);
         nameProject(e.data.title);
     }
 });
@@ -449,7 +451,7 @@ const onVmInit = _vm => {
     // a project loaded by anything but load() above (a file from the computer) is not the lesson's game
     vm.runtime.on('PROJECT_LOADED', () => {
         if (loading) return;
-        setForeignProject(true);
+        projectLoaded({byPage: false});
         if (up) tellShowing();
     });
     // the editing sprite's costume changed (a tile, a block): the lesson's costume ring reads it from the project
@@ -526,6 +528,7 @@ const Bridge = connect(
         if (!up || knownTitle === null || !name || name === knownTitle) return;
         const timer = setTimeout(() => {
             knownTitle = name;
+            noteOwnTitle(name);
             post({kishufiya: 'renamed', title: name.slice(0, 60)});
         }, 800);
         return () => clearTimeout(timer);
