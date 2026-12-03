@@ -1,7 +1,7 @@
 //   npx jest test/unit/kishufiya-menus/layers
 import fs from 'fs';
 import path from 'path';
-import {registerLayer, layerIsOpen, onLayersChange, isOwn, ownNow, setForeignProject, editorReadyMessage} from '../../../src/lib/kishufiya-showing.js';
+import {registerLayer, layerIsOpen, onLayersChange, isOwn, ownNow, projectLoaded, editorReadyMessage} from '../../../src/lib/kishufiya-showing.js';
 
 describe('layers that replace the editor', () => {
     test('registered while open, gone after unregister; tells listeners', () => {
@@ -26,9 +26,9 @@ describe('layers that replace the editor', () => {
         expect(ownNow()).toBe(false); // "המשחקים שלי" is open: the periodic code-area says own false for as long as it is
         off();
         expect(ownNow()).toBe(true);
-        setForeignProject(true);
+        projectLoaded({byPage: false});
         expect(ownNow()).toBe(false);
-        setForeignProject(false);
+        projectLoaded({byPage: true});
         expect(ownNow()).toBe(true);
     });
 

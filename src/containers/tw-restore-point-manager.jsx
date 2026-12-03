@@ -10,6 +10,7 @@ import {setFileHandle} from '../reducers/tw';
 import TWRestorePointModal from '../components/tw-restore-point-modal/restore-point-modal.jsx';
 import RestorePointAPI from '../lib/tw-restore-point-api';
 import log from '../lib/log';
+import {beginRestoreLoad, cancelRestoreLoad} from '../lib/kishufiya-showing.js';
 import downloadBlob from '../lib/download-blob.js';
 
 /* eslint-disable no-alert */
@@ -198,6 +199,9 @@ class TWRestorePointManager extends React.Component {
         this.props.onCloseModal();
         this.props.onStartLoadingRestorePoint(this.props.loadingState);
 
+        // the editor says whether this is the lesson's own game coming back (lib/kishufiya-showing.js)
+        const point = this.state.restorePoints.find(i => i.id === id);
+        beginRestoreLoad(point && point.title);
         RestorePointAPI.loadRestorePoint(this.props.vm, id)
             .then(() => {
                 this.props.onFinishLoadingRestorePoint(true, this.props.loadingState);
@@ -206,6 +210,7 @@ class TWRestorePointManager extends React.Component {
                 });
             })
             .catch(error => {
+                cancelRestoreLoad();
                 log.error(error);
                 alert(this.props.intl.formatMessage(messages.loadError, {
                     error
