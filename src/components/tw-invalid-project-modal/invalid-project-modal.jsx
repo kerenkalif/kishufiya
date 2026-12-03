@@ -109,7 +109,7 @@ const InvalidProjectModal = props => (
                 </p>
             ) : null}
 
-            <p>
+            {props.restorePointsShown ? (<React.Fragment><p>
                 <FormattedMessage
                     // eslint-disable-next-line max-len
                     defaultMessage="You may be able to recover an older version of the project from automatic restore points or other backups."
@@ -128,7 +128,7 @@ const InvalidProjectModal = props => (
                     description="Part of modal that appears when a project could not be loaded. This is a button that opens the restore point menu."
                     id="tw.invalidProject.restorePoints"
                 />
-            </button>
+            </button></React.Fragment>) : null}
         </div>
     </Modal>
 );
@@ -137,6 +137,7 @@ InvalidProjectModal.propTypes = {
     intl: intlShape,
     onClose: PropTypes.func,
     onClickRestorePoints: PropTypes.func,
+    restorePointsShown: PropTypes.bool,
     error: PropTypes.any
 };
 

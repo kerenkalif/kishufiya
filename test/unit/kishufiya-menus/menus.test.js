@@ -139,3 +139,11 @@ test('the restore item is hidden whenever the undo bar shows (Keren 03.12)', () 
     }
     expect(restoreItemShown(true)).toBe(false);
 });
+
+describe('invalid-project modal restore button', () => {
+    test('shown by the same switch as the menu item: never to a child, in a lesson or not', () => {
+        expect(menuRules('child', true).restorePoints).toBe(false);
+        expect(menuRules('child', false).restorePoints).toBe(false);
+        expect(menuRules('staff', true).restorePoints).toBe(true);
+    });
+});
