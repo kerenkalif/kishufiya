@@ -5,6 +5,8 @@
 //                                      'palette', 'sprite-list', 'library' or 'scripts' (the code area) to `top` (screen px). A target in such a box is told in
 //                                      'guide-at' with its `rect` even out of the box's view, and `scroller` {id, top, bottom, scrollTop,
 //                                      maxScrollTop}; until it is wholly in view nothing is drawn. The editor holds no rule for this.
+//   guide-show {id, container, show}    the base's answer on whether the target is shown (platform scroll-target.ts, guide-at-answer.ts): nothing is drawn at a
+//                                      target in a scrolling box until `show: true` for that box, and none at a target the base said `show: false` with no `container`
 //   guide        {target, text?, textCategory?, textSprite?}
 //                                      ring the target (targets.js) and bounce an arrow at it; with a
 //                                      text, also a speech bubble beside it (the page may draw its own
@@ -199,6 +201,7 @@ import {readRects, carriedNow, dialogBox} from './rects-dom.js';
 import {pointerHeld, watchPointerHold} from './pointer-hold.js';
 import {handHeld, watchHand, openWindowBox} from './child-hand.js';
 import {busyTracker} from './rects.js';
+import {toldOf, drawnBy} from './show-told.js';
 import {setKeptBottom, setKeptTop} from '../../lib/kishufiya-key-bar.js';
 import {thumbFor, makeEditingTeller} from './sprite-thumb.js';
 import {resolve, tileEnd, paletteEnd, scrollContainer, codeArea, blockAt, surrounding, uiElement, workspace, editorWindow, frameOf, codeScroller, softFound, stageFrame} from './targets.js';
@@ -557,6 +560,7 @@ const tellAt = (rect, via, arrow, extra) => {
 // where the block goes).
 // What is drawn is the frame the base told ('guide-frame', {left, top, width, height} | null): none until it comes, nothing on null
 let toldFrame = null;
+let shownTold = null; // the base's last 'guide-show' for this guide (show-told.js); none yet: nothing drawn in a scrolling box
 let lastGhost = '';
 const placeGhost = (r, drop) => {
     const f = toldFrame;
@@ -906,6 +910,14 @@ const drawGuide = () => {
     if (found.offscreen) found.missing = 'offscreen';
     if (found.missing) {
         tellMissing(found);
+        return;
+    }
+    // no ring, arrow or soft mark at a target the base did not say is shown ('guide-show', show-told.js): told where it is, nothing drawn
+    if (!drawnBy(shownTold, found.scroller)) {
+        hideGuide();
+        missingSince = 0;
+        reported = null;
+        tellAt(found.rect, found.via, null, found);
         return;
     }
     missingSince = 0;
@@ -1350,6 +1362,7 @@ const handleSaid = msg => {
         reported = null;
         scrolledTo = null;
         toldFrame = null;
+        shownTold = null;
         lastAt = ''; // a new guide is told where its target is even when it is where the last one was
         tellWindow(true); // ...and whether a window is open: the page may have been loaded since
         break;
@@ -1372,8 +1385,12 @@ const handleSaid = msg => {
             lastGhost = '';
         }
         break;
+    case 'guide-show':
+        if (state.guide && answerId(msg) === state.guide.id) shownTold = toldOf(msg);
+        break;
     case 'guide-clear':
         toldFrame = null;
+        shownTold = null;
         setNameAsk({clear: true});
         state.guide = null;
         setLibraryStep(false);
