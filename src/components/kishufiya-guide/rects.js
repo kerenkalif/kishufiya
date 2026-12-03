@@ -41,10 +41,10 @@ export const visibleOf = (box, view) => {
     return frame({left, top, right, bottom});
 };
 
-// Whether the editor is in a busy phase now: a block in flight, a dialog that moved since the last look (opening, animating), or a
+// Whether the editor is in a busy phase now: a block in flight, any drag of the child's (a sprite, the paint editor, the recorder: child-hand.js), a dialog that moved since the last look (opening, animating), or a
 // library that is open with nothing in it yet.
-export const isBusy = ({carried, dialog, lastDialog, loading}) =>
-    Boolean(carried) || Boolean(loading) || JSON.stringify(frame(dialog)) !== JSON.stringify(frame(lastDialog));
+export const isBusy = ({carried, dragging, dialog, lastDialog, loading}) =>
+    Boolean(carried) || Boolean(dragging) || Boolean(loading) || JSON.stringify(frame(dialog)) !== JSON.stringify(frame(lastDialog));
 
 // One 'guide-busy' per change of busy-ness, never a repeat: `was` is what was last told (false at the start: nothing is said while idle).
 export const busyEdge = (was, now) => (Boolean(was) === Boolean(now) ? null : {type: 'guide-busy', on: Boolean(now)});
@@ -56,8 +56,8 @@ export const busyTracker = () => {
     let lastDialog = null;
     return {
         // one look while a guide or a locate is alive -> the edge to send, or null
-        look: ({carried, dialog, loading}) => {
-            const now = isBusy({carried, dialog, lastDialog, loading});
+        look: ({carried, dragging, dialog, loading}) => {
+            const now = isBusy({carried, dragging, dialog, lastDialog, loading});
             lastDialog = dialog;
             const edge = busyEdge(told, now);
             told = now;

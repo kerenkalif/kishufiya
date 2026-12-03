@@ -197,6 +197,7 @@
 //                                                   is in
 import {readRects, carriedNow, dialogBox} from './rects-dom.js';
 import {pointerHeld, watchPointerHold} from './pointer-hold.js';
+import {handHeld, watchHand, openWindowBox} from './child-hand.js';
 import {busyTracker} from './rects.js';
 import {setKeptBottom, setKeptTop} from '../../lib/kishufiya-key-bar.js';
 import {thumbFor, makeEditingTeller} from './sprite-thumb.js';
@@ -474,10 +475,10 @@ const viewBox = () => ({left: 0, top: 0, right: window.innerWidth, bottom: windo
 // 'guide-busy': told when a busy phase starts or ends (a block in flight, a dialog opening or moving, a library with nothing in it yet)
 const busy = busyTracker();
 const tellBusy = () => {
-    const dialog = dialogBox(document);
+    const dialog = dialogBox(document) || openWindowBox(document);
     const grid = document.querySelector('[class*="library_library-scroll-grid_"]');
     const loading = Boolean(grid) && !grid.querySelector('[class*="library-item_library-item_"]');
-    const edge = busy.look({carried: carriedNow(), dialog, loading});
+    const edge = busy.look({carried: carriedNow(), dragging: handHeld(), dialog, loading});
     if (edge) send(edge);
 };
 // Nothing alive any more (guide cleared, locates gone): let go of busy, if it was told, so the page never waits for an on:false that never comes.
@@ -1610,6 +1611,7 @@ export const attachGuide = (theVm, sender, costumeUrlOf = null) => {
     window.addEventListener('input', e => { if (typing(e.target)) typedText = e.target.value; wake(); }, true);
     window.addEventListener('focusin', () => { typedText = null; }, true);
     watchPointerHold();
+    watchHand();
     const inputs = [
         'pointerdown', 'mousedown', 'touchstart', 'pointerup', 'mouseup', 'touchend', 'click', 'contextmenu', 'dblclick'
     ];
