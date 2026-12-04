@@ -2,8 +2,11 @@
 // One reference everywhere: {name, key}. The key is read from the thing itself (target.sprite.key, costume.key; minted
 // by the vm, scratch-vm src/util/ids.js) and never made from a name here. An editor that says `ids: true` on
 // 'editor-ready' puts a key in every reference; a reference built without `ids` is the name alone, as before.
-// EDITOR_SAYS_IDS is the one switch: 'editor-ready' says it, and every message of the guide is built with it.
+// EDITOR_SAYS_IDS: this build can say them ('editor-ready' {ids: true}). They are said only to a page that asked (engine-hello
+// {ids: true}, guide.js idsNow): a page that does not ask hears the old shapes exactly. `ids` below is a boolean, or a function
+// giving it at the moment of telling (resolveIds).
 export const EDITOR_SAYS_IDS = true;
+export const resolveIds = ids => (typeof ids === 'function' ? Boolean(ids()) : Boolean(ids));
 
 const usableKey = key => (typeof key === 'string' && key ? key : null);
 

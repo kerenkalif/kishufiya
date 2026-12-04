@@ -1,3 +1,4 @@
+import {resolveIds} from '../../lib/kishufiya-sprite-ref.js';
 // What the child adds, told to the lesson as it happens (library-pick, guide.js; platform auto-root 2026-10-28):
 // a sprite, a backdrop, a costume or a sound, and where it came from. The vm's own add methods, wrapped once:
 // every way into the game passes one of them (the libraries, the brush, a file, "surprise"), and what is added
@@ -53,7 +54,7 @@ export const watchPicks = (vm, tell, afterAdd, beforeAdd, ids = false) => {
             if (pick) {
                 const label = pick.source === 'library' ? takeLabel() : undefined; // paint, upload, restore: no tile
                 const {givenKey, ...said} = pick;
-                const given = ids && typeof givenKey === 'string' && givenKey ? givenKey : null;
+                const given = resolveIds(ids) && typeof givenKey === 'string' && givenKey ? givenKey : null;
                 tell({
                     type: 'library-pick', ...said, name: pick.name || '', asset: pick.asset || null,
                     ...(label === undefined ? {} : {label}),

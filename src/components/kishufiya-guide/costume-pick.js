@@ -10,12 +10,14 @@ export const costumePickedMessage = (target, index, ids = false) => {
     if (index === target.currentCostume) return null;
     const costume = target.sprite.costumes[index];
     if (!costume || typeof costume.name !== 'string') return null;
-    // with ids: sprite and costume are {name, key}, editingKey is the sprite's key; without: names, editingKey the target's own id
+    // with ids (and a key to say): sprite and costume are {name, key}, editingKey the sprite's key; otherwise the names, and
+    // editingKey the target's own id as before
+    const keyed = Boolean(ids) && Boolean(spriteKeyOf(target));
     return {
         type: 'costume-picked',
-        sprite: target.isStage && !ids ? 'Stage' : spriteRef(target, ids),
-        editingKey: ids && spriteKeyOf(target) ? spriteKeyOf(target) : target.id,
-        costume: costumeRef(costume, ids),
+        sprite: keyed ? spriteRef(target, true) : (target.isStage ? 'Stage' : target.getName()),
+        editingKey: keyed ? spriteKeyOf(target) : target.id,
+        costume: costumeRef(costume, keyed),
         index
     };
 };

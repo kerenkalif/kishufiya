@@ -1,7 +1,7 @@
 // The sprite's small picture for the lesson's strip (SPEC-editor-base 15.2: `editing` {sprite, thumb}): the open sprite's current costume drawn into a small square and said as a
 // png data URL. Costume pixels only - nothing of the child's own (no name, no game). The platform keeps a picture only if it is a raster data URL of at most MAX_CHARS characters
 // (platform src/lib/limits.ts SPRITE_THUMB_MAX_CHARS: change the two together); a picture that comes out longer is not said.
-import {spriteRef} from '../../lib/kishufiya-sprite-ref.js';
+import {spriteRef, resolveIds} from '../../lib/kishufiya-sprite-ref.js';
 
 export const SPRITE_THUMB_PX = 56;
 export const SPRITE_THUMB_MAX_CHARS = 24000;
@@ -62,7 +62,7 @@ export const makeEditingTeller = (send, thumbOf, ids = false) => {
     let seq = 0;
     return target => {
         const mine = ++seq;
-        const sprite = spriteRef(target, ids);
+        const sprite = spriteRef(target, resolveIds(ids));
         send({type: 'editing', sprite});
         thumbOf(target).then(thumb => {
             if (mine === seq && thumb) send({type: 'editing', sprite, thumb});

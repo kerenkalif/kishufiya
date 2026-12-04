@@ -5,7 +5,7 @@
 // that comment and fails when an event it describes with a sprite is not in the table.
 import fs from 'fs';
 import path from 'path';
-import {attachGuide, handleGuide} from '../../../src/components/kishufiya-guide/guide.js';
+import {attachGuide, handleGuide, tellCostumePicked} from '../../../src/components/kishufiya-guide/guide.js';
 import {costumePickedMessage} from '../../../src/components/kishufiya-guide/costume-pick.js';
 import {scriptRan, pickedMessage} from '../../../src/components/kishufiya-guide/detect.js';
 import {watchPicks} from '../../../src/components/kishufiya-guide/picks.js';
@@ -51,7 +51,8 @@ const vmTargets = [dragon(), cat()];
 const vm = {
     editingTarget: vmTargets[0],
     on: (name, fn) => { handlers[name] = fn; },
-    runtime: {on: () => {}, startHats: () => [], ioDevices: {mouse}, targets: vmTargets, getTargetForStage: () => null},
+    addCostume: () => Promise.resolve(),
+    runtime: {on: () => {}, startHats: () => [], ioDevices: {mouse}, targets: vmTargets, getTargetForStage: () => null, getTargetById: () => ({isStage: false})},
 };
 
 beforeAll(() => {
@@ -76,31 +77,32 @@ const addBlocks = (t, opcodes) => {
 };
 
 // the events of the guide's own code, driven through attachGuide
-let driven = null;
-const driveGuide = () => {
-    if (driven) return driven;
+// the events of the guide's own code, driven through attachGuide. `ask`: the page's engine-hello says ids: true (or not)
+let round = 0;
+const driveGuide = ask => {
     told.length = 0;
-    // editing: a sprite opened (workspaceUpdate)
-    handlers.workspaceUpdate();
+    handleGuide({type: 'engine-hello', ...(ask ? {ids: true} : {})});
+    told.length = 0;
+    round++;
+    handlers.workspaceUpdate(); // editing: a sprite opened
     jest.advanceTimersByTime(10);
-    // code-changed + block-added + block-removed: first look is the baseline, the second tells the change
-    addBlocks(vmTargets[0], ['motion_movesteps']);
+    // code-changed + block-added + block-removed: each round swaps the one block, so a change is told every time
+    addBlocks(vmTargets[0], [round % 2 ? 'motion_movesteps' : 'looks_say']);
     handlers.PROJECT_CHANGED();
     jest.advanceTimersByTime(200);
-    addBlocks(vmTargets[0], ['looks_say']);
+    addBlocks(vmTargets[0], [round % 2 ? 'looks_say' : 'motion_movesteps']);
     handlers.PROJECT_CHANGED();
     jest.advanceTimersByTime(200);
-    // sprite-clicked
-    mouse._activateClickHats(vmTargets[1]);
-    // found: which sprites hold a block
-    addBlocks(vmTargets[1], ['looks_say']);
-    handleGuide({type: 'find', id: 7, opcode: 'looks_say'});
+    mouse._activateClickHats(vmTargets[1]); // sprite-clicked
+    vmTargets.forEach(t => { t.blocks._blocks.flag = {opcode: 'event_whenflagclicked', shadow: false}; });
+    handleGuide({type: 'find', id: 7, opcode: 'event_whenflagclicked'}); // found
+    tellCostumePicked(dragon(), 1);
+    vm.addCostume('x.svg', {name: 'new', key: 'c_5555555555555555'}, 't');
     const first = type => told.find(m => m.type === type);
-    driven = {
+    return {
         editing: first('editing'), codeChanged: first('code-changed'), added: first('block-added'), removed: first('block-removed'),
-        clicked: first('sprite-clicked'), found: first('found')
+        clicked: first('sprite-clicked'), found: first('found'), costumePicked: first('costume-picked'), libraryPick: first('library-pick')
     };
-    return driven;
 };
 
 // ---- the table: every event of the protocol that names a sprite or a costume -> its shape, with ids and without ----
@@ -234,14 +236,43 @@ describe('no-ids-no-keys-compat', () => {
     });
 });
 
-describe('the guide itself, on a fake vm, tells the keys (attachGuide)', () => {
-    test('editing, code-changed, block-added, block-removed, sprite-clicked and found come out of guide.js with {name, key}', () => {
-        const got = driveGuide();
+describe('the guide itself, on a fake vm, tells the keys to a page that asked (attachGuide)', () => {
+    test('editing, code-changed, block-added, block-removed, sprite-clicked, found, costume-picked and library-pick come out of guide.js with {name, key}', () => {
+        const got = driveGuide(true);
         matches(got.editing, {type: 'editing', sprite: REF});
         matches(got.codeChanged, {type: 'code-changed', sprite: REF});
         matches(got.added, {type: 'block-added', sprite: REF});
         matches(got.removed, {type: 'block-removed', sprite: REF});
         matches(got.clicked, {type: 'sprite-clicked', sprite: {name: 'Cat', key: KEYS.cat}});
         matches(got.found, {type: 'found', id: 7, sprites: [REF, {name: 'Cat', key: KEYS.cat}]});
+        matches(got.costumePicked, {type: 'costume-picked', sprite: REF, editingKey: KEYS.dragon, costume: {name: 'b', key: KEYS.dragonCostume2}});
+        matches(got.libraryPick, {type: 'library-pick', costumeKey: 'c_5555555555555555'});
+    });
+});
+
+describe('no-ask-old-shapes', () => {
+    const json = JSON.stringify;
+    test('a page that does not ask gets the old events, byte for byte, from guide.js', () => {
+        const got = driveGuide(false);
+        expect(json(got.editing)).toBe('{"type":"editing","sprite":"Dragon"}');
+        expect(json(got.codeChanged)).toBe('{"type":"code-changed","sprite":"Dragon"}');
+        expect(json(got.added)).toMatch(/^\{"type":"block-added","opcode":"[a-z_]+","sprite":"Dragon"\}$/);
+        expect(json(got.removed)).toMatch(/^\{"type":"block-removed","opcode":"[a-z_]+","sprite":"Dragon"\}$/);
+        expect(json(got.clicked)).toBe('{"type":"sprite-clicked","sprite":"Cat"}');
+        expect(json(got.found)).toBe('{"type":"found","id":7,"sprites":["Dragon","Cat"]}');
+        expect(json(got.costumePicked)).toBe('{"type":"costume-picked","sprite":"Dragon","editingKey":"rt-Dragon","costume":"b","index":1}');
+        expect(json(got.libraryPick)).toBe('{"type":"library-pick","kind":"costume","source":"library","name":"new","asset":"x"}');
+    });
+    test('a later hello that does not ask takes the keys away again', () => {
+        driveGuide(true);
+        expect(json(driveGuide(false).editing)).toBe('{"type":"editing","sprite":"Dragon"}');
+    });
+    test('picked and script-ran are built in guide.js only through the ask: no use of the capability constant but the gate', () => {
+        const source = fs.readFileSync(path.join(__dirname, '../../../src/components/kishufiya-guide/guide.js'), 'utf8');
+        const uses = source.split(/\r?\n/).filter(l => /EDITOR_SAYS_IDS/.test(l) && !/^\/\//.test(l));
+        expect(uses).toHaveLength(2); // the import and the gate (idsNow)
+        expect(source).toMatch(/const idsNow = \(\) => EDITOR_SAYS_IDS && state\.ids;/);
+        expect(source).toMatch(/pickedMessage\(\{[^}]*ids: idsNow\(\)\}\)/);
+        expect(source).toMatch(/sender, ids: idsNow\(\)\}/);
     });
 });

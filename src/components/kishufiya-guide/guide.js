@@ -71,10 +71,14 @@
 //   highest heard is dropped. Every answer about a message of a session says {session, request}, and its id is the
 //   request (the guide's `request`, else its id); guide-at then also says `found`, and guide-missing says 'offscreen'
 //   for no reason of its own. A page that says no session: all as it was)
-//   engine-hello {}                    the opening of a page that loaded beside an editor already up (it heard no
+//   engine-hello {ids?: true}          the opening of a page that loaded beside an editor already up (it heard no
 //                                      'editor-ready'): answered with 'engine-welcome' {caps, session} - session: the
 //                                      highest heard, 0 for none; the page starts at that + 1. Answered at any time, also
-//                                      with no game open, and nothing changes by it. An older page never says it
+//                                      with no game open. `ids: true`: the page asks for keys - from then on every sprite
+//                                      and costume named below is {name, key}; with no ask (or a later hello without it)
+//                                      they are the name alone, as before. `editor-ready {ids: true}` only says this build
+//                                      can; a page that heard it and wants keys answers engine-hello {ids: true}.
+//                                      An older page never says it
 //   (what the page says after a guide - guide-scroll, guide-frame, guide-typed - is gated by its session like any
 //   message, and is for the guide of its request: its `request`, else its id)
 //   locate       {session, request, want: {key, point, highlight}}
@@ -118,9 +122,10 @@
 //   find         {id, opcode, inside?} which sprites' code has such a block (inside: within one of that
 //                                      kind) - answered with 'found'
 // and to it:
-//   (a sprite is told as `{name, key}` everywhere - src/lib/kishufiya-sprite-ref.js; the key is the sprite's own, minted once by the vm and saved
+//   (to a page that asked for keys (engine-hello {ids: true}) a sprite is told as `{name, key}` everywhere, otherwise by its name
+//   alone, as before - src/lib/kishufiya-sprite-ref.js; the key is the sprite's own, minted once by the vm and saved
 //   in the game, it never changes on a rename; the stage's is 's_stage'. A costume the same way. `editor-ready` says `ids: true`:
-//   an editor that says it puts a key in every reference. A page that hears no `ids` takes the name alone.)
+//   this build can; asked, it puts a key in every reference.)
 //   block-added / block-removed {opcode, sprite: {name, key}}   the child's own change to the open sprite's code
 //   code-changed {sprite: {name, key}}              any change to it (a block moved too), at most every 150ms
 //   category-opened {id}                            the palette's category now in view
@@ -166,10 +171,11 @@
 //   (editor-ready carries runs: true - this build says script-ran - and ids: true - every sprite and costume it names carries its key)
 //   key {key}                                       a key pressed (KeyboardEvent.key) - not in a box being typed
 //                                                   into, nor while frozen; always one the game got too (K12)
-//   editing {sprite: {name, key}, thumb?}                      the sprite open in the editor ('Stage' for the stage): on
+//   editing {sprite: {name, key}, thumb?}                      the sprite open in the editor (the stage is named 'Stage'): on
 //                                                   load and whenever another one is opened. thumb: its costume as a small
 //                                                   png data URL (sprite-thumb.js), drawn before its name in the strip
-//   (target {ui: 'costume-tile', costume: <index>, costumeKey?}: the tile of ONE costume of the open costumes list, by its place (copies
+//   (platform -> editor `costumeKey` beside `costume` comes with U4c, not read yet)
+//   (target {ui: 'costume-tile', costume: <index>}: the tile of ONE costume of the open costumes list, by its place (copies
 //   share names); the costumes tab first while another tab is open; an index with no tile is missing 'ui', never another tile)
 //   costume-picked {sprite: {name, key}, costume: {name, key}, editingKey, index}   the child chose a costume in the costumes tab (the
 //                                                   stage for a backdrop; editingKey: the sprite's key, as before for an old
@@ -252,11 +258,16 @@ export const tellMultiAdd = on => send({type: 'multi-add', on});
 // The child chose a costume in the costumes tab (costume-tab.jsx, called BEFORE the vm switches, so a click on the costume
 // already shown is no change). Nothing else calls it: not a running block, a load, an add or an undo.
 export const tellCostumePicked = (target, index) => {
-    const msg = costumePickedMessage(target, index, EDITOR_SAYS_IDS);
+    const msg = costumePickedMessage(target, index, idsNow());
     if (msg) send(msg);
 };
 
+// Keyed shapes (sprite-ids) go only to a page that asked: its engine-hello {ids: true}. This build can say them, so the ask
+// is the whole gate; a page that never asked, or whose last hello did not, hears the old shapes exactly.
+const idsNow = () => EDITOR_SAYS_IDS && state.ids;
+
 const state = {
+    ids: false, // the page asked for keys (engine-hello {ids: true})
     guide: null, // {target, text}
     contract: newContract(), // the page's session and the places it asks for, apart from the guide (session.js)
     frozen: null, // the freeze message while on
@@ -1163,7 +1174,7 @@ const onPointer = e => {
     void flash.offsetWidth; // restart the animation
     flash.classList.add(styles.flashing);
     const target = vm && vm.editingTarget;
-    send(pickedMessage({block, target, inside: surrounding(block), top: block.getRootBlock().type, ids: EDITOR_SAYS_IDS}));
+    send(pickedMessage({block, target, inside: surrounding(block), top: block.getRootBlock().type, ids: idsNow()}));
 };
 
 // ---- what the child does: blocks added or removed, the category in view, run and stop ----
@@ -1207,7 +1218,7 @@ const diffCode = () => {
     const before = counts.get(target.id);
     counts.set(target.id, now);
     if (!before) return; // first look at this sprite: nothing changed yet
-    for (const msg of codeChangeMessages({target, before, now, ids: EDITOR_SAYS_IDS})) send(msg);
+    for (const msg of codeChangeMessages({target, before, now, ids: idsNow()})) send(msg);
 };
 
 const onChange = () => {
@@ -1435,7 +1446,7 @@ const handleSaid = msg => {
         return true;
     }
     case 'find':
-        send(inSession(foundMessage(msg.id, vm ? find(msg) : [], EDITOR_SAYS_IDS), asking(msg)));
+        send(inSession(foundMessage(msg.id, vm ? find(msg) : [], idsNow()), asking(msg)));
         return true;
     case 'snapshot':
         // the stage as it is, for the lesson's finish screen: the child's own game, not a gamepad
@@ -1460,6 +1471,7 @@ const handleSaid = msg => {
 // (kishufiya.jsx hears it then, and hands in its own way to answer).
 export const handleGuide = (msg, say = send) => {
     if (!msg) return false;
+    if (opens(msg)) state.ids = msg.ids === true; // every hello says it anew: a page loaded again that does not ask hears the old shapes
     if (!layer && !opens(msg)) {
         // a restore that came before the editor is up goes through the session check too (a session that is over is
         // dropped), and the editor's own handler answers it (no game: 'no-page', still loading: 'busy'); the contract
@@ -1482,7 +1494,7 @@ export const handleGuide = (msg, say = send) => {
 // 'editing' with the sprite's small picture (sprite-thumb.js makeEditingTeller): the name is said at once on every switch; the picture (made once for each costume and kept) follows in a
 // second 'editing' of the same sprite, only if it is still the one open.
 const tellEditing = target => {
-    if (!editingTeller) editingTeller = makeEditingTeller(msg => send(msg), t => costumeUrl ? thumbFor(t, costumeUrl) : Promise.resolve(null), EDITOR_SAYS_IDS);
+    if (!editingTeller) editingTeller = makeEditingTeller(msg => send(msg), t => costumeUrl ? thumbFor(t, costumeUrl) : Promise.resolve(null), idsNow);
     editingTeller(target);
 };
 let editingTeller = null;
@@ -1585,7 +1597,7 @@ const watchRuns = () => {
                 // the press is used up only when a receiver ran a block: another receiver in the same press may still
                 if (blocks) pressed.by.set(lookedFor.id, lookedFor.press);
             }
-            send(scriptRan({hat, fields, threads, before, after: gameState(runtime.targets), done, blocks, sender, ids: EDITOR_SAYS_IDS}));
+            send(scriptRan({hat, fields, threads, before, after: gameState(runtime.targets), done, blocks, sender, ids: idsNow()}));
         };
         // a look that throws must not leave this button's press "being looked at" for the rest of the session
         function look () {
@@ -1650,11 +1662,11 @@ export const attachGuide = (theVm, sender, costumeUrlOf = null) => {
         const activate = mouse._activateClickHats.bind(mouse);
         mouse.kishufiyaClicks = true;
         mouse._activateClickHats = target => {
-            if (target) send(spriteClickedMessage(target, EDITOR_SAYS_IDS));
+            if (target) send(spriteClickedMessage(target, idsNow()));
             return activate(target);
         };
     }
-    watchPicks(vm, msg => send(msg), add => onPicked(add), () => onPicking(), EDITOR_SAYS_IDS);
+    watchPicks(vm, msg => send(msg), add => onPicked(add), () => onPicking(), idsNow);
     watchRuns();
     vm.runtime.on('PROJECT_RUN_START', () => send({type: 'ui', name: 'run'}));
     // the green flag while the game is already running restarts it without a new "run start" (the threads
