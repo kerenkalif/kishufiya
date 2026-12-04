@@ -1,8 +1,7 @@
-// sprite-ids plan U1a, test T1: the baseline of the PINNED, UNMODIFIED scratch-vm.
+// sprite-ids plan U1a/U1b, test T1: a project with a `key` on a target and on a costume.
 //   npm run test:ids
-// A project with a `key` on a target and on a costume loads without an error and serializes with the keys dropped.
-// This documents why the VM must change (sprite-ids plan section 2). When the fork starts keeping keys (U1b) this
-// file is the one that changes: it then asserts the keys survive.
+// U1a documented the PINNED UNMODIFIED VM (371839de) dropping the keys. Since U1b the VM is our fork
+// (sprite-ids branch): the keys survive load and save, and the same file still loads with no error.
 import VirtualMachine from 'scratch-vm';
 
 const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"/>';
@@ -31,19 +30,17 @@ const loaded = async () => {
     return vm;
 };
 
-describe('T1: unmodified pinned VM drops keys', () => {
+describe('T1: the fork keeps keys', () => {
     test('a project with keys on targets and costumes loads without an error', async () => {
         const vm = await loaded();
         expect(vm.runtime.targets.map(t => t.getName())).toEqual(['Stage', 'Sprite1']);
     });
 
-    test('and serializes with no key on any target or costume', async () => {
+    test('and serializes with the same keys on every target and costume', async () => {
         const vm = await loaded();
         const saved = JSON.parse(vm.toJSON());
         expect(saved.targets).toHaveLength(2);
-        for (const t of saved.targets) {
-            expect(Object.keys(t)).not.toContain('key');
-            for (const c of t.costumes) expect(Object.keys(c)).not.toContain('key');
-        }
+        expect(saved.targets.map(t => t.key)).toEqual(['s_stage', 's_sprite1']);
+        expect(saved.targets.map(t => t.costumes[0].key)).toEqual(['c_bg', 'c_costume1']);
     });
 });
