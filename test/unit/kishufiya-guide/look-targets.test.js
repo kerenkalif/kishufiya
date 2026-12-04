@@ -101,3 +101,13 @@ describe('costume-tile target', () => {
         }
     });
 });
+
+describe('the add-extension button', () => {
+    test('is found by its own class, not by the container around it', () => {
+        all.length = 0;
+        box(null, 'gui_extension-button-container_aa11', 77);
+        expect(resolve({ui: 'add-extension'}, null)).not.toMatchObject({via: 'ui'});
+        box(null, 'gui_extension-button_bb22', 33);
+        expect(resolve({ui: 'add-extension'}, null)).toMatchObject({via: 'ui', rect: {height: 33}});
+    });
+});

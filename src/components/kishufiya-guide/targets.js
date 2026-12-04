@@ -89,6 +89,8 @@ const UI = {
     'stop': '[class*="stop-all_stop-all_"]',
     'add-sprite': '[class*="sprite-selector_add-button_"]',
     'add-backdrop': '[class*="stage-selector_add-button_"]',
+    // the "add extension" button at the palette's bottom-left (gui.jsx extension-button); the extension's tile is then a library item
+    'add-extension': '[class*="gui_extension-button_"]',
     'stage-tile': '[class*="stage-selector_stage-selector_"]',
     'stage': '[class*="stage_stage_"]',
     'sprite-info': '[class*="sprite-info_sprite-info_"]',
