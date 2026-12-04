@@ -25,6 +25,7 @@
     "test:no-scratch": "node scripts/no-scratch-hosts.js",
     "test:bundle-versions": "node scripts/check-bundle-versions.js",
     "test:unit": "jest test[\\\\/]unit[\\\\/]addons",
+    "test:ids": "jest test[\\\\/]unit[\\\\/]kishufiya-ids",
     "test:guide": "jest test[\\\\/]unit[\\\\/]kishufiya-guide",
     "test:thumb": "jest test[\\\\/]unit[\\\\/]kishufiya-thumbnail",
     "test:tts": "jest test[\\\\/]unit[\\\\/]kishufiya-tts",
@@ -96,11 +97,11 @@
     "react-virtualized": "9.20.1",
     "redux": "3.7.2",
     "redux-throttle": "0.1.1",
-    "scratch-audio": "github:TurboWarp/scratch-audio#develop",
-    "scratch-blocks": "github:TurboWarp/scratch-blocks#develop-builds",
-    "scratch-paint": "github:TurboWarp/scratch-paint#develop",
-    "scratch-render": "github:TurboWarp/scratch-render#develop",
-    "scratch-vm": "github:TurboWarp/scratch-vm#develop",
+    "scratch-audio": "github:TurboWarp/scratch-audio#dc47bf3bc177289531ed8a4fb616fed895dc303a",
+    "scratch-blocks": "github:TurboWarp/scratch-blocks#4113c5348e6b4c76da9071a1800a62ab96ef793f",
+    "scratch-paint": "github:TurboWarp/scratch-paint#91d109564917e4df31705611a657e773fb23abbb",
+    "scratch-render": "github:TurboWarp/scratch-render#430b44fbff2040198ce526b05bae4f59f4e530ce",
+    "scratch-vm": "github:kerenkalif/scratch-vm#371839de44e1c7790e0bb4a6774d1acb8fa1e47a",
     "style-loader": "^0.23.0",
     "text-encoding": "0.7.0",
     "to-style": "1.3.3",
@@ -165,6 +166,8 @@
     }
   },
   "overrides": {
+    "scratch-parser": "github:TurboWarp/scratch-parser#fb65ba09d78ab6a0d19ce908d64b72d1a122312f",
+    "scratch-render-fonts": "github:TurboWarp/scratch-render-fonts#7b6768fc6dfef6b343a06f992587b74807043961",
     "dompurify": ">=3.4.17",
     "webpack@4.47.0": {
       "terser-webpack-plugin": "^4.2.3"
