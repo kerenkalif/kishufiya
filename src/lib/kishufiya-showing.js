@@ -8,6 +8,8 @@
 //  - a full-screen layer that replaces the editor is open ("המשחקים שלי": the list of games, not this game).
 // A dialog that belongs to working on this game (library pick, naming, costume and sound editors, settings)
 // does not replace the editor and is not counted.
+import {EDITOR_SAYS_IDS} from './kishufiya-sprite-ref.js';
+
 
 export const isOwn = ({foreignProject, replacedByLayer}) => !foreignProject && !replacedByLayer;
 
@@ -54,7 +56,7 @@ export const projectLoaded = ({byPage}) => {
 };
 export const ownNow = () => isOwn({foreignProject: foreign, replacedByLayer: layerIsOpen()});
 // What the editor says when it is up: `own` is in it, so a page that hears it never starts from a guess.
-export const editorReadyMessage = caps => ({type: 'editor-ready', runs: true, caps, own: ownNow()});
+export const editorReadyMessage = caps => ({type: 'editor-ready', runs: true, ids: EDITOR_SAYS_IDS, caps, own: ownNow()});
 
 // Layers that replace the editor, registered while mounted. registerLayer returns the way to unregister.
 const layers = new Set();

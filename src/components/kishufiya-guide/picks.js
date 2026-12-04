@@ -29,7 +29,9 @@ const takeLabel = () => {
 
 // `beforeAdd` / `afterAdd`: around every add that is told, so the page's request for the game waits for the add to end
 // (project-reply.js); `afterAdd` is called also when the add failed, with what `beforeAdd` returned (which add it is).
-export const watchPicks = (vm, tell, afterAdd, beforeAdd) => {
+// `ids` (kishufiya-sprite-ref.js): a pick is told before the vm mints the key of what it adds, so `spriteKey` / `costumeKey`
+// are said only when what is added already carries one; the game that follows (the project message) holds every key.
+export const watchPicks = (vm, tell, afterAdd, beforeAdd, ids = false) => {
     if (!vm || vm.kishufiyaPicks) return;
     vm.kishufiyaPicks = true;
     let fromLibrary = false; // inside addCostumeFromLibrary, which adds through addCostume
@@ -50,9 +52,12 @@ export const watchPicks = (vm, tell, afterAdd, beforeAdd) => {
             }
             if (pick) {
                 const label = pick.source === 'library' ? takeLabel() : undefined; // paint, upload, restore: no tile
+                const {givenKey, ...said} = pick;
+                const given = ids && typeof givenKey === 'string' && givenKey ? givenKey : null;
                 tell({
-                    type: 'library-pick', ...pick, name: pick.name || '', asset: pick.asset || null,
-                    ...(label === undefined ? {} : {label})
+                    type: 'library-pick', ...said, name: pick.name || '', asset: pick.asset || null,
+                    ...(label === undefined ? {} : {label}),
+                    ...(given ? {[pick.kind === 'sprite' ? 'spriteKey' : 'costumeKey']: given} : {})
                 });
             }
             if (!pick || !afterAdd) return own(...args);
@@ -102,7 +107,7 @@ export const watchPicks = (vm, tell, afterAdd, beforeAdd) => {
         const costume = (item.costumes || [])[0] || {};
         const asset = md5Of(costume.md5ext || costume.md5 || costume.baseLayerMD5 || costume.assetId);
         const source = BLANK.includes(asset) ? 'paint' : Array.isArray(item.tags) ? 'library' : 'upload';
-        return {kind: 'sprite', source, name: item.name || item.objName, asset};
+        return {kind: 'sprite', source, name: item.name || item.objName, asset, givenKey: item.key};
     });
     const libraryCostume = vm.addCostumeFromLibrary && vm.addCostumeFromLibrary.bind(vm);
     if (libraryCostume) {
@@ -123,10 +128,12 @@ export const watchPicks = (vm, tell, afterAdd, beforeAdd) => {
         kind: isStageTarget(targetId) ? 'backdrop' : 'costume',
         source: costumeSource(md5ext, costume),
         name: costume && costume.name,
-        asset: md5Of(md5ext)
+        asset: md5Of(md5ext),
+        givenKey: costume && costume.key
     }));
     wrap('addBackdrop', (md5ext, backdrop) => ({
-        kind: 'backdrop', source: costumeSource(md5ext, backdrop), name: backdrop && backdrop.name, asset: md5Of(md5ext)
+        kind: 'backdrop', source: costumeSource(md5ext, backdrop), name: backdrop && backdrop.name, asset: md5Of(md5ext),
+        givenKey: backdrop && backdrop.key
     }));
     wrap('addSound', sound => ({
         kind: 'sound',

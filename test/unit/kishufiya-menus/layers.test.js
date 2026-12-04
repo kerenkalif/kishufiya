@@ -33,7 +33,7 @@ describe('layers that replace the editor', () => {
     });
 
     test('editor-ready carries own, from the same answer', () => {
-        expect(editorReadyMessage({session: true})).toEqual({type: 'editor-ready', runs: true, caps: {session: true}, own: true});
+        expect(editorReadyMessage({session: true})).toEqual({type: 'editor-ready', runs: true, ids: true, caps: {session: true}, own: true});
         const off = registerLayer();
         expect(editorReadyMessage({}).own).toBe(false);
         off();

@@ -118,8 +118,11 @@
 //   find         {id, opcode, inside?} which sprites' code has such a block (inside: within one of that
 //                                      kind) - answered with 'found'
 // and to it:
-//   block-added / block-removed {opcode, sprite}   the child's own change to the open sprite's code
-//   code-changed {sprite}                           any change to it (a block moved too), at most every 150ms
+//   (a sprite is told as `{name, key}` everywhere - src/lib/kishufiya-sprite-ref.js; the key is the sprite's own, minted once by the vm and saved
+//   in the game, it never changes on a rename; the stage's is 's_stage'. A costume the same way. `editor-ready` says `ids: true`:
+//   an editor that says it puts a key in every reference. A page that hears no `ids` takes the name alone.)
+//   block-added / block-removed {opcode, sprite: {name, key}}   the child's own change to the open sprite's code
+//   code-changed {sprite: {name, key}}              any change to it (a block moved too), at most every 150ms
 //   category-opened {id}                            the palette's category now in view
 //   multi-add {on}                                  several marked sprites are being added one after the other (the
 //                                                   library's multi-pick): on at the start, off at the end, also when
@@ -128,7 +131,7 @@
 //                                                   when the drag starts, off when it ends wherever it is let go (a
 //                                                   drop, or an abandoned one) - the page keeps its bubble off a block
 //                                                   that is being dragged (platform decision 38, 2026-11-01)
-//   picked {opcode, blockId, sprite, inside: [opcode], top}
+//   picked {opcode, blockId, sprite: {name, key}, inside: [opcode], top}
 //   (guide-missing, guide-at and guide-clicked carry the guide's `id`, as it was sent with 'guide', so the
 //   page tells them apart from what was said about the guide before)
 //   guide-missing {id, target, reason, by}          the target is nowhere on the screen, or cannot be clicked
@@ -152,31 +155,31 @@
 //                                                   drop / dropRect / accept / 'clip'), the ring is on the block, the base outlines the place, and the trash can is drawn at its middle (reported as `label`).
 //   target.signs.act 'delete': a trash can by the ring (at the palette's box with `toPalette`), drawn only at a ring on a block of the code (value-mark.js signShownAt)
 //   ui {name: 'run' | 'flag' | 'stop'}              a run / the green flag itself / the stop sign
-//   script-ran {hat, key?, sprites, from?, blocks, changed, done}
+//   script-ran {hat, key?, sprites: [{name, key}], from?: [{name, key}], blocks, changed, done}
 //                                                   scripts a hat started (the flag, a key - `key` its Scratch
 //                                                   name -, a sprite clicked): their sprites, whether a block
 //                                                   under the hat ran; changed/done for the record only (K17).
-//                                                   A broadcast received (2026-11-01) is told only as a press: while the
+//                                                   (`key` here is the hat's keyboard key.) A broadcast received (2026-11-01) is told only as a press: while the
 //                                                   pointer (mouse or finger) is down on the sprite whose script sent it
 //                                                   (once for each press-down); `from`: that sprite. Any other broadcast: nothing
 //   key-read {key}                                  "מקש נלחץ?" of that key turned true in a running script (K17)
-//   (editor-ready carries runs: true - this build says script-ran)
+//   (editor-ready carries runs: true - this build says script-ran - and ids: true - every sprite and costume it names carries its key)
 //   key {key}                                       a key pressed (KeyboardEvent.key) - not in a box being typed
 //                                                   into, nor while frozen; always one the game got too (K12)
-//   editing {sprite, thumb?}                        the sprite open in the editor ('Stage' for the stage): on
+//   editing {sprite: {name, key}, thumb?}                      the sprite open in the editor ('Stage' for the stage): on
 //                                                   load and whenever another one is opened. thumb: its costume as a small
 //                                                   png data URL (sprite-thumb.js), drawn before its name in the strip
-//   (target {ui: 'costume-tile', costume: <index>}: the tile of ONE costume of the open costumes list, by its place (copies
+//   (target {ui: 'costume-tile', costume: <index>, costumeKey?}: the tile of ONE costume of the open costumes list, by its place (copies
 //   share names); the costumes tab first while another tab is open; an index with no tile is missing 'ui', never another tile)
-//   costume-picked {sprite, editingKey, costume, index}     the child chose a costume in the costumes tab ('Stage' for a
-//                                                   backdrop; editingKey: the sprite's id; costume: its name; index: its place in the
-//                                                   list) - only on the child's own click that CHANGES the costume: never on load, a
+//   costume-picked {sprite: {name, key}, costume: {name, key}, editingKey, index}   the child chose a costume in the costumes tab (the
+//                                                   stage for a backdrop; editingKey: the sprite's key, as before for an old
+//                                                   consumer; index: the costume's place in the list) - only on the child's own click that CHANGES the costume: never on load, a
 //                                                   running "switch costume" block, an add, an undo or a restore. cap 'costume-picked'
-//   sprite-clicked {sprite}                         a sprite (or the stage) clicked on the stage, as its
+//   sprite-clicked {sprite: {name, key}}                       a sprite (or the stage) clicked on the stage, as its
 //                                                   "when this sprite clicked" scripts start
 //   guide-clicked {via}                             the child clicked the guided target itself (a button, a
 //                                                   sprite's tile, a library item) - for the lesson, a step done
-//   found {id, sprites: [name]}                     the answer to 'find' ('Stage' is the stage)
+//   found {id, sprites: [{name, key}]}              the answer to 'find' ('Stage' is the stage)
 //   window {open, naming, tag}                      a window of the editor is open over it (a library, a
 //                                                   prompt); naming: the box to name a new message or variable
 //                                                   is in it; tag: the label of the category the open
@@ -186,7 +189,7 @@
 //                                                   settled (items drawn, opening category applied) and
 //                                                   categories:false (no category row); failed:true when
 //                                                   its list never came (library-load.js) - SPEC-editor-base 3.2
-//   library-pick {kind, source, name, label?, asset}        a sprite, backdrop, costume or sound added: kind 'sprite' |
+//   library-pick {kind, source, name, spriteKey?, costumeKey?, label?, asset}      a sprite, backdrop, costume or sound added: kind 'sprite' |
 //                                                   'backdrop' | 'costume' | 'sound'; label: the name the library
 //                                                   tile showed, said at the pick itself; source 'library' | 'paint'
 //                                                   (the brush, nothing drawn yet) | 'upload' (a file, the camera,
@@ -196,7 +199,9 @@
 //                                                   in a library at once (multi-pick, 2026-11-02; off while a guide waits
 //                                                   at a library) arrive as one library-pick each, in marking order, each
 //                                                   told as its sprite starts to load - the next only after the one before
-//                                                   is in
+//                                                   is in. spriteKey / costumeKey: only when what is added already carries a
+//                                                   key - the vm mints it as the add happens, after this is told - the game that
+//                                                   follows holds it
 import {readRects, carriedNow, dialogBox} from './rects-dom.js';
 import {pointerHeld, watchPointerHold} from './pointer-hold.js';
 import {handHeld, watchHand, openWindowBox} from './child-hand.js';
@@ -207,11 +212,13 @@ import {thumbFor, makeEditingTeller} from './sprite-thumb.js';
 import {resolve, tileEnd, paletteEnd, scrollContainer, codeArea, blockAt, surrounding, uiElement, workspace, editorWindow, frameOf, codeScroller, softFound, stageFrame} from './targets.js';
 import {drawnBoxes, TOLD_HATS, GHOST_ROW, attachOf, dropBox, focusGame, forwardedKey, gameHeard, gameKey, gameState, guideMarking, keyReadNow,
     missingStep, onTheWay, passingBy, tidyStep, pointerPlace, pressingBroadcast, quietReports, ranUnder, ringAlone, ringInScreen, scriptInView,
-    scriptRan, scriptRing, mayRescroll, nextViewClock, viewSignature, softMarkColours, reserveOf, reserveMetrics, codeAreaMessage, tellsClick, typing, typingOf, keptTyping, endEdit}
+    scriptRan, pickedMessage, scriptRing, mayRescroll, nextViewClock, viewSignature, softMarkColours, reserveOf, reserveMetrics, codeAreaMessage, tellsClick, typing, typingOf, keptTyping, endEdit}
     from './detect.js';
 import styles from './guide.css';
 import {watchPicks} from './picks.js';
 import {costumePickedMessage} from './costume-pick.js';
+import {EDITOR_SAYS_IDS} from '../../lib/kishufiya-sprite-ref.js';
+import {codeChangeMessages, spriteClickedMessage, foundMessage} from './sprite-events.js';
 import {SNAP_RADIUS} from '../../lib/kishufiya-tidy-layout.js';
 import tidyBlocks from '../../lib/kishufiya-tidy.js';
 import {setNameAsk} from './name-ask.js';
@@ -245,7 +252,7 @@ export const tellMultiAdd = on => send({type: 'multi-add', on});
 // The child chose a costume in the costumes tab (costume-tab.jsx, called BEFORE the vm switches, so a click on the costume
 // already shown is no change). Nothing else calls it: not a running block, a load, an add or an undo.
 export const tellCostumePicked = (target, index) => {
-    const msg = costumePickedMessage(target, index);
+    const msg = costumePickedMessage(target, index, EDITOR_SAYS_IDS);
     if (msg) send(msg);
 };
 
@@ -1156,14 +1163,7 @@ const onPointer = e => {
     void flash.offsetWidth; // restart the animation
     flash.classList.add(styles.flashing);
     const target = vm && vm.editingTarget;
-    send({
-        type: 'picked',
-        opcode: block.type,
-        blockId: block.id,
-        sprite: target ? target.getName() : null,
-        inside: surrounding(block),
-        top: block.getRootBlock().type
-    });
+    send(pickedMessage({block, target, inside: surrounding(block), top: block.getRootBlock().type, ids: EDITOR_SAYS_IDS}));
 };
 
 // ---- what the child does: blocks added or removed, the category in view, run and stop ----
@@ -1207,12 +1207,7 @@ const diffCode = () => {
     const before = counts.get(target.id);
     counts.set(target.id, now);
     if (!before) return; // first look at this sprite: nothing changed yet
-    const sprite = target.getName();
-    send({type: 'code-changed', sprite});
-    for (const opcode of new Set([...Object.keys(before), ...Object.keys(now)])) {
-        const d = (now[opcode] || 0) - (before[opcode] || 0);
-        for (let i = 0; i < Math.abs(d); i++) send({type: d > 0 ? 'block-added' : 'block-removed', opcode, sprite});
-    }
+    for (const msg of codeChangeMessages({target, before, now, ids: EDITOR_SAYS_IDS})) send(msg);
 };
 
 const onChange = () => {
@@ -1281,7 +1276,7 @@ const find = ({opcode, inside}) => {
             }
             return false;
         });
-        if (match) sprites.push(target.getName());
+        if (match) sprites.push(target);
     }
     return sprites;
 };
@@ -1440,7 +1435,7 @@ const handleSaid = msg => {
         return true;
     }
     case 'find':
-        send(inSession({type: 'found', id: msg.id, sprites: vm ? find(msg) : []}, asking(msg)));
+        send(inSession(foundMessage(msg.id, vm ? find(msg) : [], EDITOR_SAYS_IDS), asking(msg)));
         return true;
     case 'snapshot':
         // the stage as it is, for the lesson's finish screen: the child's own game, not a gamepad
@@ -1487,7 +1482,7 @@ export const handleGuide = (msg, say = send) => {
 // 'editing' with the sprite's small picture (sprite-thumb.js makeEditingTeller): the name is said at once on every switch; the picture (made once for each costume and kept) follows in a
 // second 'editing' of the same sprite, only if it is still the one open.
 const tellEditing = target => {
-    if (!editingTeller) editingTeller = makeEditingTeller(msg => send(msg), t => costumeUrl ? thumbFor(t, costumeUrl) : Promise.resolve(null));
+    if (!editingTeller) editingTeller = makeEditingTeller(msg => send(msg), t => costumeUrl ? thumbFor(t, costumeUrl) : Promise.resolve(null), EDITOR_SAYS_IDS);
     editingTeller(target);
 };
 let editingTeller = null;
@@ -1590,7 +1585,7 @@ const watchRuns = () => {
                 // the press is used up only when a receiver ran a block: another receiver in the same press may still
                 if (blocks) pressed.by.set(lookedFor.id, lookedFor.press);
             }
-            send(scriptRan({hat, fields, threads, before, after: gameState(runtime.targets), done, blocks, sender}));
+            send(scriptRan({hat, fields, threads, before, after: gameState(runtime.targets), done, blocks, sender, ids: EDITOR_SAYS_IDS}));
         };
         // a look that throws must not leave this button's press "being looked at" for the rest of the session
         function look () {
@@ -1655,11 +1650,11 @@ export const attachGuide = (theVm, sender, costumeUrlOf = null) => {
         const activate = mouse._activateClickHats.bind(mouse);
         mouse.kishufiyaClicks = true;
         mouse._activateClickHats = target => {
-            if (target) send({type: 'sprite-clicked', sprite: target.getName()});
+            if (target) send(spriteClickedMessage(target, EDITOR_SAYS_IDS));
             return activate(target);
         };
     }
-    watchPicks(vm, msg => send(msg), add => onPicked(add), () => onPicking());
+    watchPicks(vm, msg => send(msg), add => onPicked(add), () => onPicking(), EDITOR_SAYS_IDS);
     watchRuns();
     vm.runtime.on('PROJECT_RUN_START', () => send({type: 'ui', name: 'run'}));
     // the green flag while the game is already running restarts it without a new "run start" (the threads

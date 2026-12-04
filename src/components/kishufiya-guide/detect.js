@@ -1,6 +1,8 @@
 // כישופייה guide: the pure parts of telling the lesson what the child did (K12, 2026-10-28) - no DOM, no VM, so
 // they are tested (test/unit/kishufiya-guide/detect.test.js).
 
+import {spriteRef} from '../../lib/kishufiya-sprite-ref.js';
+
 // The key as the game gets it, here and in scratch-gui (lib/vm-listener-hoc.jsx): a letter or a digit by its place
 // on the keyboard (KeyboardEvent.code) - on a Hebrew layout the "a" key's `key` is "ש", and a game listening to "a"
 // never heard it (platform K17 review); an arrow by its `key` - NumLock off, Numpad8 is the up arrow -; anything else
@@ -382,19 +384,43 @@ export const pressingBroadcast = ({down, touching, lastPress, press}) => {
     return {tell, lastPress: tell ? press : lastPress};
 };
 
-export const scriptRan = ({hat, fields, threads, before, after, done, blocks, sender}) => {
+// The sprites of some targets, each once (a clone is its sprite): names, or {name, key} with ids (kishufiya-sprite-ref.js).
+const spritesOf = (targets, ids) => {
+    const seen = new Set();
+    const out = [];
+    for (const target of targets) {
+        if (!target || !target.sprite) continue;
+        const ref = spriteRef({sprite: target.sprite}, ids);
+        const id = typeof ref === 'string' ? ref : ref.key;
+        if (!target.sprite.name || seen.has(id)) continue;
+        seen.add(id);
+        out.push(ref);
+    }
+    return out;
+};
+
+// A block of the code picked (pick mode): the block, the sprite whose code it is (null with none open), where it sits.
+export const pickedMessage = ({block, target, inside, top, ids = false}) => ({
+    type: 'picked',
+    opcode: block.type,
+    blockId: block.id,
+    sprite: target ? spriteRef(target, ids) : null,
+    inside,
+    top
+});
+
+export const scriptRan = ({hat, fields, threads, before, after, done, blocks, sender, ids = false}) => {
     const message = {
         type: 'script-ran',
         hat,
         blocks: Boolean(blocks),
-        sprites: [...new Set(threads.map(th => (th.target && th.target.sprite ? th.target.sprite.name : null))
-            .filter(Boolean))],
+        sprites: spritesOf(threads.map(th => th.target), ids),
         changed: before !== after,
         done: Boolean(done)
     };
     if (fields && typeof fields.KEY_OPTION === 'string') message.key = fields.KEY_OPTION;
     if (hat === 'event_whenbroadcastreceived') {
-        message.from = sender && sender.target && sender.target.sprite ? [sender.target.sprite.name] : [];
+        message.from = sender && sender.target && sender.target.sprite ? spritesOf([sender.target], ids) : [];
     }
     return message;
 };
