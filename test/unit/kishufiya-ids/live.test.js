@@ -15,14 +15,14 @@ const target = (name, extra) => Object.assign({
 }, extra);
 const stage = () => target('Stage', {
     isStage: true, layerOrder: 0, tempo: 60, videoTransparency: 50, videoState: 'on', textToSpeechLanguage: null,
-    costumes: [costume('bg', {key: 'c_bg'})], key: 's_stage'
+    costumes: [costume('bg', {key: 'c_0000000000000101'})], key: 's_stage'
 });
 const project = targets => ({
     targets, monitors: [], extensions: [], meta: {semver: '3.0.0', vm: '0.2.0', agent: 'test'}
 });
 const twoSprites = () => project([stage(),
-    target('A', {key: 's_a', costumes: [costume('a1', {key: 'c_a1'}), costume('a2', {key: 'c_a2'})]}),
-    target('B', {key: 's_b', costumes: [costume('b1', {key: 'c_b1'})]})]);
+    target('A', {key: 's_0000000000000002', costumes: [costume('a1', {key: 'c_0000000000000103'}), costume('a2', {key: 'c_0000000000000104'})]}),
+    target('B', {key: 's_0000000000000005', costumes: [costume('b1', {key: 'c_0000000000000106'})]})]);
 
 const load = async p => {
     const vm = new VirtualMachine();
@@ -53,11 +53,11 @@ describe('duplicate-sprite-new-keys', () => {
         const copy = vm.runtime.targets.find(t => t.getName() === 'A2');
         expect(copy).toBeTruthy();
         expect(copy.sprite.key).toMatch(/^s_[0-9a-f]{16}$/);
-        expect(copy.sprite.key).not.toBe('s_a');
+        expect(copy.sprite.key).not.toBe('s_0000000000000002');
         expect(copy.sprite.costumes.map(c => c.key)).toHaveLength(2);
         for (const c of copy.sprite.costumes) expect(c.key).toMatch(/^c_[0-9a-f]{16}$/);
-        expect(a.sprite.key).toBe('s_a');
-        expect(a.sprite.costumes.map(c => c.key)).toEqual(['c_a1', 'c_a2']);
+        expect(a.sprite.key).toBe('s_0000000000000002');
+        expect(a.sprite.costumes.map(c => c.key)).toEqual(['c_0000000000000103', 'c_0000000000000104']);
         expect(new Set(allKeys(vm)).size).toBe(allKeys(vm).length);
         const saved = JSON.parse(vm.toJSON());
         expect(saved.targets.map(t => t.key)).toContain(copy.sprite.key);
@@ -71,8 +71,8 @@ describe('duplicate-costume-new-key', () => {
         await vm.duplicateCostume(0);
         const keys = sprite(vm, 'A').sprite.costumes.map(c => c.key);
         expect(keys).toHaveLength(3);
-        expect(keys[0]).toBe('c_a1');
-        expect(keys[2]).toBe('c_a2');
+        expect(keys[0]).toBe('c_0000000000000103');
+        expect(keys[2]).toBe('c_0000000000000104');
         expect(keys[1]).toMatch(/^c_[0-9a-f]{16}$/);
         expect(new Set(allKeys(vm)).size).toBe(allKeys(vm).length);
     });
@@ -85,10 +85,10 @@ describe('share-costume-new-key', () => {
         await vm.shareCostumeToTarget(1, sprite(vm, 'B').id);
         const b = sprite(vm, 'B').sprite.costumes.map(c => c.key);
         expect(b).toHaveLength(2);
-        expect(b[0]).toBe('c_b1');
+        expect(b[0]).toBe('c_0000000000000106');
         expect(b[1]).toMatch(/^c_[0-9a-f]{16}$/);
-        expect(b[1]).not.toBe('c_a2');
-        expect(sprite(vm, 'A').sprite.costumes.map(c => c.key)).toEqual(['c_a1', 'c_a2']);
+        expect(b[1]).not.toBe('c_0000000000000104');
+        expect(sprite(vm, 'A').sprite.costumes.map(c => c.key)).toEqual(['c_0000000000000103', 'c_0000000000000104']);
     });
 });
 
@@ -101,8 +101,8 @@ describe('add-costume-and-backdrop-mint', () => {
         stageTarget.addCostume(costume('bg2'));
         expect(a.sprite.costumes[2].key).toMatch(/^c_[0-9a-f]{16}$/);
         expect(stageTarget.sprite.costumes[1].key).toMatch(/^c_[0-9a-f]{16}$/);
-        a.addCostume(costume('kept', {key: 'c_given'}));
-        expect(a.sprite.costumes[3].key).toBe('c_given');
+        a.addCostume(costume('kept', {key: 'c_0000000000000107'}));
+        expect(a.sprite.costumes[3].key).toBe('c_0000000000000107');
     });
 });
 
@@ -120,20 +120,23 @@ describe('library-or-upload-sprite-gets-keys', () => {
 });
 
 describe('paint-edit-keeps-key', () => {
-    test('repainting a vector costume keeps its key', async () => {
+    test('repainting a vector costume changes its asset and keeps its key', async () => {
         const vm = await load(twoSprites());
         vm.setEditingTarget(sprite(vm, 'A').id);
+        // a fake storage, set after the load: _updateSvg only needs these three things from it
+        vm.runtime.storage = {
+            DataFormat: {SVG: 'svg'},
+            AssetType: {ImageVector: {name: 'ImageVector'}},
+            createAsset: () => ({assetId: 'b'.repeat(32)})
+        };
+        const costumeA1 = sprite(vm, 'A').sprite.costumes[0];
         const before = sprite(vm, 'A').sprite.costumes.map(c => c.key);
+        expect(costumeA1.assetId).toBe('a'.repeat(32));
         const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"><rect width="3" height="3"/></svg>';
-        let threw = null;
-        try {
-            vm.updateSvg(0, svg, 5, 5);
-        } catch (e) {
-            threw = e;
-        }
-        // without a renderer or storage the update may stop early; it must never have touched the key
-        expect(threw === null || threw instanceof Error).toBe(true);
+        vm.updateSvg(0, svg, 5, 5);
+        expect(sprite(vm, 'A').sprite.costumes[0].assetId).toBe('b'.repeat(32));
         expect(sprite(vm, 'A').sprite.costumes.map(c => c.key)).toEqual(before);
+        expect(JSON.parse(vm.toJSON()).targets.find(t => t.name === 'A').costumes[0].key).toBe(before[0]);
     });
 });
 
@@ -143,7 +146,7 @@ describe('reorder-keeps-keys', () => {
         vm.setEditingTarget(sprite(vm, 'A').id);
         const before = JSON.stringify(keysOf(vm).sort((x, y) => x.name.localeCompare(y.name)));
         vm.reorderCostume(sprite(vm, 'A').id, 0, 1);
-        expect(sprite(vm, 'A').sprite.costumes.map(c => [c.name, c.key])).toEqual([['a2', 'c_a2'], ['a1', 'c_a1']]);
+        expect(sprite(vm, 'A').sprite.costumes.map(c => [c.name, c.key])).toEqual([['a2', 'c_0000000000000104'], ['a1', 'c_0000000000000103']]);
         vm.reorderTarget(1, 2);
         const after = JSON.stringify(keysOf(vm).map(k => k.name === 'A' ? Object.assign({}, k, {costumes: [...k.costumes].reverse()}) : k)
             .sort((x, y) => x.name.localeCompare(y.name)));
@@ -157,14 +160,14 @@ describe('rename-never-changes-key', () => {
         vm.setEditingTarget(sprite(vm, 'A').id);
         const a = sprite(vm, 'A');
         vm.renameCostume(0, 'renamed costume');
-        expect(a.sprite.costumes[0].key).toBe('c_a1');
+        expect(a.sprite.costumes[0].key).toBe('c_0000000000000103');
         vm.renameSprite(a.id, 'A');
         vm.renameSprite(a.id, 'zoo/A');
         expect(a.getName()).toBe('zoo/A');
-        expect(a.sprite.key).toBe('s_a');
-        expect(a.sprite.costumes.map(c => c.key)).toEqual(['c_a1', 'c_a2']);
+        expect(a.sprite.key).toBe('s_0000000000000002');
+        expect(a.sprite.costumes.map(c => c.key)).toEqual(['c_0000000000000103', 'c_0000000000000104']);
         const s = JSON.parse(vm.toJSON());
-        expect(s.targets.find(t => t.name === 'zoo/A').key).toBe('s_a');
+        expect(s.targets.find(t => t.name === 'zoo/A').key).toBe('s_0000000000000002');
     });
 });
 
@@ -173,15 +176,15 @@ describe('delete-undo-keeps-key', () => {
         const vm = await load(twoSprites());
         vm.setEditingTarget(sprite(vm, 'A').id);
         const restoreCostume = vm.deleteCostume(0);
-        expect(sprite(vm, 'A').sprite.costumes.map(c => c.key)).toEqual(['c_a2']);
+        expect(sprite(vm, 'A').sprite.costumes.map(c => c.key)).toEqual(['c_0000000000000104']);
         await restoreCostume();
-        expect(sprite(vm, 'A').sprite.costumes.map(c => c.key).sort()).toEqual(['c_a1', 'c_a2']);
+        expect(sprite(vm, 'A').sprite.costumes.map(c => c.key).sort()).toEqual(['c_0000000000000103', 'c_0000000000000104']);
 
         const file = removeSprite(vm, sprite(vm, 'B'));
         expect(sprite(vm, 'B')).toBeUndefined();
         await vm.addSprite(file);
-        expect(sprite(vm, 'B').sprite.key).toBe('s_b');
-        expect(sprite(vm, 'B').sprite.costumes.map(c => c.key)).toEqual(['c_b1']);
+        expect(sprite(vm, 'B').sprite.key).toBe('s_0000000000000005');
+        expect(sprite(vm, 'B').sprite.costumes.map(c => c.key)).toEqual(['c_0000000000000106']);
     });
 });
 
@@ -194,8 +197,8 @@ describe('delete-then-readd-new-key', () => {
         await vm.addSprite(JSON.stringify(t));
         const again = sprite(vm, 'B');
         expect(again.sprite.key).toMatch(/^s_[0-9a-f]{16}$/);
-        expect(again.sprite.key).not.toBe('s_b');
-        expect(again.sprite.costumes[0].key).not.toBe('c_b1');
+        expect(again.sprite.key).not.toBe('s_0000000000000005');
+        expect(again.sprite.costumes[0].key).not.toBe('c_0000000000000106');
     });
 });
 

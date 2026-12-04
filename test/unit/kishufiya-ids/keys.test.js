@@ -3,6 +3,8 @@
 // Runs on the forked scratch-vm (package.json pin). Named tests of the card: editor-never-saves-without-key,
 // no-two-same-keys, persisted-id-never-name-shaped, ensure-keys-deterministic, stage-key-reserved, round-trip-keeps-keys.
 import VirtualMachine from 'scratch-vm';
+import {ensureKeys} from 'scratch-vm/src/util/ids';
+import {spriteFileOfLibraryItem} from '../../../src/lib/kishufiya-library-item';
 
 const costume = (name, extra) => Object.assign({
     name, bitmapResolution: 1, dataFormat: 'svg', assetId: 'a'.repeat(32), md5ext: `${'a'.repeat(32)}.svg`,
@@ -62,23 +64,86 @@ describe('no-two-same-keys', () => {
     test('a file that already collides is fixed: later ones become <key>~2, ~3 by target order', async () => {
         const vm = await load(project([
             stage(),
-            target('A', {key: 's_dup', costumes: [costume('x', {key: 'c_dup'}), costume('y', {key: 'c_dup'})]}),
-            target('B', {key: 's_dup', costumes: [costume('x', {key: 'c_dup'})]}),
-            target('C', {key: 's_dup'})
+            target('A', {key: 's_0000000000000001', costumes: [costume('x', {key: 'c_0000000000000102'}), costume('y', {key: 'c_0000000000000102'})]}),
+            target('B', {key: 's_0000000000000001', costumes: [costume('x', {key: 'c_0000000000000102'})]}),
+            target('C', {key: 's_0000000000000001'})
         ]));
         const s = saved(vm);
-        expect(spriteKeys(s).slice(1)).toEqual(['s_dup', 's_dup~2', 's_dup~3']);
-        expect(costumeKeys(s).filter(k => k.startsWith('c_dup'))).toEqual(['c_dup', 'c_dup~2', 'c_dup~3']);
+        expect(spriteKeys(s).slice(1)).toEqual(['s_0000000000000001', 's_0000000000000001~2', 's_0000000000000001~3']);
+        expect(costumeKeys(s).filter(k => k.startsWith('c_0000000000000102'))).toEqual(['c_0000000000000102', 'c_0000000000000102~2', 'c_0000000000000102~3']);
     });
 
-    test('a sprite3 whose keys the game already has is reminted, the game keeps its own', async () => {
-        const vm = await load(project([stage(), target('Cat', {key: 's_cat', costumes: [costume('c1', {key: 'c_cat'})]})]));
-        await vm.addSprite(JSON.stringify(target('Cat2', {key: 's_cat', costumes: [costume('c1', {key: 'c_cat'})]})));
+    test('a sprite3 whose keys the game already has gets fresh keys, never <key>~2 (live import)', async () => {
+        const vm = await load(project([stage(), target('Cat', {key: 's_0000000000000003', costumes: [costume('c1', {key: 'c_0000000000000104'})]})]));
+        const file = JSON.stringify(target('Cat2', {key: 's_0000000000000003', costumes: [costume('c1', {key: 'c_0000000000000104'})]}));
+        await vm.addSprite(file);
         const s = saved(vm);
-        expect(spriteKeys(s)).toEqual(['s_stage', 's_cat', 's_cat~2']);
+        expect(spriteKeys(s)[0]).toBe('s_stage');
+        expect(spriteKeys(s)[1]).toBe('s_0000000000000003');
+        expect(spriteKeys(s)[2]).toMatch(/^s_[0-9a-f]{16}$/);
         expect(new Set(costumeKeys(s)).size).toBe(costumeKeys(s).length);
-        expect(s.targets[1].costumes[0].key).toBe('c_cat');
+        expect(s.targets[1].costumes[0].key).toBe('c_0000000000000104');
+        // delete it and import the same file again: a new key, not the same one back
+        const first = spriteKeys(s)[2];
+        vm.runtime.disposeTarget(vm.runtime.targets[2]);
+        vm.runtime.targets = vm.runtime.targets.filter(t => t.getName() !== 'Cat2');
+        await vm.addSprite(file);
+        const again = spriteKeys(saved(vm))[2];
+        expect(again).toMatch(/^s_[0-9a-f]{16}$/);
+        expect(again).not.toBe(first);
     });
+});
+
+describe('library-item-key-is-never-a-sprite-key', () => {
+    // A library item carries key = its library id (platform library.ts). Two defences: the editor strips it
+    // (spriteFileOfLibraryItem), and the VM keeps only a key of its own shape.
+    const item = () => Object.assign(target('Dragon'), {key: '0b2a4d0e-8f3c-4a43-9a0e-4d3c1b2a0f11', costumes: [costume('d1', {key: 'lib-costume-id'})]});
+
+    test('the editor sends the item without its key', () => {
+        const file = JSON.parse(spriteFileOfLibraryItem(item()));
+        expect(file.key).toBeUndefined();
+        expect(file.costumes[0].key).toBeUndefined();
+        expect(file.name).toBe('Dragon');
+    });
+
+    test('the VM refuses a library id even when it is sent: add, delete, add again gives three different keys', async () => {
+        const vm = await load(project([stage()]));
+        const keys = [];
+        for (let i = 0; i < 3; i++) {
+            await vm.addSprite(JSON.stringify(item()));
+            const t = vm.runtime.targets[vm.runtime.targets.length - 1];
+            keys.push(t.sprite.key);
+            expect(t.sprite.key).toMatch(/^s_[0-9a-f]{16}$/);
+            expect(t.sprite.costumes[0].key).toMatch(/^c_[0-9a-f]{16}$/);
+            vm.runtime.disposeTarget(t);
+            vm.runtime.targets = vm.runtime.targets.filter(x => x !== t);
+        }
+        expect(new Set(keys).size).toBe(3);
+    });
+});
+
+describe('dedup-rule-agrees', () => {
+    // The shared cases (also run by the platform's withKeys, U3a). Here against the fork's ensureKeys.
+    const cases = require('../../fixtures/sprite-ids/dedup-cases.json');
+    const shape = new RegExp(cases.shape);
+    const mk = key => ({isStage: false, sprite: {key, costumes: []}});
+    for (const c of cases.cases) {
+        test(c.name, () => {
+            const incoming = c.incoming.map(k => mk(k === null ? undefined : k));
+            const runtime = {targets: c.game.map(mk)};
+            ensureKeys(incoming, runtime, c.whole);
+            const got = incoming.map(t => t.sprite.key);
+            got.forEach((k, i) => {
+                if (c.expected[i] === '<new>') {
+                    expect(k).toMatch(shape);
+                    expect(c.game).not.toContain(k);
+                } else {
+                    expect(k).toBe(c.expected[i]);
+                }
+            });
+            expect(new Set(got.concat(c.game)).size).toBe(got.length + c.game.length);
+        });
+    }
 });
 
 describe('persisted-id-never-name-shaped', () => {
@@ -95,9 +160,9 @@ describe('persisted-id-never-name-shaped', () => {
 describe('ensure-keys-deterministic', () => {
     test('the same colliding file loaded twice gives the same keys', async () => {
         const dupCostume = k => ({costumes: [costume('x', {key: k})]});
-        const p = project([stage(), target('A', Object.assign({key: 's_d'}, dupCostume('c_d'))),
-            target('B', Object.assign({key: 's_d'}, dupCostume('c_d'))), target('C', Object.assign({key: 's_d'}, dupCostume('c_d')))]);
-        p.targets[0].costumes[0].key = 'c_bgd';
+        const p = project([stage(), target('A', Object.assign({key: 's_0000000000000005'}, dupCostume('c_0000000000000106'))),
+            target('B', Object.assign({key: 's_0000000000000005'}, dupCostume('c_0000000000000106'))), target('C', Object.assign({key: 's_0000000000000005'}, dupCostume('c_0000000000000106')))]);
+        p.targets[0].costumes[0].key = 'c_0000000000000107';
         const a = saved(await load(p));
         const b = saved(await load(p));
         expect(spriteKeys(a)).toEqual(spriteKeys(b));
@@ -115,7 +180,7 @@ describe('stage-key-reserved', () => {
 
     test('a sprite carrying the reserved key is reminted', async () => {
         const s = saved(await load(project([stage(), target('A', {key: 's_stage'})])));
-        expect(s.targets[1].key).toBe('s_stage~2');
+        expect(s.targets[1].key).toMatch(/^s_[0-9a-f]{16}$/);
     });
 });
 
@@ -128,20 +193,36 @@ describe('round-trip-keeps-keys', () => {
     });
 
     test('a rename never changes a key', async () => {
-        const vm = await load(project([stage(), target('A', {key: 's_a'})]));
+        const vm = await load(project([stage(), target('A', {key: 's_0000000000000008'})]));
         vm.renameSprite(vm.runtime.targets[1].id, 'Renamed');
         const s = saved(vm);
         expect(s.targets[1].name).toBe('Renamed');
-        expect(s.targets[1].key).toBe('s_a');
+        expect(s.targets[1].key).toBe('s_0000000000000008');
     });
 
-    test('only key fields are added to a saved project', async () => {
-        const vm = await load(project([stage(), target('A')]));
-        const strip = o => JSON.parse(JSON.stringify(o, (k, v) => (k === 'key' ? undefined : v)));
-        const s = saved(vm);
-        for (const t of s.targets) {
-            expect(Object.keys(t).filter(k => k === 'key')).toHaveLength(1);
-            expect(Object.keys(strip(t)).length).toBe(Object.keys(t).length - 1);
+    test('only key fields are added to a saved project: every other field is what the file had', async () => {
+        // The field list a saved target and costume have is the unmodified VM's (pinned 371839de, recorded here);
+        // the fork adds `key` and nothing else, and no value of the input changes.
+        const TARGET_FIELDS = ['blocks', 'broadcasts', 'comments', 'costumes', 'currentCostume', 'direction', 'draggable',
+            'isStage', 'lists', 'name', 'rotationStyle', 'size', 'sounds', 'variables', 'visible', 'volume', 'x', 'y'];
+        const COSTUME_FIELDS = ['assetId', 'bitmapResolution', 'dataFormat', 'md5ext', 'name', 'rotationCenterX', 'rotationCenterY'];
+        const input = project([stage(), target('A', {costumes: [costume('a'), costume('b')]})]);
+        const s = saved(await load(input));
+        const withoutKey = o => {
+            const copy = Object.assign({}, o);
+            delete copy.key;
+            return Object.keys(copy).sort();
+        };
+        expect(s.targets[1].key).toBeTruthy();
+        expect(withoutKey(s.targets[1])).toEqual(TARGET_FIELDS);
+        for (const t of s.targets) for (const c of t.costumes) expect(withoutKey(c)).toEqual(COSTUME_FIELDS);
+        for (const [i, t] of s.targets.entries()) {
+            for (const k of TARGET_FIELDS.filter(f => !['costumes', 'blocks'].includes(f) && f in input.targets[i] && f in t)) {
+                expect(t[k]).toEqual(input.targets[i][k]);
+            }
+            t.costumes.forEach((c, j) => {
+                for (const k of COSTUME_FIELDS) expect(c[k]).toEqual(input.targets[i].costumes[j][k]);
+            });
         }
     });
 });

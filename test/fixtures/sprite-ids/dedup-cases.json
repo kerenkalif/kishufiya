@@ -1,0 +1,17 @@
+{
+  "_readme": "The one dedup rule for sprite and costume keys (sprite-ids plan; scratch-vm fork src/util/ids.js dedupe). Two passes: (1) every valid key not taken yet keeps its place, first come first served; (2) the rest in order: a duplicate becomes <key>~2, <key>~3 (first free) when `whole` is true (a whole file is loaded), or a fresh random key when `whole` is false (one sprite added to a running game); a missing or malformed key always gets a fresh random key. `game` = keys already in the game (sprites, in the whole=false cases). `incoming` = wanted keys, in order, null = none. `expected` = the key each incoming entry ends with; '<new>' = a fresh key of the shape s_ + 16 hex, different from every other key in the result and in `game`. The platform's withKeys (U3a) runs the same cases.",
+  "shape": "^s_[0-9a-f]{16}(~[0-9]+)*$",
+  "cases": [
+    {"name": "no collision keeps every key", "whole": true, "game": [], "incoming": ["s_000000000000000a", "s_000000000000000b"], "expected": ["s_000000000000000a", "s_000000000000000b"]},
+    {"name": "second of a pair is numbered ~2", "whole": true, "game": [], "incoming": ["s_000000000000000a", "s_000000000000000a"], "expected": ["s_000000000000000a", "s_000000000000000a~2"]},
+    {"name": "three equal are numbered by order", "whole": true, "game": [], "incoming": ["s_000000000000000a", "s_000000000000000a", "s_000000000000000a"], "expected": ["s_000000000000000a", "s_000000000000000a~2", "s_000000000000000a~3"]},
+    {"name": "[x, x, x~2] the legit x~2 owner keeps it", "whole": true, "game": [], "incoming": ["s_000000000000000a", "s_000000000000000a", "s_000000000000000a~2"], "expected": ["s_000000000000000a", "s_000000000000000a~3", "s_000000000000000a~2"]},
+    {"name": "[x~2, x, x] numbering skips the taken x~2", "whole": true, "game": [], "incoming": ["s_000000000000000a~2", "s_000000000000000a", "s_000000000000000a"], "expected": ["s_000000000000000a~2", "s_000000000000000a", "s_000000000000000a~3"]},
+    {"name": "missing key is minted", "whole": true, "game": [], "incoming": [null, "s_000000000000000a"], "expected": ["<new>", "s_000000000000000a"]},
+    {"name": "malformed keys (a uuid, a name, the stage key) are minted, never kept", "whole": true, "game": [], "incoming": ["0b2a4d0e-8f3c-4a43-9a0e-4d3c1b2a0f11", "Cat", "s_stage"], "expected": ["<new>", "<new>", "<new>"]},
+    {"name": "a key the game has is a collision in a whole load too", "whole": true, "game": ["s_000000000000000a"], "incoming": ["s_000000000000000a"], "expected": ["s_000000000000000a~2"]},
+    {"name": "live import with a free key keeps it", "whole": false, "game": ["s_000000000000000a"], "incoming": ["s_000000000000000b"], "expected": ["s_000000000000000b"]},
+    {"name": "live import colliding with the game gets a fresh key, no ~n", "whole": false, "game": ["s_000000000000000a"], "incoming": ["s_000000000000000a"], "expected": ["<new>"]},
+    {"name": "live import of a sprite with two equal keys in one batch: first kept, second fresh", "whole": false, "game": [], "incoming": ["s_000000000000000a", "s_000000000000000a"], "expected": ["s_000000000000000a", "<new>"]}
+  ]
+}

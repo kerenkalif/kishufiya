@@ -7,6 +7,7 @@ import VM from 'scratch-vm';
 import {getSpriteLibrary, getLibraryTags, getLibraryInitialTag} from '../lib/libraries/tw-async-libraries';
 import {whenLoaded} from '../lib/libraries/library-load';
 import randomizeSpritePosition from '../lib/randomize-sprite-position';
+import {spriteFileOfLibraryItem} from '../lib/kishufiya-library-item';
 import spriteTags from '../lib/libraries/sprite-tags';
 
 import {tellMultiAdd} from '../components/kishufiya-guide/guide.js';
@@ -38,7 +39,7 @@ class SpriteLibrary extends React.PureComponent {
     handleItemSelect (item) {
         // Randomize position of library sprite
         randomizeSpritePosition(item);
-        this.props.vm.addSprite(JSON.stringify(item)).then(() => {
+        this.props.vm.addSprite(spriteFileOfLibraryItem(item)).then(() => {
             this.props.onActivateBlocksTab();
         });
     }
@@ -51,7 +52,7 @@ class SpriteLibrary extends React.PureComponent {
             for (const item of items) {
                 randomizeSpritePosition(item);
                 try {
-                    await this.props.vm.addSprite(JSON.stringify(item));
+                    await this.props.vm.addSprite(spriteFileOfLibraryItem(item));
                 } catch (e) {
                     // skip it and go on with the rest
                 }

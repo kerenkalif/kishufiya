@@ -23,6 +23,7 @@ import {emptySprite} from '../lib/empty-assets';
 import {highlightTarget} from '../reducers/targets';
 import {fetchSprite, fetchCode} from '../lib/backpack-api';
 import randomizeSpritePosition from '../lib/randomize-sprite-position';
+import {spriteFileOfLibraryItem} from '../lib/kishufiya-library-item';
 import downloadBlob from '../lib/download-blob';
 import log from '../lib/log';
 import {placeInViewport} from '../lib/backpack/code-payload.js';
@@ -120,7 +121,7 @@ class TargetPane extends React.Component {
         );
         const item = surpriseSprites[Math.floor(Math.random() * surpriseSprites.length)];
         randomizeSpritePosition(item);
-        this.props.vm.addSprite(JSON.stringify(item))
+        this.props.vm.addSprite(spriteFileOfLibraryItem(item))
             .then(this.handleActivateBlocksTab);
     }
     handlePaintSpriteClick () {
