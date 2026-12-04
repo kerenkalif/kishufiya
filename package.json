@@ -101,7 +101,7 @@
     "scratch-blocks": "github:TurboWarp/scratch-blocks#4113c5348e6b4c76da9071a1800a62ab96ef793f",
     "scratch-paint": "github:TurboWarp/scratch-paint#91d109564917e4df31705611a657e773fb23abbb",
     "scratch-render": "github:TurboWarp/scratch-render#430b44fbff2040198ce526b05bae4f59f4e530ce",
-    "scratch-vm": "github:kerenkalif/scratch-vm#778058934d3c194fecae8ea8360f3b1e4742a9e7",
+    "scratch-vm": "github:kerenkalif/scratch-vm#e1eb37b7ed5a8464a4e95563ec51cd26ce792e46",
     "style-loader": "^0.23.0",
     "text-encoding": "0.7.0",
     "to-style": "1.3.3",
