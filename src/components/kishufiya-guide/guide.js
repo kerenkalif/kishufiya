@@ -989,7 +989,7 @@ const drawGuide = () => {
         (found.via === 'block' || found.via === 'field');
     const root = ofCode && found.block.getRootBlock && found.block.getRootBlock();
     const beside = (found.via === 'block' && target.in === 'palette') ||
-        target.ui === 'add-sprite' || target.ui === 'add-backdrop';
+        target.ui === 'add-sprite' || target.ui === 'add-backdrop' || target.ui === 'add-extension';
     let how = root ? 'script' : null;
     if (beside) how = 'beside';
     if (found.via === 'category') how = 'menu';
