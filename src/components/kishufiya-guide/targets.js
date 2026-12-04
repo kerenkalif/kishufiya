@@ -116,6 +116,7 @@ const UI = {
     'variable-kept': '[class*="prompt_cloud-option_"]',
     'library-search': '[class*="library_filter-input_"], [class*="filter_filter-input_"]'
 };
+import {bringIntoView} from './reveal.js';
 import {tileEndOf, tilePlace, paletteEndOf} from './value-mark.js';
 import {SCRIPTS_ID, coveredBy, fieldInPane, firstScriptSpot, libraryMissing, samplePoints, scriptsScrollX, scriptsScrollY, scriptsScroller, spriteOnStage, stagePointOf, stagePointOnScreen,
     typing} from './detect.js';
@@ -364,6 +365,38 @@ export const scrollContainer = (container, top, left) => {
     if (listBoxes[container]) listBoxes[container].scrollTop = top;
 };
 
+// The base's 'guide-reveal' (the target it said is found but not in the child's sight): the target is brought into view by the ONE
+// mechanism (reveal.js bringIntoView) - every scrollable box it sits in is scrolled so that it is centred. The element is found by the
+// same finders `resolve` uses. A palette block is centred in the open category's own scroll (the palette is no DOM box); a block of a
+// category that is not open stays as it is: the guide rings the category's tab, the child opens it (Keren, 2026-10-25: no auto switch).
+// -> whether anything was found to scroll to
+export const revealTarget = (target, vm) => {
+    if (!target) return false;
+    if (target.in === 'palette' && target.block && !target.category) {
+        const ws = workspace();
+        const flyout = ws && ws.getFlyout && ws.getFlyout();
+        const fws = flyout && flyout.getWorkspace();
+        const area = rectOf(flyoutSvg(ws));
+        const block = paletteBlockOf(fws, target);
+        const rect = block && area && paletteBlockRect(block, fws, area);
+        const toolbox = ws && ws.getToolbox && ws.getToolbox();
+        const selected = toolbox && toolbox.getSelectedItem && toolbox.getSelectedItem();
+        if (!rect || !(selected && selected.id_ === categoryOf(target.block))) return false;
+        const now = paletteScroller(fws, area);
+        const top = now.scrollTop + ((rect.top + (rect.bottom - rect.top) / 2) - (area.top + (area.bottom - area.top) / 2));
+        scrollContainer('palette', Math.max(0, Math.min(top, now.maxScrollTop)));
+        return true;
+    }
+    let el = null;
+    if (target.library) el = libraryItem(target.library);
+    else if (target.ui === 'costume-tile' && Number.isInteger(target.costume)) el = document.querySelector(`[data-guide="costume-tile"][data-index="${target.costume}"]`);
+    else if (target.ui) el = uiElement(target.ui);
+    else if (target.sprite && !target.block && !target.blockId && !target.category) el = tileOf(vm, target.sprite);
+    if (!el) return false;
+    bringIntoView(el);
+    return true;
+};
+
 // a sprite's tile: held back (told, not drawn) until the sprite list shows all of it, and the list's box said for the base
 const spriteScroller = tile => {
     const scroller = listScroller('sprite-list', tile);
@@ -392,6 +425,13 @@ const METRICS = {
 const tileOf = (vm, name) => {
     const stage = vm && vm.runtime.getTargetForStage && vm.runtime.getTargetForStage();
     return stage && stage.getName() === name ? uiElement('stage-tile') : spriteTile(name);
+};
+
+// The palette's block a target names (a variable's reporter by its name: all of them are one kind of block)
+const paletteBlockOf = (fws, target) => {
+    const ofIt = b => b.type === target.block &&
+        (!target.variable || (b.getField('VARIABLE') && b.getField('VARIABLE').getText() === target.variable));
+    return fws ? fws.getTopBlocks(false).find(ofIt) : null;
 };
 
 // Where a block is let go when the guide's end is a sprite's tile (the target's `toTile`, a place like `to`): that tile's box and centre, for the
@@ -681,10 +721,7 @@ export const resolve = (target, vm) => {
     if (target.in === 'palette') {
         const flyout = ws.getFlyout();
         const fws = flyout && flyout.getWorkspace();
-        // a variable's reporter by its name: all of them are one kind of block
-        const ofIt = b => b.type === target.block &&
-            (!target.variable || (b.getField('VARIABLE') && b.getField('VARIABLE').getText() === target.variable));
-        const block = fws && fws.getTopBlocks(false).find(ofIt);
+        const block = paletteBlockOf(fws, target);
         const area = rectOf(flyoutSvg(ws));
         // where the block is, drawn or not (paletteBlockRect): out of the palette's view it is told, never "not there"
         const rect = block && paletteBlockRect(block, fws, area);

@@ -5,6 +5,11 @@
 //                                      'palette', 'sprite-list', 'library' or 'scripts' (the code area) to `top` (screen px). A target in such a box is told in
 //                                      'guide-at' with its `rect` even out of the box's view, and `scroller` {id, top, bottom, scrollTop,
 //                                      maxScrollTop}; until it is wholly in view nothing is drawn. The editor holds no rule for this.
+//   guide-reveal {id?, target}          the base: the target it was told (guide-at) is found but not in the child's sight (`unseen`, or found with no scroller
+//                                      and outside the visible box). The editor finds it as for guide-at (targets.js resolve) and scrolls EVERY scrollable
+//                                      ancestor so that it is centred (reveal.js bringIntoView: palette flyout, sprite list, a library grid whose scroller
+//                                      is not the grid, costume and sound lists), then answers as a fresh guide-at, the same message. A block of a
+//                                      palette category that is not open is not revealed (no auto-open): the answer stays the ring on the category's tab.
 //   guide-show {id, container, show}    the base's answer on whether the target is shown (platform scroll-target.ts, guide-at-answer.ts): nothing is drawn at a
 //                                      target in a scrolling box until `show: true` for that box, and none at a target the base said `show: false` with no `container`
 //   guide        {target, text?, textCategory?, textSprite?}
@@ -204,7 +209,8 @@ import {busyTracker} from './rects.js';
 import {toldOf, drawnBy, locateDrawnBy} from './show-told.js';
 import {setKeptBottom, setKeptTop} from '../../lib/kishufiya-key-bar.js';
 import {thumbFor, makeEditingTeller} from './sprite-thumb.js';
-import {resolve, tileEnd, paletteEnd, scrollContainer, codeArea, blockAt, surrounding, uiElement, workspace, editorWindow, frameOf, codeScroller, softFound, stageFrame} from './targets.js';
+import {bringIntoView} from './reveal.js';
+import {resolve, tileEnd, paletteEnd, scrollContainer, revealTarget, codeArea, blockAt, surrounding, uiElement, workspace, editorWindow, frameOf, codeScroller, softFound, stageFrame} from './targets.js';
 import {drawnBoxes, TOLD_HATS, GHOST_ROW, attachOf, dropBox, focusGame, forwardedKey, gameHeard, gameKey, gameState, guideMarking, keyReadNow,
     missingStep, onTheWay, passingBy, tidyStep, pointerPlace, pressingBroadcast, quietReports, ranUnder, ringAlone, ringInScreen, scriptInView,
     scriptRan, scriptRing, mayRescroll, nextViewClock, viewSignature, softMarkColours, reserveOf, reserveMetrics, codeAreaMessage, tellsClick, typing, typingOf, keptTyping, endEdit}
@@ -792,7 +798,7 @@ const drawValue = found => {
     const item = items[choiceIndex(items.map(one => one.text), label)];
     if (item && choiceShownFor !== state.guide.id) {
         choiceShownFor = state.guide.id;
-        if (item.el.scrollIntoView) item.el.scrollIntoView({block: 'nearest'});
+        bringIntoView(item.el);
     }
     if (!item) choiceShownFor = null; // the menu closed: opened again, its choice is scrolled to again
     place(choiceRing, item ? item.el.getBoundingClientRect() : null);
@@ -1373,6 +1379,13 @@ const handleSaid = msg => {
     }
     case 'names':
         setNameAsk(msg);
+        break;
+    case 'guide-reveal':
+        // the base's target is found but not in the child's sight: brought into view by the one mechanism (reveal.js), then told again
+        // as a fresh guide-at (what moved is what the base reads next) - the same answer message, no other
+        if (state.guide && (msg.id === undefined || answerId(msg) === state.guide.id) && revealTarget(msg.target || state.guide.target, vm)) {
+            lastAt = '';
+        }
         break;
     case 'guide-scroll':
         // the base's decision, done: a box scrolled to a target (targets.js scrollContainer)
