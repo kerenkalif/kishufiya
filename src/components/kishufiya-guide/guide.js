@@ -1246,8 +1246,10 @@ const watchDrags = () => {
     if (!proto || proto.kishufiyaGuide) return;
     const {startBlockDrag, endBlockDrag} = proto;
     proto.startBlockDrag = function (...args) {
-        startBlockDrag.apply(this, args);
+        // 'on' goes BEFORE the dragger starts: a palette block is created and moved at the start, and the game those changes
+        // make must find the page already knowing a block is in the hand (platform decision 0109)
         send({type: 'block-drag', on: true});
+        startBlockDrag.apply(this, args);
     };
     proto.endBlockDrag = function (...args) {
         try {
