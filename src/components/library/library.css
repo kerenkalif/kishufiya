@@ -1,22 +1,25 @@
 @import "../../css/units.css";
 @import "../../css/colors.css";
 
+/* כישופייה: the grid takes what is left of the window after the header and the filter bar (a flex item that may shrink), never a
+   percentage of the window: a library is never taller than the window, so the grid is the scroller and its scroll reaches every tile
+   (the guide's reveal and scrollerOf depend on it) */
 .library-scroll-grid {
     display: flex;
     justify-content: flex-start;
     align-content: flex-start;
     align-items: flex-start;
     background: $ui-secondary;
-    flex-grow: 1;
+    flex: 1 1 0;
+    min-height: 0;
     flex-wrap: wrap;
     overflow-y: auto;
     height: auto;
     padding: 0.5rem;
-    height: calc(100% - $library-header-height);
 }
 
 .library-scroll-grid.withFilterBar {
-    height: calc(100% - $library-header-height - $library-filter-bar-height - 2rem);
+    height: auto;
 }
 
 .filter-bar {

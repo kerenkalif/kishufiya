@@ -463,14 +463,14 @@ body:not(.sa-columns-enabled) [class*="gui_tab-panel"] [class*="gui_extension-bu
   position: static;
   margin: 0;
 }
+/* the library's window is never taller than the visible window: the Box under the full-screen modal may shrink, and the grid in it
+   (library.css) takes what is left, so the grid is the scroller */
+[class*="modal_full-screen"] > [class*="box_box"] {
+  min-height: 0;
+  max-height: 100%;
+}
 [class*="library_tag-wrapper"] {
   height: auto;
-}
-[class*="library_library-scroll-grid"] {
-  height: calc(100% - 2rem);
-}
-[class*="library_library-scroll-grid"][class*="library_withFilterBar"] {
-  height: calc(100% - 4rem);
 }
 [class*="library_library-scroll-grid"]::-webkit-scrollbar-thumb {
   background-color: var(--editorDarkMode-selector-compactScrollbar, #c1c8d1);
