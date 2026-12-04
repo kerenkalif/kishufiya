@@ -35,6 +35,7 @@ describe('bringIntoView', () => {
     test('bring-into-view-scrolls-every-ancestor', () => {
         // a page taller than the window, a modal in it, a list in the modal, a plain wrapper in the list: the tile is far down
         const page = box(null, {height: 800, inner: 2000});
+        page.tagName = 'HTML';
         doc.scrollingElement = page;
         page.ownerDocument = doc;
         const modal = box(page, {y: 100, height: 600, inner: 1200, scroll: true});
@@ -49,9 +50,26 @@ describe('bringIntoView', () => {
         const moved = bringIntoView(tile, styleOf);
         expect(list.scrollTop).toBeGreaterThan(0); // the innermost scrolled
         expect(modal.scrollTop).toBeGreaterThan(0); // the list itself was out of the modal's view: the outer box scrolled too
-        expect(moved).toBeGreaterThanOrEqual(2);
+        expect(moved).toBe(2);
+        expect(page.scrollTop).toBe(0); // never the page itself
         expect(tile.top()).toBeGreaterThanOrEqual(0);
         expect(tile.top() + tile.height).toBeLessThanOrEqual(800);
+    });
+});
+
+describe('bringIntoView in a right-to-left box', () => {
+    test('scrollLeft counts 0 down to -max: the box is kept inside that', () => {
+        const row = box(null, {height: 100, scroll: true});
+        row.direction = 'rtl';
+        row.scrollWidth = 1000;
+        row.clientWidth = 100;
+        const tile = box(row, {height: 50});
+        tile.getBoundingClientRect = () => ({left: -700, right: -650, width: 50, top: 0, bottom: 50, height: 50});
+        row.overflowX = 'auto';
+        bringIntoView(tile, el => ({overflowY: el.overflowY, overflowX: el.overflowX, direction: el.direction}));
+        expect(row.scrollLeft).toBeLessThanOrEqual(0);
+        expect(row.scrollLeft).toBeGreaterThanOrEqual(-900);
+        expect(row.scrollLeft).toBeLessThan(0);
     });
 });
 
@@ -144,6 +162,11 @@ describe('guide-reveal in the guide', () => {
         expect(Object.keys(answer).sort()).toEqual(Object.keys(first).sort());
         expect(answer.rect.top).toBe(tile.top());
         expect(answer.rect.top + answer.rect.height).toBeLessThanOrEqual(700);
+        // a reveal that finds nothing to scroll to is still answered as a fresh guide-at
+        const found = guideAts().length;
+        handleGuide({type: 'guide-reveal', id: 7, target: {library: 'No such tile'}});
+        jest.advanceTimersByTime(250);
+        expect(guideAts().length).toBeGreaterThan(found);
         // a reveal for another guide does nothing
         const count = guideAts().length;
         handleGuide({type: 'guide-reveal', id: 99, target: {library: 'City at night'}});

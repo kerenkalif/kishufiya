@@ -1342,6 +1342,9 @@ const stopGame = () => {
 };
 
 // What a message of the page does here, once the contract let it through (handleGuide). → true when msg was the guide's
+const logReveal = msg => {
+    if (typeof console !== 'undefined' && console.debug) console.debug('guide-reveal: nothing to scroll to', msg.target || null);
+};
 const handleSaid = msg => {
     switch (msg.type) {
     case 'restore':
@@ -1381,9 +1384,11 @@ const handleSaid = msg => {
         setNameAsk(msg);
         break;
     case 'guide-reveal':
-        // the base's target is found but not in the child's sight: brought into view by the one mechanism (reveal.js), then told again
-        // as a fresh guide-at (what moved is what the base reads next) - the same answer message, no other
-        if (state.guide && (msg.id === undefined || answerId(msg) === state.guide.id) && revealTarget(msg.target || state.guide.target, vm)) {
+        // the base's target is found but not in the child's sight: brought into view by the one mechanism (reveal.js), then ALWAYS told
+        // again as a fresh guide-at (what moved is what the base reads next; a target there is nothing to scroll to - a closed category -
+        // is answered as it is, the ring on the tab) - the same answer message, no other
+        if (state.guide && (msg.id === undefined || answerId(msg) === state.guide.id)) {
+            if (!revealTarget(msg.target || state.guide.target, vm)) logReveal(msg);
             lastAt = '';
         }
         break;
