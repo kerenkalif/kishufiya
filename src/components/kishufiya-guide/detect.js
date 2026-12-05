@@ -194,16 +194,6 @@ export const fieldInPane = (pane, rect) => {
         rect.left >= pane.left - slack && rect.right <= pane.right + slack;
 };
 
-// What a quiet guide (guide levels 2-3: nothing drawn) says is missing: only what the child can act on - a sprite
-// covered or hidden, the stage hidden, the focus in a box, a library item. A block not built yet, out of view, a
-// palette scrolling are the usual state at those levels, where nothing points at them: said, they brought a wrong
-// "lost" (K12 review).
-const QUIET_REPORTS = new Set(['covered', 'hidden', 'stage-hidden', 'pane-hidden', 'typing', 'library', 'not-in-library']);
-export const quietReports = reason => QUIET_REPORTS.has(reason);
-// Whether a missing `reason` of this guide is told: a quiet guide (the message's flag) only the QUIET_REPORTS, any
-// other every one
-export const reportsMissing = (guide, reason) => !guide.quiet || quietReports(reason);
-
 // A target missing for a moment is told (guide-missing) only once it stays so for `after` ms, and again when the
 // reason changes. The palette scrolling to the block is no missing at all: it passes by itself, the page already
 // waits on guide-at {rect: null}, and told it put the "why" on a card instead of on the block (donuts 2.1,

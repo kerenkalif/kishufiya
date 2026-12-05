@@ -23,10 +23,8 @@
 //                                      the `way` it found
 //                                      and the mark it `drawn`. A `draw` it does not know (or none): nothing drawn,
 //                                      'guide-missing'
-//                                      with the reason 'unsupported'. Of the older fields only `quiet` is read
-//                                      (below: it
-//                                      says how the guide reports, never what is drawn); locate, highlight and markColour
-//                                      are not read: the page's `draw` says what they said
+//                                      with the reason 'unsupported'. No older field is read (quiet, locate, highlight,
+//                                      markColour): the page's `draw` says what they said
 //                                      ring the target (targets.js) and bounce an arrow at it; with a
 //                                      text, also a speech bubble beside it (the page may draw its own
 //                                      instead, where 'guide-at' says the target is). While the target is
@@ -40,11 +38,6 @@
 //                                      as to a block, when it is not seen as well as the area can show it: all
 //                                      of it, or half the view of one longer than the view - and not once it
 //                                      was seen so: the child's own scrolling after that is left alone
-//                                      A `quiet` guide (the message's flag - a guide level that marks nothing, K12
-//                                      2026-10-28; a window's
-//                                      own words): nothing
-//                                      drawn, nothing scrolled - only told where it is, and the reports of
-//                                      QUIET_REPORTS when it is missing.
 //                                      A `locate` message (below) is a separate message and says every missing reason:
 //                                      the two are told
 //                                      apart by the message, never by `draw` (platform K24, 2026-10-29: the bubble
@@ -238,7 +231,7 @@ import {arrowScaleOf, drawnOf, drawPlan, locateMarkFor, louderOn, markColours, N
 import {pressTold} from './press-tell.js';
 import {openTabOf, tabToTell} from './tab-fact.js';
 import {drawnBoxes, TOLD_HATS, GHOST_ROW, attachOf, dropBox, focusGame, forwardedKey, gameHeard, gameKey, gameState, keyReadNow,
-    missingStep, passingBy, tidyStep, pointerPlace, pressingBroadcast, reportsMissing, ranUnder, ringInScreen, scriptInView,
+    missingStep, passingBy, tidyStep, pointerPlace, pressingBroadcast, ranUnder, ringInScreen, scriptInView,
     scriptRan, scriptRing, mayRescroll, nextViewClock, viewSignature, reserveOf, reserveMetrics, codeAreaMessage, typing, typingOf, keptTyping, endEdit}
     from './detect.js';
 import styles from './guide.css';
@@ -924,28 +917,6 @@ const drawGuide = () => {
     if (tile) found.tile = tile;
     if (palette) found.palette = true;
     const idleMs = viewIdleMs(area);
-    if (state.guide.quiet) {
-        // a quiet guide (the message's flag, never `draw`: a located marking may draw nothing and still scrolls), but
-        // the code is still brought into view when its block is out of it and
-        // the child is idle (only the view moves, never a block)
-        if (found.offscreen && found.block && bringBack(idleMs, true)) centerOn(found.block.id);
-        // nothing drawn or scrolled: where it is (or that it is missing), and what is on it for a click
-        if (found.offscreen) found.missing = 'offscreen';
-        if (found.missing) {
-            if (reportsMissing(state.guide, found.missing)) tellMissing(found);
-            else {
-                hideGuide();
-                tellAt(null);
-            }
-            return;
-        }
-        hideGuide();
-        missingSince = 0;
-        reported = null;
-        named = namedOf(found);
-        tellAt(found.rect, found.via, null, found);
-        return;
-    }
     // a whole script seen well once - at the first look or after the one scroll - is the child's from then on: the
     // code is not scrolled to it again while this guide is on, though the child scrolls it away (it jumped back
     // while they searched; the manager, 2026-11-09)

@@ -403,23 +403,6 @@ describe('every marking tells, and marks, only the part seen', () => {
         expect(part('ring').style.display).toBe('none');
         expect(lastAt()).toMatchObject({id: 32, rect: {left: 300, top: 0, width: 260, height: 700}, via: 'script', arrow: null});
     });
-    test('quiet: nothing drawn or scrolled, the part seen told', () => {
-        scriptAt = rect(300, 500, 560, 1700);
-        handleGuide({type: 'guide', id: 33, target: SCRIPT, draw: QUIET, quiet: true});
-        jest.advanceTimersByTime(250);
-        expect(centred).toEqual([]);
-        expect(part('ring').style.display).toBe('none');
-        expect(lastAt()).toMatchObject({id: 33, rect: {left: 300, top: 500, width: 260, height: 200}, via: 'script'});
-    });
-    test('quiet, all of it under the palette: told not there (no rect), never missing (quiet keeps out of view to ' +
-        'itself), the code scrolled to it (keep-visible, 29.11: only the view moves)', () => {
-        scriptAt = rect(950, 100, 1100, 300);
-        handleGuide({type: 'guide', id: 34, target: SCRIPT, draw: QUIET, quiet: true});
-        jest.advanceTimersByTime(VIEW_IDLE_MS + 300);
-        expect(centred).toEqual(['hat']);
-        expect(lastAt()).toMatchObject({id: 34, rect: null});
-        expect(told.filter(msg => msg.type === 'guide-missing' && msg.id === 34)).toEqual([]);
-    });
     test('a red ring after a cut soft mark: red, and cut as its own script is', () => {
         scriptAt = rect(300, -200, 560, 1000);
         handleGuide({type: 'guide', id: 35, target: SCRIPT, draw: SOFT});

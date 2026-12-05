@@ -2,7 +2,7 @@
 // absent pane is told as 'pane-hidden', not as a plain missing target. A stand-in document, as in look-targets.
 //   npx jest test/unit/kishufiya-guide/sprite-pane
 import {resolve, isPaneField} from '../../../src/components/kishufiya-guide/targets.js';
-import {fieldInPane, quietReports} from '../../../src/components/kishufiya-guide/detect.js';
+import {fieldInPane} from '../../../src/components/kishufiya-guide/detect.js';
 
 const all = [];
 const find = selector => selector.split(', ').map(part => {
@@ -72,8 +72,5 @@ describe('sprite info pane', () => {
         expect(fieldInPane(rect(0, 10), rect(20, 28))).toBe(false);
         expect(fieldInPane(null, rect(0, 1))).toBe(false);
         expect(fieldInPane(rect(0, 10), null)).toBe(false);
-    });
-    test('a quiet guide tells it too', () => {
-        expect(quietReports('pane-hidden')).toBe(true);
     });
 });

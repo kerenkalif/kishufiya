@@ -5,7 +5,6 @@
 #
 # <file> <name>                      a top-level constant of src/components/kishufiya-guide/<file>
 # <file> <colour> <most lines>       the lines of a style file holding that colour
-detect.js QUIET_REPORTS
 detect.js FIRST_SCRIPT_PX
 detect.js VIEW_IDLE_MS
 guide.js SPOTLIGHT

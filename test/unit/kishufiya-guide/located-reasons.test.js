@@ -1,8 +1,6 @@
-// A located marking (platform K24: the bubble beside a palette block, a `locate` message) and a quiet guide (levels 2-3, a `guide`
-// message) both draw nothing - `draw` all none - and are told apart by the MESSAGE, never by `draw`: a locate says EVERY missing
-// reason (and the way when only the way is on screen), a quiet guide only the ones of QUIET_REPORTS.
+// A located marking (platform K24: the bubble beside a palette block, a `locate` message) says EVERY missing reason (and the way
+// when only the way is on screen).
 //   npx jest test/unit/kishufiya-guide/located-reasons
-import {quietReports, reportsMissing} from '../../../src/components/kishufiya-guide/detect.js';
 import {guideOf, looked, newContract} from '../../../src/components/kishufiya-guide/session.js';
 
 const state = () => ({...newContract(), session: 1, locates: [{request: 5, session: 1, key: 'k', target: {}, highlight: false, draw: null, told: '', found: false, since: null}]});
@@ -31,28 +29,18 @@ describe('locate: a located marking keeps every missing reason (K24)', () => {
         expect(step.say[0].found).toBe(true);
         expect(step.state.locates[0].found).toBe(true);
     });
-    test('a quiet guide tells only the reasons of QUIET_REPORTS: the other half of the difference', () => {
-        const told = REASONS.filter(reason => quietReports(reason));
-        expect(told.sort()).toEqual(['covered', 'hidden', 'library', 'not-in-library', 'pane-hidden', 'stage-hidden', 'typing']);
-        expect(REASONS.length).toBeGreaterThan(told.length);
-    });
 });
 
-// The guide path (the 'guide' message as the editor keeps it, session.js guideOf; detect.js reportsMissing): quiet is the MESSAGE's flag
-describe('the guide message: quiet is the flag, never `draw` (K24)', () => {
+// The guide path (the 'guide' message as the editor keeps it, session.js guideOf): `draw` is the only order, no flag of the message
+describe('guide: quiet on a message is ignored', () => {
     const none = {style: 'none', colour: null, arrow: false};
     const draw = {at: none, way: none};
     const target = {block: 'b'};
-    test('a located marking with no highlight still scrolls and reports every missing reason (K24)', () => {
-        const guide = guideOf({type: 'guide', id: 1, target, draw, locate: true, highlight: false}, null);
-        expect(guide.quiet).toBe(false);
-        for (const reason of REASONS) expect(reportsMissing(guide, reason)).toBe(true);
-    });
-    test('a quiet message reports only the reasons of QUIET_REPORTS, whatever its draw', () => {
-        const guide = guideOf({type: 'guide', id: 1, target, draw, quiet: true}, null);
-        expect(guide.quiet).toBe(true);
-        expect(REASONS.filter(reason => reportsMissing(guide, reason)).sort()).toEqual(REASONS.filter(reason => quietReports(reason)).sort());
-        const ring = {style: 'ring', colour: '#ff0000', arrow: true};
-        expect(guideOf({type: 'guide', id: 1, target, draw: {at: ring, way: ring}, quiet: true}, null).quiet).toBe(true);
+    test('a guide keeps no quiet, whatever the message says: what is drawn is its draw', () => {
+        for (const quiet of [true, false, undefined]) {
+            const guide = guideOf({type: 'guide', id: 1, target, draw, quiet}, null);
+            expect('quiet' in guide).toBe(false);
+            expect(guide.draw).toEqual(draw);
+        }
     });
 });

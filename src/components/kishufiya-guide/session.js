@@ -197,9 +197,7 @@ export const looked = (state, request, look, now, after) => {
 // ('offscreen'). With no session the editor's own word goes out as it always did.
 export const reasonSaid = (reason, ask) => (ask && (!reason || reason === 'not-on-screen') ? 'offscreen' : reason);
 
-// The guide the editor keeps of a 'guide' message. `quiet` is the MESSAGE's flag (a guide level that only reports,
-// K12), never
-// derived from `draw`: a located marking (K24) may draw nothing and still scrolls and reports every missing reason.
+// The guide the editor keeps of a 'guide' message: `draw` is the only order (no `quiet` flag is read).
 export const guideOf = (msg, ask) => ({
     id: answerId(msg),
     ask,
@@ -207,7 +205,6 @@ export const guideOf = (msg, ask) => ({
     text: msg.text || '',
     textCategory: msg.textCategory,
     textSprite: msg.textSprite,
-    quiet: Boolean(msg.quiet), // the message's own flag (detect.js reportsMissing)
     draw: msg.draw, // {at, way}: what to draw (draw-mark.js); the page's, never decided here
     clearOf: msg.clearOf || null
 });
