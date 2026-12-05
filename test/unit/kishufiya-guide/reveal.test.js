@@ -144,7 +144,7 @@ describe('guide-reveal in the guide', () => {
     });
 
     test('guide-reveal-re-answers-like-guide-at', () => {
-        handleGuide({type: 'guide', id: 7, target: {library: 'City at night'}});
+        handleGuide({type: 'guide', id: 7, target: {library: 'City at night'}, draw: {at: {style: 'ring', colour: '#e53935', arrow: true}, way: {style: 'ring', colour: '#e53935', arrow: false}}});
         jest.advanceTimersByTime(250);
         const before = guideAts();
         expect(before.length).toBeGreaterThan(0);

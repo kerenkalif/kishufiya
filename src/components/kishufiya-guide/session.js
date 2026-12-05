@@ -20,7 +20,7 @@
 //   answer about a message of a session says {session, request}, and its `id` IS the request (id === request).
 //   What the page says after a guide about it ('guide-scroll', 'guide-frame', 'guide-show', 'guide-key', 'guide-typed')
 //   is a message of the session like any other - gated by its session, and for the guide of its request (answerId).
-// - 'locate' {session, request, want: {key, point, highlight}} asks where a target is (`point`: a guide's target), apart
+// - 'locate' {session, request, want: {key, point, draw}} asks where a target is (`point`: a guide's target), apart
 //   from the mark; several at once. 'locate-clear' {session, request} ends one, with no request all of them.
 // - 'located' {type, id, key, session, request, found, via, rect, drop, scroller, reason?, by?} answers it:
 //   found true - the rect is the target's own (in a scrolling box, with its `scroller`: the page asks for the scroll with
@@ -81,8 +81,8 @@ const asked = (locates, msg) => {
         session: msg.session,
         key: typeof want.key === 'string' ? want.key : null,
         target: want.point,
-        highlight: Boolean(want.highlight),
-        ...(typeof want.markColour === 'string' ? {markColour: want.markColour} : {}),
+        highlight: Boolean(want.highlight), // read by `looked` below only (its `soft`); what is drawn is `draw`
+        draw: want.draw && typeof want.draw === 'object' ? want.draw : null, // {at, way}: draw-mark.js, the page's word on what to draw
         told: '', // the last 'located' said of it, to say only a change
         found: false,
         since: null // when it was first seen missing

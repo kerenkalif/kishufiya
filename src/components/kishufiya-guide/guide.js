@@ -12,7 +12,14 @@
 //                                      palette category that is not open is not revealed (no auto-open): the answer stays the ring on the category's tab.
 //   guide-show {id, container, show}    the base's answer on whether the target is shown (platform scroll-target.ts, guide-at-answer.ts): nothing is drawn at a
 //                                      target in a scrolling box until `show: true` for that box, and none at a target the base said `show: false` with no `container`
-//   guide        {target, text?, textCategory?, textSprite?}
+//   guide        {target, draw, text?, textCategory?, textSprite?}
+//                                      draw: {at, way}, each {style: 'ring' | 'soft' | 'none', colour: '#rrggbb' | null, arrow: boolean}
+//                                      (platform SPEC-editor-base 3.2.1, draw-mark.js): what to draw at the target in sight (`at`) and
+//                                      at the thing in the way - its category, its sprite's tile, another tab, the library's search box
+//                                      (`way`, 'ring' or 'none'). The editor draws exactly that, and says in 'guide-at' the `way` it found
+//                                      and the mark it `drawn`. A `draw` it does not know (or none): nothing drawn, 'guide-missing'
+//                                      with the reason 'unsupported'. The older fields quiet, locate, highlight and markColour below
+//                                      are no longer read: the page's `draw` says what they said
 //                                      ring the target (targets.js) and bounce an arrow at it; with a
 //                                      text, also a speech bubble beside it (the page may draw its own
 //                                      instead, where 'guide-at' says the target is). While the target is
@@ -143,6 +150,8 @@
 //   guide-busy {on: boolean} (a busy phase starts or ends: a block in flight, a dialog opening or moving, a library not loaded yet)
 //   guide-at {typing?: {text, fresh, pad: false}} (a box being typed in: its text now, and whether nothing was typed since it took the focus)
 //   guide-at {stage?: {left, top, width, height}} (the stage's box, same pixels as rect, for a target inside it)
+//   guide-at {way: null | {kind: 'category' | 'sprite' | 'tab' | 'search', name}, drawn: {style, colour}} (what is in the way when only the
+//                                                   way to the target is on screen - null: the target itself -, and the mark really drawn)
 //   guide-at {rect: {left, top, width, height} | null, via, arrow: 'above' | 'below', value?, raw?, drop?, dropRect?, accept?, dropKind?, label?, keepOff?: [{left, top, width, height}, ...]}
 //                                                   where the guided target is now, in this frame's pixels,
 //                                                   and on which side of it the arrow is; a field's value as
@@ -211,8 +220,9 @@ import {setKeptBottom, setKeptTop} from '../../lib/kishufiya-key-bar.js';
 import {thumbFor, makeEditingTeller} from './sprite-thumb.js';
 import {bringIntoView} from './reveal.js';
 import {resolve, tileEnd, paletteEnd, scrollContainer, revealTarget, codeArea, blockAt, surrounding, uiElement, workspace, editorWindow, frameOf, codeScroller, softFound, stageFrame} from './targets.js';
-import {drawnBoxes, TOLD_HATS, GHOST_ROW, attachOf, dropBox, focusGame, forwardedKey, gameHeard, gameKey, gameState, guideMarking, keyReadNow,
-    missingStep, onTheWay, passingBy, tidyStep, pointerPlace, pressingBroadcast, quietReports, ranUnder, ringAlone, ringInScreen, scriptInView,
+import {drawnOf, drawPlan, drawsNothing, locateMarkFor, NO_MARK} from './draw-mark.js';
+import {drawnBoxes, TOLD_HATS, GHOST_ROW, attachOf, dropBox, focusGame, forwardedKey, gameHeard, gameKey, gameState, keyReadNow,
+    missingStep, passingBy, tidyStep, pointerPlace, pressingBroadcast, quietReports, ranUnder, ringAlone, ringInScreen, scriptInView,
     scriptRan, scriptRing, mayRescroll, nextViewClock, viewSignature, softMarkColours, reserveOf, reserveMetrics, codeAreaMessage, tellsClick, typing, typingOf, keptTyping, endEdit}
     from './detect.js';
 import styles from './guide.css';
@@ -497,8 +507,13 @@ const settleBusy = () => {
     if (edge) send(edge);
 };
 
+// The reason said for a `draw` this build does not know (draw-mark.js drawPlan)
+const UNSUPPORTED = 'unsupported';
+
 // Where the page is told the target is: sent only when it changes.
 let lastAt = '';
+// The mark really drawn for the guide now (guide-at `drawn`): set by drawGuide at each branch, 'none' while nothing is drawn
+let drawnNow = {style: 'none', colour: null};
 let typedText = null; // the text the child's last key left in the focused box; kept only while the box still holds it (detect.js keptTyping)
 const tellAt = (rect, via, arrow, extra) => {
     const at = frameOf(rect);
@@ -553,11 +568,12 @@ const tellAt = (rect, via, arrow, extra) => {
         label: lab
     });
     const rects = readRects(document, scroller, viewBox()); // dialog, next, clip, carried (rects.js): reported, never decided here
-    const key = JSON.stringify([at, via, arrow, value, raw, typed, drop, clear, lab, scroller, dropRect, accept, dropScroller, free, dropAttach, keepOff, stage, rects]);
+    const way = more.way || null; // what is in the way when only the way to the target is on screen (targets.js resolve)
+    const key = JSON.stringify([at, via, arrow, value, raw, typed, drop, clear, lab, scroller, dropRect, accept, dropScroller, free, dropAttach, keepOff, stage, rects, way, drawnNow]);
     if (key === lastAt) return;
     lastAt = key;
     const id = state.guide ? state.guide.id : null;
-    send(inSession({type: 'guide-at', id, rect: at, via: via || null, arrow: arrow || null, value, raw, ...(typed ? {typing: typed} : {}), drop, clear, label: lab, scroller, ...(stage ? {stage} : {}), ...(keepOff.length ? {keepOff} : {}), ...rects,
+    send(inSession({type: 'guide-at', id, rect: at, via: via || null, way, drawn: drawnNow, arrow: arrow || null, value, raw, ...(typed ? {typing: typed} : {}), drop, clear, label: lab, scroller, ...(stage ? {stage} : {}), ...(keepOff.length ? {keepOff} : {}), ...rects,
         ...(dropRect ? {dropRect, accept, dropKind: tile ? 'clip' : free ? 'free' : 'dock', dropScroller, ...(dropAttach ? {dropAttach} : {})} : {})}, state.guide && state.guide.ask, {found: Boolean(at)}));
 };
 
@@ -844,9 +860,21 @@ const tellMissing = found => {
 };
 
 const drawGuide = () => {
+    drawnNow = {style: 'none', colour: null};
     if (!state.guide) {
         hideGuide();
         tellAt(null);
+        return;
+    }
+    // a `draw` the editor does not know is never guessed at: nothing drawn, and the page is told once
+    if (!drawPlan(state.guide.draw, null).mark) {
+        hideGuide();
+        tellAt(null);
+        if (reported !== UNSUPPORTED) {
+            reported = UNSUPPORTED;
+            const {id, target, ask} = state.guide;
+            send(inSession({type: 'guide-missing', id, target, reason: UNSUPPORTED, by: null}, ask));
+        }
         return;
     }
     // (a whole script: the part of it seen, from here on - its whole box decides the scroll)
@@ -859,8 +887,8 @@ const drawGuide = () => {
     if (tile) found.tile = tile;
     if (palette) found.palette = true;
     const idleMs = viewIdleMs(area);
-    if (state.guide.quiet) {
-        // a quiet guide draws nothing, but the code is still brought into view when its block is out of it and
+    if (drawsNothing(state.guide.draw)) {
+        // a guide that draws nothing, but the code is still brought into view when its block is out of it and
         // the child is idle (only the view moves, never a block)
         if (found.offscreen && found.block && bringBack(idleMs, true)) centerOn(found.block.id);
         // nothing drawn or scrolled: where it is (or that it is missing), and what is on it for a click
@@ -931,35 +959,34 @@ const drawGuide = () => {
     reported = null;
     const r = found.rect;
     shown = {rect: r, via: found.via, input: Boolean(found.input)};
-    const marking = guideMarking({
-        locate: state.guide.locate,
-        highlight: state.guide.highlight,
-        onTheWay: onTheWay(state.guide.target, found.via)
-    });
-    if (marking !== 'ring') {
-        // located, not marked: where it is, and nothing drawn at it - or, for the thing a window talks about, the soft
-        // mark alone (decision 32): no arrow, no bubble, no pulse
+    // what to draw is the page's `draw`: `way` on the way to the target, else `at` (draw-mark.js)
+    const mark = drawPlan(state.guide.draw, found.way || null).mark;
+    if (mark.style !== 'ring') {
+        // not a ring: where it is, and nothing drawn at it - or, for the thing a window talks about, the soft mark alone
+        // (decision 32): no arrow, no bubble, no pulse
         hideGuide();
         shown = {rect: r, via: found.via, input: Boolean(found.input)};
-        if (marking === 'soft') {
+        if (mark.style === 'soft') {
             placeRing(softFound(found)); // a pane's field with its name (targets.js softFound)
             ring.classList.add(styles.soft);
-            setSoftColour(softMarkColours(state.guide.markColour));
+            setSoftColour(softMarkColours(mark.colour));
             ring.classList.toggle(styles.point, found.via === 'stage-point');
+            drawnNow = drawnOf(state.guide.draw, found.way || null);
         }
         tellAt(r, found.via, null, found);
         return;
     }
     placeRing(found);
-    // an action's ring after a window's soft mark (the sprite's tile right after the flag's window): red again
+    // an action's ring after a window's soft mark (the sprite's tile right after the flag's window): the ring's own colour again
     ring.classList.remove(styles.soft);
-    setSoftColour(softMarkColours(state.guide.markColour)); // the message's colour; none: guide.css's own red
+    setSoftColour(softMarkColours(mark.colour)); // the page's colour for this mark
+    drawnNow = drawnOf(state.guide.draw, found.way || null);
     // a point on the stage: a round mark with a white halo, seen on a dark stage too (targets.js stagePoint)
     ring.classList.toggle(styles.point, found.via === 'stage-point');
-    // a whole script (targets.js `script`): the ring alone - no arrow, no words, no louder ring (detect.js
-    // ringAlone). Its count starts again when the guide goes on to a target to press (the script's sprite's tile).
-    // Cut to the code area, the sides it goes on past open, and the part seen told, as in every marking (seenPart)
-    if (ringAlone(found.via)) {
+    // a ring with `arrow: false` (a whole script, targets.js `script`; the way to a target): the ring alone - no arrow, no words,
+    // no louder ring. Its count starts again when the guide goes on to a target to press (the script's sprite's tile).
+    // A script is cut to the code area, the sides it goes on past open, and the part seen told, as in every marking (seenPart)
+    if (!mark.arrow) {
         louderKey = '';
         louder(false);
         pointer.style.display = 'none';
@@ -1008,7 +1035,7 @@ const drawGuide = () => {
 // The places the page asks for ('locate', session.js): each told where it is when that changes, apart from the guide - none
 // of its ring, arrow, bubble or scroll. With highlight, the soft mark of a why window at it, one of its own for each.
 const softMarks = new Map(); // a place's request → its soft mark
-const softMark = (request, found, markColour) => {
+const softMark = (request, found, mark) => {
     let el = softMarks.get(request);
     if (!found) {
         if (el) el.remove();
@@ -1020,12 +1047,13 @@ const softMark = (request, found, markColour) => {
         layer.appendChild(el);
         softMarks.set(request, el);
     }
-    const colours = softMarkColours(markColour); // the place's own colour (`want.markColour`); none: guide.css's purple
+    const colours = softMarkColours(mark && mark.colour); // the place's own colour (`want.draw.at`)
     for (const [name, value] of [['--mark-line', colours && colours.line], ['--mark-glow', colours && colours.glow], ['--mark-glow-point', colours && colours.glowPoint], ['--mark-halo', colours && colours.halo]]) {
         if (value) el.style.setProperty(name, value);
         else el.style.removeProperty(name);
     }
     placeRing(softFound(found), el); // a pane's field with its name (targets.js softFound)
+    el.classList.toggle(styles.soft, !mark || mark.style === 'soft');
     el.classList.toggle(styles.point, found.via === 'stage-point');
 };
 // What the contract is told of one look at a place's target (session.js looked): the target itself, the way to it, or why
@@ -1034,7 +1062,7 @@ const lookOf = (target, found) => {
     if (found.offscreen) return {missing: 'offscreen'};
     if (found.missing) return {missing: found.missing, by: found.by, passing: passingBy(found.missing)};
     if (!found.rect) return {};
-    if (onTheWay(target, found.via)) return {missing: 'on-the-way', via: found.via};
+    if (found.way) return {missing: 'on-the-way', via: found.via, way: found.way};
     return {rect: frameOf(found.rect), via: found.via, drop: found.drop, scroller: found.scroller, scrolling: Boolean(found.scrolling), ...(stageFrame(found) ? {stage: stageFrame(found)} : {}), rects: readRects(document, found.scroller, viewBox())};
 };
 const drawLocates = () => {
@@ -1043,12 +1071,15 @@ const drawLocates = () => {
     if (!state.contract.locates.length) return;
     const area = codeArea();
     const now = performance.now();
-    for (const {request, target, markColour} of state.contract.locates) {
+    for (const {request, target, draw} of state.contract.locates) {
         const found = seenPart(resolve(target, vm), area);
-        const step = looked(state.contract, request, lookOf(target, found), now, MISSING_AFTER_MS);
+        const look = drawPlan(draw, null).mark ? lookOf(target, found) : {missing: UNSUPPORTED};
+        const step = looked(state.contract, request, look, now, MISSING_AFTER_MS);
         state.contract = step.state;
         for (const msg of step.say) send(msg);
-        softMark(request, step.soft && locateDrawnBy(locateTold.get(request)) ? found : null, markColour);
+        // the place alone is drawn, at the target itself (never on the way, never out of its box's view): `want.draw.at`
+        const mark = look.rect && !look.scrolling ? locateMarkFor(draw, found.way || null) : NO_MARK;
+        softMark(request, mark.style !== 'none' && locateDrawnBy(locateTold.get(request)) ? found : null, mark);
     }
 };
 
@@ -1361,10 +1392,8 @@ const handleSaid = msg => {
             textCategory: msg.textCategory,
             textSprite: msg.textSprite,
             grow: msg.grow,
-            markColour: msg.markColour,
-            quiet: Boolean(msg.quiet),
-            locate: Boolean(msg.locate),
-            highlight: Boolean(msg.highlight),
+            draw: msg.draw, // {at, way}: what to draw (draw-mark.js); the page's, never decided here
+            locate: Boolean(msg.locate), // read by tellsClick only (card KF2 removes it)
             clearOf: msg.clearOf || null,
             pointer: msg.pointer !== false
         };

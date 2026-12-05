@@ -150,12 +150,13 @@ describe('a located answer for a target inside the stage', () => {
     });
 });
 
-describe('a place asked with a mark colour', () => {
-    test('keeps it for its soft mark, and none when none was sent', () => {
+describe('a place asked with a draw', () => {
+    test('keeps the draw of the page for its mark, and none when none was sent', () => {
         const it = editor();
-        it.hear({type: 'locate', session: 1, request: 1, want: {key: 'k', point: {ui: 'flag'}, highlight: true, markColour: '#6a1b9a'}});
+        const draw = {at: {style: 'soft', colour: '#6a1b9a', arrow: false}, way: {style: 'none', colour: null, arrow: false}};
+        it.hear({type: 'locate', session: 1, request: 1, want: {key: 'k', point: {ui: 'flag'}, draw}});
         it.hear(place(1, 2));
-        expect(it.state.locates.find(l => l.request === 1).markColour).toBe('#6a1b9a');
-        expect('markColour' in it.state.locates.find(l => l.request === 2)).toBe(false);
+        expect(it.state.locates.find(l => l.request === 1).draw).toEqual(draw);
+        expect(it.state.locates.find(l => l.request === 2).draw).toBeNull();
     });
 });

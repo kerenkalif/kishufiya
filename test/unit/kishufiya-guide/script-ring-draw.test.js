@@ -6,6 +6,17 @@
 import {attachGuide, handleGuide} from '../../../src/components/kishufiya-guide/guide.js';
 import {VIEW_IDLE_MS} from '../../../src/components/kishufiya-guide/detect.js';
 
+// What the page says to draw (`draw`, draw-mark.js; platform drawOrder): the guide of an action rings red - with an arrow at a block, none
+// at a whole script -, the soft mark of a window's words is purple and rings the way red, a located ask and a quiet one draw nothing.
+const RED = '#e53935';
+const NOTHING = {style: 'none', colour: null, arrow: false};
+const ONLY_THE_WAY = {style: 'ring', colour: RED, arrow: false};
+const RING_AT_BLOCK = {at: {style: 'ring', colour: RED, arrow: true}, way: ONLY_THE_WAY};
+const RING_AT_SCRIPT = {at: {style: 'ring', colour: RED, arrow: false}, way: ONLY_THE_WAY};
+const SOFT = {at: {style: 'soft', colour: '#6a1b9a', arrow: false}, way: ONLY_THE_WAY};
+const LOCATED = {at: NOTHING, way: NOTHING};
+const QUIET = {at: NOTHING, way: NOTHING};
+
 // the CSS module's class names as themselves, to find the guide's parts by them
 jest.mock('../../../src/components/kishufiya-guide/guide.css', () => ({
     layer: 'layer', veil: 'veil', note: 'note', ring: 'ring', flash: 'flash', bubble: 'bubble', text: 'text', arrow: 'arrow',
@@ -19,7 +30,8 @@ const element = () => {
     const classes = new Set();
     const attributes = new Map();
     const el = {
-        style: {},
+        // the mark's colour is set as CSS variables on the ring (guide.js setSoftColour)
+        style: {setProperty(name, value) { this[name] = value; }, removeProperty(name) { delete this[name]; }},
         children: [],
         textContent: '',
         offsetWidth: 0,
@@ -156,7 +168,7 @@ beforeEach(() => {
 
 describe('the ring around a whole script', () => {
     test('around all of the script, with no arrow and no words - even when words are sent', () => {
-        handleGuide({type: 'guide', id: 1, target: SCRIPT, text: 'words for a bubble'});
+        handleGuide({type: 'guide', id: 1, target: SCRIPT, draw: RING_AT_SCRIPT, text: 'words for a bubble'});
         jest.advanceTimersByTime(50);
         // the script's box, 4px out on every side as a block's ring is
         expect(ringBox()).toEqual({left: 296, top: 96, width: 268, height: 200});
@@ -200,7 +212,7 @@ describe('the ring around a whole script', () => {
 
 describe('a block\'s ring is as before', () => {
     test('a block of the same script without script: true - its own row, and the arrow beside the script', () => {
-        handleGuide({type: 'guide', id: 2, target: {blockId: 'turn', in: 'code', sprite: 'Cat'}});
+        handleGuide({type: 'guide', id: 2, target: {blockId: 'turn', in: 'code', sprite: 'Cat'}, draw: RING_AT_BLOCK});
         jest.advanceTimersByTime(50);
         expect(ringBox()).toEqual({left: 312, top: 168, width: 252, height: 48});
         expect(showing('pointer')).toBe(true);
@@ -210,7 +222,7 @@ describe('a block\'s ring is as before', () => {
         expect(part('ring').classList.contains('louder')).toBe(true);
     });
     test('...and a script after it: the arrow and the louder ring are gone at once', () => {
-        handleGuide({type: 'guide', id: 3, target: SCRIPT});
+        handleGuide({type: 'guide', id: 3, target: SCRIPT, draw: RING_AT_SCRIPT});
         jest.advanceTimersByTime(50);
         expect(showing('pointer')).toBe(false);
         expect(part('ring').classList.contains('louder')).toBe(false);
@@ -218,12 +230,12 @@ describe('a block\'s ring is as before', () => {
         expect(lastAt()).toMatchObject({id: 3, via: 'script', arrow: null});
     });
     test('pointer: false - the ring stays, the arrow is neither drawn nor told; absent: drawn as ever', () => {
-        handleGuide({type: 'guide', id: 5, target: {blockId: 'turn', in: 'code', sprite: 'Cat'}, pointer: false});
+        handleGuide({type: 'guide', id: 5, target: {blockId: 'turn', in: 'code', sprite: 'Cat'}, draw: RING_AT_BLOCK, pointer: false});
         jest.advanceTimersByTime(50);
         expect(showing('pointer')).toBe(false);
         expect(ringBox()).toEqual({left: 312, top: 168, width: 252, height: 48});
         expect(lastAt()).toMatchObject({id: 5, via: 'block', arrow: null});
-        handleGuide({type: 'guide', id: 6, target: {blockId: 'turn', in: 'code', sprite: 'Cat'}});
+        handleGuide({type: 'guide', id: 6, target: {blockId: 'turn', in: 'code', sprite: 'Cat'}, draw: RING_AT_BLOCK});
         jest.advanceTimersByTime(50);
         expect(showing('pointer')).toBe(true);
         expect(lastAt()).toMatchObject({id: 6, arrow: 'left'});
@@ -236,7 +248,7 @@ describe('a script out of the code area\'s view: the code scrolls as for a block
         onCentre = () => {
             drawn = true;
         };
-        handleGuide({type: 'guide', id: 4, target: SCRIPT});
+        handleGuide({type: 'guide', id: 4, target: SCRIPT, draw: RING_AT_SCRIPT});
         jest.advanceTimersByTime(50);
         expect(centred).toEqual(['hat']);
         expect(part('ring').style.display).toBe('none');
@@ -253,7 +265,7 @@ describe('cut to the code area: never over the tabs, the palette or off the scre
         onCentre = () => {
             scriptAt = rect(300, -200, 560, 1000); // centred: its middle in view
         };
-        handleGuide({type: 'guide', id: 5, target: SCRIPT});
+        handleGuide({type: 'guide', id: 5, target: SCRIPT, draw: RING_AT_SCRIPT});
         jest.advanceTimersByTime(50);
         expect(centred).toEqual(['hat']);
         jest.advanceTimersByTime(1000);
@@ -272,7 +284,7 @@ describe('cut to the code area: never over the tabs, the palette or off the scre
     });
     test('going on past the bottom only: open there alone', () => {
         scriptAt = rect(300, 500, 560, 900);
-        handleGuide({type: 'guide', id: 6, target: SCRIPT});
+        handleGuide({type: 'guide', id: 6, target: SCRIPT, draw: RING_AT_SCRIPT});
         jest.advanceTimersByTime(250);
         expect(ringBox()).toEqual({left: 296, top: 496, width: 268, height: 204});
         expect(part('ring').getAttribute('data-open')).toBe('bottom');
@@ -280,14 +292,14 @@ describe('cut to the code area: never over the tabs, the palette or off the scre
     });
     test('going on under the palette\'s side: cut at the code area\'s edge, open there', () => {
         scriptAt = rect(700, 100, 1000, 300);
-        handleGuide({type: 'guide', id: 7, target: SCRIPT});
+        handleGuide({type: 'guide', id: 7, target: SCRIPT, draw: RING_AT_SCRIPT});
         jest.advanceTimersByTime(250);
         expect(ringBox()).toEqual({left: 696, top: 96, width: 204, height: 208});
         expect(part('ring').getAttribute('data-open')).toBe('right');
     });
     test('only its 4px past the edge: the ring stops at the edge, closed - the script ends in view, no scroll', () => {
         scriptAt = rect(300, 2, 560, 200);
-        handleGuide({type: 'guide', id: 8, target: SCRIPT});
+        handleGuide({type: 'guide', id: 8, target: SCRIPT, draw: RING_AT_SCRIPT});
         jest.advanceTimersByTime(250);
         expect(centred).toEqual([]);
         expect(ringBox()).toEqual({left: 296, top: 0, width: 268, height: 204});
@@ -297,7 +309,7 @@ describe('cut to the code area: never over the tabs, the palette or off the scre
     });
     test('nothing of it in the code area after the scroll: no ring, and told missing as out of view', () => {
         scriptAt = rect(950, 100, 1100, 300);
-        handleGuide({type: 'guide', id: 9, target: SCRIPT});
+        handleGuide({type: 'guide', id: 9, target: SCRIPT, draw: RING_AT_SCRIPT});
         jest.advanceTimersByTime(900);
         expect(centred).toEqual(['hat']);
         expect(part('ring').style.display).toBe('none');
@@ -308,11 +320,11 @@ describe('cut to the code area: never over the tabs, the palette or off the scre
     });
     test('a block\'s ring after a cut script: no open side left on it', () => {
         scriptAt = rect(300, -200, 560, 1000);
-        handleGuide({type: 'guide', id: 10, target: SCRIPT});
+        handleGuide({type: 'guide', id: 10, target: SCRIPT, draw: RING_AT_SCRIPT});
         jest.advanceTimersByTime(250);
         expect(part('ring').getAttribute('data-open')).toBe('top bottom');
         expect(part('ring').getAttribute('data-edge')).toBe('top bottom');
-        handleGuide({type: 'guide', id: 11, target: {blockId: 'turn', in: 'code', sprite: 'Cat'}});
+        handleGuide({type: 'guide', id: 11, target: {blockId: 'turn', in: 'code', sprite: 'Cat'}, draw: RING_AT_BLOCK});
         jest.advanceTimersByTime(50);
         expect(part('ring').getAttribute('data-open')).toBeNull();
         expect(part('ring').getAttribute('data-edge')).toBeNull();
@@ -326,7 +338,7 @@ describe('cut to the code area: never over the tabs, the palette or off the scre
     test('past every side (taller and wider than the view): its sides drawn at the area\'s edge, open at the top and the ' +
         'bottom - open all round, no line was drawn while guide-at told it seen (review 2026-11-08)', () => {
         scriptAt = rect(-100, -200, 1000, 1000);
-        handleGuide({type: 'guide', id: 12, target: SCRIPT});
+        handleGuide({type: 'guide', id: 12, target: SCRIPT, draw: RING_AT_SCRIPT});
         jest.advanceTimersByTime(250);
         expect(ringBox()).toEqual({left: 0, top: 0, width: 900, height: 700});
         expect(part('ring').getAttribute('data-open')).toBe('top bottom');
@@ -341,7 +353,7 @@ describe('cut to the code area: never over the tabs, the palette or off the scre
 describe('every marking tells, and marks, only the part seen', () => {
     test('the soft mark (locate and highlight, a why window\'s): cut there as the red ring is, open where it goes on', () => {
         scriptAt = rect(300, -200, 560, 1000);
-        handleGuide({type: 'guide', id: 30, target: SCRIPT, locate: true, highlight: true});
+        handleGuide({type: 'guide', id: 30, target: SCRIPT, draw: SOFT});
         jest.advanceTimersByTime(250);
         expect(part('ring').classList.contains('soft')).toBe(true);
         expect(ringBox()).toEqual({left: 296, top: 0, width: 268, height: 700});
@@ -356,7 +368,7 @@ describe('every marking tells, and marks, only the part seen', () => {
         });
     });
     test('...all of it in view: 4px out on every side, nothing open', () => {
-        handleGuide({type: 'guide', id: 31, target: SCRIPT, locate: true, highlight: true});
+        handleGuide({type: 'guide', id: 31, target: SCRIPT, draw: SOFT});
         jest.advanceTimersByTime(250);
         expect(part('ring').classList.contains('soft')).toBe(true);
         expect(ringBox()).toEqual({left: 296, top: 96, width: 268, height: 200});
@@ -365,7 +377,7 @@ describe('every marking tells, and marks, only the part seen', () => {
     });
     test('...cut only by its 4px margin: nothing open, yet on the edge - its glow kept off the tabs (data-edge)', () => {
         scriptAt = rect(300, 2, 560, 200);
-        handleGuide({type: 'guide', id: 37, target: SCRIPT, locate: true, highlight: true});
+        handleGuide({type: 'guide', id: 37, target: SCRIPT, draw: SOFT});
         jest.advanceTimersByTime(250);
         expect(part('ring').classList.contains('soft')).toBe(true);
         expect(ringBox()).toEqual({left: 296, top: 0, width: 268, height: 204});
@@ -374,14 +386,14 @@ describe('every marking tells, and marks, only the part seen', () => {
     });
     test('located alone: nothing drawn at it, the part seen told', () => {
         scriptAt = rect(300, -200, 560, 1000);
-        handleGuide({type: 'guide', id: 32, target: SCRIPT, locate: true});
+        handleGuide({type: 'guide', id: 32, target: SCRIPT, draw: LOCATED});
         jest.advanceTimersByTime(250);
         expect(part('ring').style.display).toBe('none');
         expect(lastAt()).toMatchObject({id: 32, rect: {left: 300, top: 0, width: 260, height: 700}, via: 'script', arrow: null});
     });
     test('quiet: nothing drawn or scrolled, the part seen told', () => {
         scriptAt = rect(300, 500, 560, 1700);
-        handleGuide({type: 'guide', id: 33, target: SCRIPT, quiet: true});
+        handleGuide({type: 'guide', id: 33, target: SCRIPT, draw: QUIET});
         jest.advanceTimersByTime(250);
         expect(centred).toEqual([]);
         expect(part('ring').style.display).toBe('none');
@@ -390,7 +402,7 @@ describe('every marking tells, and marks, only the part seen', () => {
     test('quiet, all of it under the palette: told not there (no rect), never missing (quiet keeps out of view to ' +
         'itself), the code scrolled to it (keep-visible, 29.11: only the view moves)', () => {
         scriptAt = rect(950, 100, 1100, 300);
-        handleGuide({type: 'guide', id: 34, target: SCRIPT, quiet: true});
+        handleGuide({type: 'guide', id: 34, target: SCRIPT, draw: QUIET});
         jest.advanceTimersByTime(VIEW_IDLE_MS + 300);
         expect(centred).toEqual(['hat']);
         expect(lastAt()).toMatchObject({id: 34, rect: null});
@@ -398,10 +410,10 @@ describe('every marking tells, and marks, only the part seen', () => {
     });
     test('a red ring after a cut soft mark: red, and cut as its own script is', () => {
         scriptAt = rect(300, -200, 560, 1000);
-        handleGuide({type: 'guide', id: 35, target: SCRIPT, locate: true, highlight: true});
+        handleGuide({type: 'guide', id: 35, target: SCRIPT, draw: SOFT});
         jest.advanceTimersByTime(250);
         scriptAt = null;
-        handleGuide({type: 'guide', id: 36, target: SCRIPT});
+        handleGuide({type: 'guide', id: 36, target: SCRIPT, draw: RING_AT_SCRIPT});
         jest.advanceTimersByTime(250);
         expect(part('ring').classList.contains('soft')).toBe(false);
         expect(part('ring').getAttribute('data-open')).toBeNull();
@@ -418,22 +430,22 @@ describe('the code scrolls to a script only when it is not seen as well as it ca
         onCentre = () => {
             scriptAt = rect(300, -250, 560, 950);
         };
-        handleGuide({type: 'guide', id: 40, target: SCRIPT});
+        handleGuide({type: 'guide', id: 40, target: SCRIPT, draw: RING_AT_SCRIPT});
         jest.advanceTimersByTime(250);
         expect(centred).toEqual(['hat']);
-        handleGuide({type: 'guide', id: 40, target: SCRIPT});
+        handleGuide({type: 'guide', id: 40, target: SCRIPT, draw: RING_AT_SCRIPT});
         jest.advanceTimersByTime(250);
         expect(centred).toEqual(['hat']);
         expect(ringBox()).toEqual({left: 296, top: 0, width: 268, height: 700});
     });
     test('the child scrolled in it, up to its hat or down to its end, and a guide for it comes: the code stays', () => {
         scriptAt = rect(300, 40, 560, 1240);
-        handleGuide({type: 'guide', id: 41, target: SCRIPT});
+        handleGuide({type: 'guide', id: 41, target: SCRIPT, draw: RING_AT_SCRIPT});
         jest.advanceTimersByTime(250);
         expect(ringBox()).toEqual({left: 296, top: 36, width: 268, height: 664});
         expect(part('ring').getAttribute('data-open')).toBe('bottom');
         scriptAt = rect(300, -800, 560, 400);
-        handleGuide({type: 'guide', id: 42, target: SCRIPT});
+        handleGuide({type: 'guide', id: 42, target: SCRIPT, draw: RING_AT_SCRIPT});
         jest.advanceTimersByTime(250);
         expect(ringBox()).toEqual({left: 296, top: 0, width: 268, height: 404});
         expect(part('ring').getAttribute('data-open')).toBe('top');
@@ -441,7 +453,7 @@ describe('the code scrolls to a script only when it is not seen as well as it ca
     });
     test('...scrolled away from it, little of it left in view: scrolled to it again, as a block is', () => {
         scriptAt = rect(300, -1000, 560, 200);
-        handleGuide({type: 'guide', id: 43, target: SCRIPT});
+        handleGuide({type: 'guide', id: 43, target: SCRIPT, draw: RING_AT_SCRIPT});
         jest.advanceTimersByTime(250);
         expect(centred).toEqual(['hat']);
     });
@@ -452,7 +464,7 @@ describe('the code scrolls to a script only when it is not seen as well as it ca
 describe('seen well once, the child\'s own scrolling is left alone', () => {
     test('seen at the first look, then the child scrolls it to a quarter of the view: no scroll back to it', () => {
         scriptAt = rect(300, 0, 560, 1400); // longer than the view, filling it
-        handleGuide({type: 'guide', id: 44, target: SCRIPT});
+        handleGuide({type: 'guide', id: 44, target: SCRIPT, draw: RING_AT_SCRIPT});
         jest.advanceTimersByTime(250);
         expect(centred).toEqual([]);
         scriptAt = rect(300, -1225, 560, 175); // the child scrolled: a quarter of the view is the script now
@@ -462,7 +474,7 @@ describe('seen well once, the child\'s own scrolling is left alone', () => {
         expect(part('ring').getAttribute('data-open')).toBe('top');
     });
     test('...a script that fits, all of it in view at first, scrolled half out by the child: no scroll back either', () => {
-        handleGuide({type: 'guide', id: 45, target: SCRIPT});
+        handleGuide({type: 'guide', id: 45, target: SCRIPT, draw: RING_AT_SCRIPT});
         jest.advanceTimersByTime(250);
         dy = -200;
         jest.advanceTimersByTime(1000);
@@ -471,7 +483,7 @@ describe('seen well once, the child\'s own scrolling is left alone', () => {
         expect(lastAt().rect).toEqual({left: 300, top: 0, width: 260, height: 92});
     });
     test('...and once the child has stood still for the idle time, the code is brought back to it (keep-visible, 29.11)', () => {
-        handleGuide({type: 'guide', id: 46, target: SCRIPT});
+        handleGuide({type: 'guide', id: 46, target: SCRIPT, draw: RING_AT_SCRIPT});
         jest.advanceTimersByTime(250);
         dy = -600; // scrolled away, out of the view
         jest.advanceTimersByTime(VIEW_IDLE_MS - 300);
@@ -480,12 +492,44 @@ describe('seen well once, the child\'s own scrolling is left alone', () => {
         expect(centred).toEqual(['hat']);
     });
     test('...but never while a block is in the hand of the child', () => {
-        handleGuide({type: 'guide', id: 47, target: SCRIPT});
+        handleGuide({type: 'guide', id: 47, target: SCRIPT, draw: RING_AT_SCRIPT});
         jest.advanceTimersByTime(250);
         dy = -600;
         ws.isDragging = () => true;
         jest.advanceTimersByTime(VIEW_IDLE_MS * 3);
         expect(centred).toEqual([]);
         delete ws.isDragging;
+    });
+});
+
+// guide-at says what was drawn (`drawn`) and the way found (`way`, null: the target itself): SPEC-editor-base 3.2.1
+describe('guide-at says the mark drawn and the way found', () => {
+    test('a ring in sight: drawn ring, the colour sent, no way', () => {
+        handleGuide({type: 'guide', id: 50, target: SCRIPT, draw: RING_AT_SCRIPT});
+        jest.advanceTimersByTime(250);
+        expect(lastAt()).toMatchObject({id: 50, way: null, drawn: {style: 'ring', colour: RED}});
+        expect(part('ring').style['--mark-line']).toBe(RED);
+    });
+    test('a soft mark in sight: drawn soft, in its colour', () => {
+        handleGuide({type: 'guide', id: 51, target: SCRIPT, draw: SOFT});
+        jest.advanceTimersByTime(250);
+        expect(lastAt()).toMatchObject({id: 51, way: null, drawn: {style: 'soft', colour: '#6a1b9a'}});
+    });
+    test('nothing to draw: drawn none', () => {
+        handleGuide({type: 'guide', id: 52, target: SCRIPT, draw: QUIET});
+        jest.advanceTimersByTime(250);
+        expect(lastAt()).toMatchObject({id: 52, way: null, drawn: {style: 'none', colour: null}});
+    });
+    test('a style the editor does not know: nothing drawn, guide-missing unsupported, once', () => {
+        handleGuide({type: 'guide', id: 53, target: SCRIPT, draw: {at: {style: 'sparkle', colour: RED, arrow: true}, way: ONLY_THE_WAY}});
+        jest.advanceTimersByTime(600);
+        expect(part('ring').style.display).toBe('none');
+        expect(told.filter(msg => msg.type === 'guide-missing' && msg.id === 53)).toMatchObject([{reason: 'unsupported'}]);
+    });
+    test('no draw at all is the same: nothing drawn, unsupported', () => {
+        handleGuide({type: 'guide', id: 54, target: SCRIPT});
+        jest.advanceTimersByTime(600);
+        expect(part('ring').style.display).toBe('none');
+        expect(told.filter(msg => msg.type === 'guide-missing' && msg.id === 54)).toMatchObject([{reason: 'unsupported'}]);
     });
 });
