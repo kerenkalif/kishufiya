@@ -18,6 +18,8 @@ import {
 } from '../reducers/color-picker';
 
 import {setHighQualityPenState} from '../reducers/tw';
+import StageLayering from 'scratch-vm/src/engine/stage-layering';
+import {registerDragSurface, putSpriteBack} from '../components/kishufiya-guide/drag-surface.js';
 
 const colorPickerRadius = 20;
 const dragThreshold = 3; // Same as the block drag threshold
@@ -36,6 +38,7 @@ class Stage extends React.Component {
             'onMouseDown',
             'onStartDrag',
             'onStopDrag',
+            'putDragBack',
             'onWheel',
             'onContextMenu',
             'updateRect',
@@ -94,6 +97,8 @@ class Stage extends React.Component {
         this.updateRect();
         this.renderer.resize(this.rect.width, this.rect.height);
         this.props.vm.runtime.addListener('QUESTION', this.questionListener);
+        // כישופייה: a freeze takes a drag in progress back (components/kishufiya-guide/drag-surface.js)
+        this.unregisterDragSurface = registerDragSurface({held: () => this.state.isDragging, putBack: this.putDragBack});
     }
     shouldComponentUpdate (nextProps, nextState) {
         return this.props.stageSize !== nextProps.stageSize ||
@@ -118,6 +123,7 @@ class Stage extends React.Component {
         this.renderer.resize(this.rect.width, this.rect.height);
     }
     componentWillUnmount () {
+        if (this.unregisterDragSurface) this.unregisterDragSurface();
         this.detachMouseEvents(this.canvas);
         this.detachRectEvents();
         this.stopColorPickingLoop();
@@ -396,6 +402,11 @@ class Stage extends React.Component {
         // Do not start drag unless in editor drag mode or target is draggable
         if (!(this.props.useEditorDragStyle || target.draggable)) return;
 
+        // כישופייה: what the drag started from, for a freeze to take it back to (drag-surface.js putSpriteBack)
+        this.dragOrigin = {
+            x: target.x, y: target.y, visible: target.visible, layer: target.getLayerOrder(), drawableID: target.drawableID
+        };
+
         // Dragging always brings the target to the front
         target.goToFront();
 
@@ -447,6 +458,21 @@ class Stage extends React.Component {
         } else {
             commonStopDragActions();
         }
+    }
+    // כישופייה: a freeze while a sprite is dragged: the sprite goes back to where the drag found it (place, layer, shown or not), the
+    // drag ends without a drop, and the mouse is let go of for the game (components/kishufiya-guide/drag-surface.js)
+    putDragBack () {
+        if (!this.state.isDragging) return;
+        const dragId = this.state.dragId;
+        const at = this.state.mouseDownPosition || [0, 0];
+        this.cancelMouseDownTimeout();
+        putSpriteBack(this.props.vm, dragId, this.dragOrigin, StageLayering.SPRITE_LAYER);
+        if (this.props.useEditorDragStyle) this.clearDragCanvas();
+        this.setState({isDragging: false, dragOffset: null, dragId: null, mouseDown: false, mouseDownPosition: null});
+        this.props.vm.postIOData('mouse', {
+            isDown: false, x: at[0], y: at[1], canvasWidth: this.rect.width, canvasHeight: this.rect.height, wasDragged: true
+        });
+        this.props.vm.renderer.draw();
     }
     setDragCanvas (canvas) {
         this.dragCanvas = canvas;

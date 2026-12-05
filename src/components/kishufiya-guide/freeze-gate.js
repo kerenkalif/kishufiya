@@ -30,18 +30,25 @@ export const blockedInFreeze = (frozen, type, where) => {
     return true;
 };
 
+// A finger lifted is in changedTouches (touches no longer holds it, and with two fingers holds the other one).
 export const pointOf = e => {
-    const p = (e.touches && e.touches[0]) || (e.changedTouches && e.changedTouches[0]) || e;
+    const lifted = e.type === 'touchend' || e.type === 'touchcancel';
+    const [first, second] = lifted ? [e.changedTouches, e.touches] : [e.touches, e.changedTouches];
+    const p = (first && first[0]) || (second && second[0]) || e;
     return typeof p.clientX === 'number' ? {x: p.clientX, y: p.clientY} : null;
 };
 
-// → the handler. `getFrozen`, `whereOf(e)` are read at every event, so `freeze off` takes nothing off.
-export const installFreezeGate = (win, getFrozen, whereOf) => {
+const LIFTS = new Set(['pointerup', 'pointercancel', 'touchend', 'touchcancel', 'mouseup']);
+
+// → the handler. `getFrozen`, `whereOf(e)` are read at every event, so `freeze off` takes nothing off. `onLift(e)`: a lift the gate
+// stopped (the pointer-hold and hand watchers sit behind the gate, so they never see it): told, so nothing is left held.
+export const installFreezeGate = (win, getFrozen, whereOf, onLift = null) => {
     const gate = e => {
         const frozen = getFrozen();
         if (!frozen || !blockedInFreeze(frozen, e.type, frozen.spotlight ? whereOf(e) : null)) return;
         e.preventDefault();
         e.stopImmediatePropagation();
+        if (onLift && LIFTS.has(e.type)) onLift(e);
     };
     for (const type of FROZEN_EVENTS) win.addEventListener(type, gate, {capture: true, passive: false});
     return gate;

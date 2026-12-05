@@ -7,8 +7,12 @@ import fs from 'fs';
 import path from 'path';
 import {FROZEN_EVENTS, blockedInFreeze, installFreezeGate, pointOf, endDragForFreeze} from '../../../src/components/kishufiya-guide/freeze-gate.js';
 import {isPick, pressOn} from '../../../src/components/kishufiya-guide/pick-press.js';
-import {trackHand, surfaceDragHeld, clearHand} from '../../../src/components/kishufiya-guide/child-hand.js';
-import {dragHand} from '../../../src/components/kishufiya-guide/drag-hand.js';
+import {trackHand, handHeld, surfaceDragHeld, clearHand} from '../../../src/components/kishufiya-guide/child-hand.js';
+import {trackPointer, pointerHeld, clearPointers} from '../../../src/components/kishufiya-guide/pointer-hold.js';
+import {letGoOfLift, letGoOfAll} from '../../../src/components/kishufiya-guide/freeze-release.js';
+import {dragHand, rememberDrag} from '../../../src/components/kishufiya-guide/drag-hand.js';
+import {registerDragSurface, dragSurfaceHeld, putDragSurfacesBack, putSpriteBack, putTileBack, OFF_PLACE}
+    from '../../../src/components/kishufiya-guide/drag-surface.js';
 
 const editor = () => {
     const gates = new Map();
@@ -83,6 +87,9 @@ describe('freeze', () => {
         expect(pointOf({touches: [{clientX: 5, clientY: 6}]})).toEqual({x: 5, y: 6});
         expect(pointOf({changedTouches: [{clientX: 7, clientY: 8}], touches: []})).toEqual({x: 7, y: 8});
         expect(pointOf({type: 'keydown'})).toBeNull();
+        // a finger lifted is in changedTouches; with two fingers touches still holds the other one
+        expect(pointOf({type: 'touchend', touches: [{clientX: 1, clientY: 1}], changedTouches: [{clientX: 9, clientY: 9}]})).toEqual({x: 9, y: 9});
+        expect(pointOf({type: 'touchstart', touches: [{clientX: 1, clientY: 1}], changedTouches: [{clientX: 9, clientY: 9}]})).toEqual({x: 1, y: 1});
     });
 
     test('freeze: guide.js installs the gate once, before its own listeners, and has no second swallow of its own', () => {
@@ -96,7 +103,7 @@ describe('freeze', () => {
         const it = editor();
         it.frozen = {spotlight: true};
         const inHole = {x: 200, y: 200};
-        // a click: the press and the release over the code reach the editor (the pick is told on the press)
+        // a click: the press and the release over the code reach the editor (the pick is told on the release, pick-press.js)
         for (const type of ['pointerdown', 'mousedown', 'touchstart', 'pointerup', 'mouseup', 'touchend', 'click']) {
             expect(it.send(type, inHole)).toBe(true);
         }
@@ -104,82 +111,225 @@ describe('freeze', () => {
         for (const type of ['pointermove', 'mousemove', 'touchmove', 'dragstart']) expect(it.send(type, inHole)).toBe(false);
     });
 
-    test('freeze: a drag in progress goes back', () => {
-        const calls = [];
-        expect(endDragForFreeze({inHand: () => false, putBack: () => calls.push('back')})).toBe(false);
-        expect(calls).toEqual([]);
-        expect(endDragForFreeze({inHand: () => true, putBack: () => calls.push('back')})).toBe(true);
-        expect(calls).toEqual(['back']);
-        // Blockly: a block carried is cancelled and its drag undone (a made block removed, a taken one back in its place)
+    // ---- a drag cut by a freeze is taken back to what it started from, with no input replayed and no undo ----
+
+    // A block in a fake Blockly: `kind` is where the drag found it: 'stack' (hung on a connection), 'loose' (alone at 40,50), 'palette'.
+    // `lands`: where the drop of the cut gesture leaves it ('elsewhere': hung on another connection, 'loose': let go at 300,300).
+    const blockDrag = (kind, lands = 'elsewhere') => {
         const log = [];
-        const gesture = {isDragging: () => true, isDraggingBlock_: true, blockDragger_: {wasOutside_: false}, cancel: () => log.push('cancel')};
-        const ws = {currentGesture_: gesture, undo: redo => log.push('undo' + redo), getFlyout: () => null};
-        expect(dragHand(() => ws).inHand()).toBe(true);
-        dragHand(() => ws).putBack();
-        expect(log).toEqual(['cancel', 'undofalse']);
-        // a block from the palette is the palette workspace's gesture
-        log.length = 0;
-        const flyoutWs = {currentGesture_: gesture};
-        const main = {currentGesture_: null, undo: redo => log.push('undo' + redo), getFlyout: () => ({getWorkspace: () => flyoutWs})};
-        dragHand(() => main).putBack();
-        expect(log).toEqual(['cancel', 'undofalse']);
-        // let go outside the window it undoes itself: no second undo; a scroll of the code is cancelled, nothing to undo
-        log.length = 0;
-        gesture.blockDragger_.wasOutside_ = true;
-        dragHand(() => ws).putBack();
-        expect(log).toEqual(['cancel']);
-        log.length = 0;
+        const slot = {name: 'slot', connect: own => { own.targetConnection = slot; block.parent = {}; log.push('connect'); }};
+        const other = {name: 'other'};
+        let at = {x: 40, y: 50};
+        let dragging = false;
+        const own = {targetConnection: kind === 'stack' ? slot : null};
+        const block = {
+            workspace: {isFlyout: kind === 'palette'}, previousConnection: own, parent: kind === 'stack' ? {} : null,
+            getParent: () => block.parent,
+            unplug: heal => { block.parent = null; own.targetConnection = null; log.push('unplug' + heal); },
+            getRelativeToSurfaceXY: () => at,
+            moveBy: (dx, dy) => { at = {x: at.x + dx, y: at.y + dy}; log.push('moveBy'); },
+            dispose: heal => { block.workspace = null; log.push('dispose' + heal); }
+        };
+        const gesture = {
+            targetBlock_: block, isDraggingBlock_: true, mouseDownXY_: {x: 11, y: 22}, isDragging: () => dragging,
+            currentDragDeltaXY_: {x: 0, y: 0}, mostRecentEvent_: {clientX: 500, clientY: 500},
+            cancel: () => {
+                log.push('cancel');
+                gesture.at = {delta: gesture.currentDragDeltaXY_, event: gesture.mostRecentEvent_};
+                if (kind === 'palette') return;
+                if (lands === 'elsewhere') { own.targetConnection = other; block.parent = {}; } else at = {x: 300, y: 300};
+            }
+        };
+        const undoStack = ['the child\'s earlier action'];
+        const ws = {currentGesture_: gesture, getFlyout: () => null, undo: () => { log.push('undo'); undoStack.pop(); }};
+        // Blockly starts the drag on a later move: the block is cut from its stack, then it is carried
+        const start = () => {
+            if (kind === 'stack') { block.parent = null; own.targetConnection = null; }
+            dragging = true;
+            at = {x: 200, y: 200};
+        };
+        return {ws, gesture, block, slot, log, undoStack, start, at: () => at};
+    };
+
+    test('freeze: a cut drag leaves the earlier action in place', () => {
+        for (const [kind, lands] of [['stack', 'elsewhere'], ['stack', 'loose'], ['loose', 'loose'], ['palette', 'loose']]) {
+            const d = blockDrag(kind, lands);
+            rememberDrag(() => d.ws); // the press is seen before the first move
+            d.start();
+            expect(dragHand(() => d.ws).inHand()).toBe(true);
+            dragHand(() => d.ws).putBack();
+            // the child's previous action is still the last thing done: nothing was undone
+            expect(d.undoStack).toEqual(['the child\'s earlier action']);
+            expect(d.log).not.toContain('undo');
+            // no input was replayed: the gesture ends once, where the block began (no distance, the place of the press)
+            expect(d.log.filter(x => x === 'cancel')).toHaveLength(1);
+            expect(d.gesture.at.delta).toEqual({x: 0, y: 0});
+            expect(d.gesture.at.event).toEqual({clientX: 11, clientY: 22});
+        }
+    });
+
+    test('freeze: a cut block drag is back on its connection', () => {
+        // out of a stack, dropped on another connection: off it, onto its own
+        let d = blockDrag('stack', 'elsewhere');
+        rememberDrag(() => d.ws);
+        d.start();
+        dragHand(() => d.ws).putBack();
+        expect(d.block.previousConnection.targetConnection).toBe(d.slot);
+        expect(d.log).toEqual(['cancel', 'unplugfalse', 'connect']);
+        // dropped back on its own connection by the gesture: nothing more to do
+        d = blockDrag('stack', 'elsewhere');
+        rememberDrag(() => d.ws);
+        d.start();
+        d.gesture.cancel = () => { d.log.push('cancel'); d.block.previousConnection.targetConnection = d.slot; d.block.parent = {}; };
+        dragHand(() => d.ws).putBack();
+        expect(d.log).toEqual(['cancel']);
+        // a loose block comes back to its place, alone
+        d = blockDrag('loose', 'loose');
+        rememberDrag(() => d.ws);
+        d.start();
+        dragHand(() => d.ws).putBack();
+        expect(d.at()).toEqual({x: 40, y: 50});
+        // a block made from the palette is gone, with what hung from it
+        d = blockDrag('palette');
+        rememberDrag(() => d.ws);
+        d.block.workspace = {isFlyout: false}; // the drag made a new block in the code area
+        d.start();
+        dragHand(() => d.ws).putBack();
+        expect(d.log).toEqual(['cancel', 'disposetrue']);
+        // a drag whose start was not seen (the gesture was already dragging) is ended where it is, and still nothing is undone
+        d = blockDrag('stack', 'loose');
+        d.start();
+        rememberDrag(() => d.ws);
+        dragHand(() => d.ws).putBack();
+        expect(d.log).toEqual(['cancel']);
+        expect(d.undoStack).toHaveLength(1);
+        // a scroll of the code area is a gesture with no block: ended, nothing else
+        const log = [];
         const scroll = {isDragging: () => true, isDraggingBlock_: false, cancel: () => log.push('cancel')};
-        dragHand(() => ({currentGesture_: scroll, undo: () => log.push('undo')})).putBack();
+        dragHand(() => ({currentGesture_: scroll, undo: () => log.push('undo'), getFlyout: () => null})).putBack();
         expect(log).toEqual(['cancel']);
         // nothing in the hand, nothing done
         expect(dragHand(() => ({currentGesture_: null})).inHand()).toBe(false);
         expect(dragHand(() => null).inHand()).toBe(false);
     });
 
-    test('freeze: guide.js ends a drag in progress when the freeze starts', () => {
-        const source = fs.readFileSync(path.join(__dirname, '../../../src/components/kishufiya-guide/guide.js'), 'utf8');
-        expect(source).toMatch(/endDragForFreeze\(dragHand\(workspace, \{held: surfaceDragHeld, release: clearHand\}\)\);\s*state\.frozen = msg;/);
+    // a fake vm with one sprite that a drag moves the way the stage does it in a running game (no editor drag style)
+    const gameWithSprite = () => {
+        const sprite = {x: 50, y: 60, visible: true, layer: 3, dragging: false};
+        const calls = [];
+        const vm = {
+            postSpriteInfo: info => {
+                calls.push(['post', info]);
+                if (typeof info.x === 'number') { sprite.x = info.x; sprite.y = info.y; }
+                if (typeof info.visible === 'boolean') sprite.visible = info.visible;
+            },
+            stopDrag: id => { sprite.dragging = false; calls.push(['stopDrag', id]); },
+            renderer: {setDrawableOrder: (id, layer, group) => { sprite.layer = layer; calls.push(['order', id, layer, group]); }}
+        };
+        return {sprite, vm, calls};
+    };
+
+    test('freeze: a sprite of a running game is not moved', () => {
+        const {sprite, vm, calls} = gameWithSprite();
+        const docEvents = [];
+        const doc = {dispatchEvent: e => docEvents.push(e)};
+        const origin = {x: sprite.x, y: sprite.y, visible: true, layer: sprite.layer, drawableID: 7};
+        // the child drags it: it follows the pointer, to the front
+        sprite.x = -30;
+        sprite.y = 10;
+        sprite.layer = 9;
+        sprite.dragging = true;
+        let held = true;
+        const off = registerDragSurface({held: () => held, putBack: () => { putSpriteBack(vm, 'sprite-1', origin, 'sprite'); held = false; }});
+        expect(dragSurfaceHeld()).toBe(true);
+        expect(dragHand(() => null, {held: dragSurfaceHeld, putBack: putDragSurfacesBack}).inHand()).toBe(true);
+        endDragForFreeze(dragHand(() => null, {held: dragSurfaceHeld, putBack: putDragSurfacesBack}));
+        // where the drag found it, and nothing was thrown anywhere on the way
+        expect([sprite.x, sprite.y, sprite.visible, sprite.layer, sprite.dragging]).toEqual([50, 60, true, 3, false]);
+        for (const [kind, info] of calls) {
+            if (kind === 'post') expect(Math.abs(info.x)).toBeLessThan(10000);
+        }
+        expect(calls.map(c => c[0])).toEqual(['post', 'order', 'stopDrag']); // position first, the VM's own end of the drag last
+        expect(docEvents).toEqual([]); // no mouse event sent through the page
+        expect(dragSurfaceHeld()).toBe(false);
+        off();
     });
 
-    test('freeze: a sprite drag goes back', () => {
-        // a sprite on the stage or a tile in a list is dragged by the page's own listeners: the put-back is a lift sent from far outside
-        // (the stage drops nothing outside itself, a list finds no place to reorder to, no drop area takes it), move first, then lift
-        const sent = [];
-        const doc = {dispatchEvent: e => sent.push([e.type, e.clientX, e.clientY])};
-        const make = (type, init) => ({type, ...init});
-        let held = true;
-        const released = [];
-        const surface = {held: () => held, release: () => { held = false; released.push('release'); }};
-        const noBlock = {currentGesture_: null, getFlyout: () => null};
-        const hand = dragHand(() => noBlock, surface, doc, make);
-        expect(hand.inHand()).toBe(true);
-        hand.putBack();
-        expect(sent).toEqual([['mousemove', -100000, -100000], ['mouseup', -100000, -100000]]);
-        expect(released).toEqual(['release']);
-        expect(hand.inHand()).toBe(false);
-        // nothing dragged: no lift is sent; a block in the hand is Blockly's own undo and sends nothing
-        sent.length = 0;
-        hand.putBack();
-        expect(sent).toEqual([]);
-        const gesture = {isDragging: () => true, isDraggingBlock_: true, blockDragger_: {}, cancel: () => {}};
-        held = true;
-        dragHand(() => ({currentGesture_: gesture, undo: () => {}, getFlyout: () => null}), surface, doc, make).putBack();
-        expect(sent).toEqual([]);
-        // what the busy hand says: a press that moved on a sprite or a tile is a drag to put back; a tap, a stroke, nothing
+    test('freeze: a tile of a list is taken back without a drop', () => {
+        // the list and the drop areas judge a drop by where the drag last was: told it is off every place, then it ends
+        const actions = [];
+        const recognizer = {reset: () => actions.push('reset')};
+        putTileBack(a => actions.push(a), recognizer);
+        expect(actions).toEqual([
+            'reset',
+            {currentOffset: {x: OFF_PLACE, y: OFF_PLACE}},
+            {img: null, currentOffset: null, dragging: false, dragType: null, index: null}
+        ]);
+        // a surface that is not in a drag is left alone
+        const off = registerDragSurface({held: () => false, putBack: () => actions.push('wrong')});
+        expect(putDragSurfacesBack()).toBe(false);
+        off();
+        expect(actions).not.toContain('wrong');
+        // the busy hand: a press that moved on a sprite or a tile is a drag; a tap, a stroke, nothing
         clearHand();
         trackHand('pointerdown', 7, 'drag', 0, 0);
         expect(surfaceDragHeld()).toBe(false);
         trackHand('pointermove', 7, false, 40, 0);
         expect(surfaceDragHeld()).toBe(true);
         clearHand();
-        expect(surfaceDragHeld()).toBe(false);
-        trackHand('pointerdown', 8, 'window', 0, 0); // a stroke in the paint editor is busy, not a sprite or tile drag
+        trackHand('pointerdown', 8, 'window', 0, 0);
         expect(surfaceDragHeld()).toBe(false);
         clearHand();
-        // wiring: the freeze puts it back before the gate is on, and lets go of the busy hand
+    });
+
+    test('freeze: guide.js ends a drag in progress when the freeze starts, before the gate is on, and sends no input', () => {
         const source = fs.readFileSync(path.join(__dirname, '../../../src/components/kishufiya-guide/guide.js'), 'utf8');
-        expect(source).toMatch(/endDragForFreeze\(dragHand\(workspace, \{held: surfaceDragHeld, release: clearHand\}\)\);\s*state\.frozen = msg;/);
+        expect(source).toMatch(/endDragForFreeze\(dragHand\(workspace, \{held: dragSurfaceHeld, putBack: putDragSurfacesBack\}\)\);\s*letGoOfAll\(\);[^\n]*\n\s*state\.frozen = msg;/);
+        const hand = fs.readFileSync(path.join(__dirname, '../../../src/components/kishufiya-guide/drag-hand.js'), 'utf8');
+        expect(hand).not.toMatch(/dispatchEvent|new MouseEvent|\.undo\(/);
+    });
+
+    test('freeze off: no pointer is left held (touch)', () => {
+        const gates = new Map();
+        const win = {addEventListener: (type, fn) => gates.set(type, fn)};
+        const it = {frozen: null, holes: [{left: 100, top: 100, right: 400, bottom: 400}]};
+        installFreezeGate(win, () => it.frozen, e => ({point: e.point, holes: it.holes, inNotOpen: false}), letGoOfLift);
+        const lift = (type, id, point) => {
+            let stopped = false;
+            const e = {type, pointerId: id, point, preventDefault: () => {}, stopImmediatePropagation: () => { stopped = true; }};
+            gates.get(type)(e);
+            return stopped;
+        };
+        // a finger down on the code and on a stroke, before the freeze: the trackers know it
+        clearPointers();
+        clearHand();
+        trackPointer('pointerdown', 5, true);
+        trackHand('pointerdown', 5, 'window', 0, 0);
+        expect([pointerHeld(), handHeld()]).toEqual([true, true]);
+        // the freeze comes (a screen with no spotlight): the lift is stopped by the gate, and the trackers are told
+        it.frozen = {spotlight: false};
+        expect(lift('pointerup', 5, {x: 0, y: 0})).toBe(true);
+        expect([pointerHeld(), handHeld()]).toEqual([false, false]);
+        // the spotlight: a press let in at a hole, let go outside it (the gate stops that lift)
+        it.frozen = null;
+        trackPointer('pointerdown', 6, true);
+        trackHand('pointerdown', 6, 'window', 0, 0);
+        it.frozen = {spotlight: true};
+        expect(lift('pointerup', 6, {x: 700, y: 20})).toBe(true);
+        expect([pointerHeld(), handHeld()]).toEqual([false, false]);
+        // a cancel of the touch, and a lift of another finger, are no different
+        trackPointer('pointerdown', 7, true);
+        expect(lift('pointercancel', 7, {x: 700, y: 20})).toBe(true);
+        expect(pointerHeld()).toBe(false);
+        // whatever is left when the freeze begins or ends is let go of
+        it.frozen = null;
+        trackPointer('pointerdown', 8, true);
+        trackHand('pointerdown', 8, 'window', 0, 0);
+        letGoOfAll();
+        expect([pointerHeld(), handHeld()]).toEqual([false, false]);
+        const source = fs.readFileSync(path.join(__dirname, '../../../src/components/kishufiya-guide/guide.js'), 'utf8');
+        expect(source).toMatch(/\}\), letGoOfLift\);/);
+        expect((source.match(/letGoOfAll\(\);/g) || []).length).toBe(2); // on and off
     });
 
     test('freeze pick: a press that moves is not a pick', () => {

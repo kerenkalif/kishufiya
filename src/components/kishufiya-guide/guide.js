@@ -221,7 +221,7 @@
 import {readRects, carriedNow, dialogBox} from './rects-dom.js';
 import {pointerHeld, watchPointerHold} from './pointer-hold.js';
 import {pressOn, isPick} from './pick-press.js';
-import {handHeld, watchHand, openWindowBox, surfaceDragHeld, clearHand} from './child-hand.js';
+import {handHeld, watchHand, openWindowBox} from './child-hand.js';
 import {busyTracker} from './rects.js';
 import {toldOf, drawnBy, locateDrawnBy} from './show-told.js';
 import {setKeptBottom, setKeptTop} from '../../lib/kishufiya-key-bar.js';
@@ -232,7 +232,9 @@ import {arrowScaleOf, drawnOf, drawPlan, locateMarkFor, louderOn, markColours, N
 import {pressTold} from './press-tell.js';
 import {openTabOf, tabToTell} from './tab-fact.js';
 import {installFreezeGate, pointOf, endDragForFreeze} from './freeze-gate.js';
-import {dragHand} from './drag-hand.js';
+import {letGoOfLift, letGoOfAll} from './freeze-release.js';
+import {dragSurfaceHeld, putDragSurfacesBack} from './drag-surface.js';
+import {dragHand, rememberDrag} from './drag-hand.js';
 import {drawnBoxes, TOLD_HATS, GHOST_ROW, attachOf, dropBox, focusGame, forwardedKey, gameHeard, gameKey, gameState, keyReadNow,
     missingStep, passingBy, tidyStep, pointerPlace, pressingBroadcast, ranUnder, ringInScreen, scriptInView,
     scriptRan, scriptRing, mayRescroll, nextViewClock, viewSignature, reserveOf, reserveMetrics, codeAreaMessage, typing, typingOf, keptTyping, endEdit}
@@ -1447,14 +1449,16 @@ const handleSaid = msg => {
             closeFieldEditors();
             if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); // a name being typed cannot go on
             // what is in the child's hand goes back as it was before the drag (a block, a sprite, a tile); first, while the gate is not on
-            // yet: a sprite's and a tile's drag are ended by a lift sent through the page, which the gate would stop
-            endDragForFreeze(dragHand(workspace, {held: surfaceDragHeld, release: clearHand}));
+            // yet; no input is replayed: a block is put back through Blockly, a sprite and a tile by their own component (drag-surface.js)
+            endDragForFreeze(dragHand(workspace, {held: dragSurfaceHeld, putBack: putDragSurfacesBack}));
+            letGoOfAll(); // the gate stops every lift from now on: nothing may stay held
             state.frozen = msg;
             if (msg.stop !== false) stopGame();
             document.body.classList.add(styles.frozen);
         } else {
             state.frozen = null;
             state.picking = false;
+            letGoOfAll(); // a lift the gate stopped is not told twice: what is left is let go
             document.body.classList.remove(styles.frozen);
         }
         // the veil catches the mouse, so it follows the freeze now, not on the next frame: a page the
@@ -1696,7 +1700,11 @@ export const attachGuide = (theVm, sender, costumeUrlOf = null) => {
             point: pointOf(e),
             holes: holes(),
             inNotOpen: Boolean(e.target && e.target.closest && e.target.closest(NOT_IN_SPOTLIGHT))
-        }));
+        }), letGoOfLift);
+        // the start of a drag, written down before the editor sees the first move (drag-hand.js rememberDrag)
+        for (const type of ['pointermove', 'mousemove', 'touchmove']) {
+            window.addEventListener(type, () => { if (!state.frozen) rememberDrag(workspace); }, {capture: true, passive: true});
+        }
     }
     window.addEventListener('keydown', onKey, true);
     window.addEventListener('keyup', onKey, true);

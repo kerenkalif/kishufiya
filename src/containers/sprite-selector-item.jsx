@@ -9,6 +9,7 @@ import VM from 'scratch-vm';
 import getCostumeUrl from '../lib/get-costume-url';
 import DragRecognizer from '../lib/drag-recognizer';
 import {getEventXY} from '../lib/touch-utils';
+import {registerDragSurface, putTileBack} from '../components/kishufiya-guide/drag-surface.js';
 
 import SpriteSelectorItemComponent from '../components/sprite-selector-item/sprite-selector-item.jsx';
 
@@ -27,6 +28,7 @@ class SpriteSelectorItem extends React.PureComponent {
             'handleMouseLeave',
             'handleMouseDown',
             'handleDragEnd',
+            'putDragBack',
             'handleDrag',
             'handleTouchEnd'
         ]);
@@ -38,8 +40,11 @@ class SpriteSelectorItem extends React.PureComponent {
     }
     componentDidMount () {
         document.addEventListener('touchend', this.handleTouchEnd);
+        // כישופייה: a freeze takes a drag in progress back (components/kishufiya-guide/drag-surface.js)
+        this.unregisterDragSurface = registerDragSurface({held: () => this.dragRecognizer.gestureInProgress(), putBack: this.putDragBack});
     }
     componentWillUnmount () {
+        if (this.unregisterDragSurface) this.unregisterDragSurface();
         document.removeEventListener('touchend', this.handleTouchEnd);
         this.dragRecognizer.reset();
     }
@@ -59,6 +64,12 @@ class SpriteSelectorItem extends React.PureComponent {
                 index: null
             });
         }
+        setTimeout(() => {
+            this.noClick = false;
+        });
+    }
+    putDragBack () {
+        putTileBack(this.props.onDrag, this.dragRecognizer);
         setTimeout(() => {
             this.noClick = false;
         });
