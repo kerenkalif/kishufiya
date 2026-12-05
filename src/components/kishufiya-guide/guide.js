@@ -90,7 +90,7 @@
 //                                      with no game open, and nothing changes by it. An older page never says it
 //   (what the page says after a guide - guide-scroll, guide-frame, guide-typed - is gated by its session like any
 //   message, and is for the guide of its request: its `request`, else its id)
-//   locate       {session, request, want: {key, point, highlight}}
+//   locate       {session, request, want: {key, point, draw}}
 //                                      where is this target (point: a guide's target) - asked apart from the guide, only in
 //                                      a session, several at once, and answered with
 //                                      'located' {id: request, key, session, request, found, via, rect, drop, scroller, stage?, reason?, by?}:
@@ -100,7 +100,7 @@
 //                                      {kind, name} and no reason, `via` the way. It never touches the mark: nothing is
 //                                      ringed, no
 //                                      arrow, the code is not scrolled, with
-//                                      highlight, the soft mark at the target itself (never on the way; in a scrolling
+//                                      a soft draw, the soft mark at the target itself (never on the way; in a scrolling
 //                                      box out of its view: told with its `scroller`, no mark, and the base's
 //                                      'guide-scroll' {id: request} is done as for the guide's)
 //   locate-clear {session, request}    that place is no longer asked for (no request: none of them is)
@@ -1072,7 +1072,7 @@ const drawGuide = () => {
 };
 
 // The places the page asks for ('locate', session.js): each told where it is when that changes, apart from the guide - none
-// of its ring, arrow, bubble or scroll. With highlight, the soft mark of a why window at it, one of its own for each.
+// of its ring, arrow, bubble or scroll. With a soft draw, the soft mark of a why window at it, one of its own for each.
 const softMarks = new Map(); // a place's request → its soft mark
 const softMark = (request, found, mark) => {
     let el = softMarks.get(request);

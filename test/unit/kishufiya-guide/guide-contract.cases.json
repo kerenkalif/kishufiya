@@ -125,8 +125,7 @@
               "key": "k5",
               "point": {
                 "ui": "flag"
-              },
-              "highlight": false
+              }
             }
           },
           "expect": {
@@ -823,8 +822,7 @@
               "key": "k5",
               "point": {
                 "ui": "flag"
-              },
-              "highlight": false
+              }
             }
           },
           "expect": {
@@ -922,8 +920,7 @@
               "key": "k5",
               "point": {
                 "ui": "flag"
-              },
-              "highlight": false
+              }
             }
           },
           "expect": {
@@ -988,8 +985,7 @@
               "key": "k6",
               "point": {
                 "ui": "flag"
-              },
-              "highlight": false
+              }
             }
           },
           "expect": {
@@ -1053,8 +1049,7 @@
               "key": "k5",
               "point": {
                 "ui": "flag"
-              },
-              "highlight": false
+              }
             }
           },
           "expect": {
@@ -1170,8 +1165,7 @@
               "key": "k5",
               "point": {
                 "ui": "flag"
-              },
-              "highlight": false
+              }
             }
           },
           "expect": {
@@ -1248,8 +1242,7 @@
               "key": "k5",
               "point": {
                 "ui": "flag"
-              },
-              "highlight": false
+              }
             }
           },
           "expect": {
@@ -1270,8 +1263,7 @@
               "key": "k6",
               "point": {
                 "ui": "flag"
-              },
-              "highlight": false
+              }
             }
           },
           "expect": {
@@ -1293,8 +1285,7 @@
               "key": "k5",
               "point": {
                 "ui": "flag"
-              },
-              "highlight": false
+              }
             }
           },
           "expect": {
@@ -1385,8 +1376,7 @@
               "key": "k5",
               "point": {
                 "ui": "flag"
-              },
-              "highlight": false
+              }
             }
           },
           "expect": {
@@ -1407,8 +1397,7 @@
               "key": "k6",
               "point": {
                 "ui": "flag"
-              },
-              "highlight": false
+              }
             }
           },
           "expect": {
@@ -1430,8 +1419,7 @@
               "key": "k7",
               "point": {
                 "ui": "flag"
-              },
-              "highlight": false
+              }
             }
           },
           "expect": {
@@ -1530,8 +1518,7 @@
               "key": "k5",
               "point": {
                 "ui": "flag"
-              },
-              "highlight": false
+              }
             }
           },
           "expect": {
@@ -1671,8 +1658,7 @@
               "key": "k5",
               "point": {
                 "ui": "flag"
-              },
-              "highlight": false
+              }
             }
           },
           "expect": {
@@ -1777,8 +1763,7 @@
               "key": "k5",
               "point": {
                 "ui": "flag"
-              },
-              "highlight": false
+              }
             }
           },
           "expect": {
@@ -1924,8 +1909,7 @@
               "key": "k5",
               "point": {
                 "ui": "flag"
-              },
-              "highlight": false
+              }
             }
           },
           "expect": {
@@ -1970,8 +1954,7 @@
               "key": "k6",
               "point": {
                 "ui": "flag"
-              },
-              "highlight": false
+              }
             }
           },
           "expect": {
@@ -2046,7 +2029,22 @@
               "point": {
                 "block": "motion_movesteps"
               },
-              "highlight": true
+              "draw": {
+                "at": {
+                  "style": "soft",
+                  "colour": "#6a1b9a",
+                  "arrow": false,
+                  "grow": null,
+                  "louderAfterMs": null
+                },
+                "way": {
+                  "style": "none",
+                  "colour": null,
+                  "arrow": false,
+                  "grow": null,
+                  "louderAfterMs": null
+                }
+              }
             }
           },
           "expect": {
@@ -2216,7 +2214,22 @@
               "point": {
                 "block": "motion_movesteps"
               },
-              "highlight": true
+              "draw": {
+                "at": {
+                  "style": "soft",
+                  "colour": "#6a1b9a",
+                  "arrow": false,
+                  "grow": null,
+                  "louderAfterMs": null
+                },
+                "way": {
+                  "style": "none",
+                  "colour": null,
+                  "arrow": false,
+                  "grow": null,
+                  "louderAfterMs": null
+                }
+              }
             }
           },
           "expect": {
@@ -2390,8 +2403,7 @@
               "key": "k5",
               "point": {
                 "ui": "flag"
-              },
-              "highlight": false
+              }
             }
           },
           "expect": {
@@ -2447,7 +2459,22 @@
               "point": {
                 "ui": "flag"
               },
-              "highlight": true
+              "draw": {
+                "at": {
+                  "style": "soft",
+                  "colour": "#6a1b9a",
+                  "arrow": false,
+                  "grow": null,
+                  "louderAfterMs": null
+                },
+                "way": {
+                  "style": "none",
+                  "colour": null,
+                  "arrow": false,
+                  "grow": null,
+                  "louderAfterMs": null
+                }
+              }
             }
           },
           "expect": {
@@ -2531,8 +2558,7 @@
               "key": "k5",
               "point": {
                 "block": "motion_movesteps"
-              },
-              "highlight": false
+              }
             }
           },
           "expect": {
@@ -2623,8 +2649,7 @@
               "key": "k5",
               "point": {
                 "block": "motion_movesteps"
-              },
-              "highlight": false
+              }
             }
           },
           "expect": {
@@ -2811,8 +2836,7 @@
               "key": "k5",
               "point": {
                 "ui": "flag"
-              },
-              "highlight": false
+              }
             }
           },
           "expect": {

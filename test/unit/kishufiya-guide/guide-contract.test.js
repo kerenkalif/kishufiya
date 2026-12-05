@@ -97,3 +97,20 @@ describe('the guide contract, the same cases in both editors', () => {
         });
     }
 });
+
+test('locate: want carries no highlight or markColour', () => {
+    const wants = contract.cases.flatMap(one => one.steps.map(step => step.hear)).filter(hear => hear && hear.type === 'locate').map(hear => hear.want);
+    expect(wants.length).toBeGreaterThan(0);
+    for (const want of wants) {
+        expect('highlight' in want).toBe(false);
+        expect('markColour' in want).toBe(false);
+    }
+    // an old platform that still sent them: they are not read, the draw is the only order
+    const draw = {at: {style: 'ring', colour: '#e53935', arrow: false}, way: {style: 'none', colour: null, arrow: false}};
+    const told = heard(newContract(), {type: 'locate', session: 1, request: 1, want: {key: 'k', point: {ui: 'flag'}, highlight: true, markColour: '#6a1b9a', draw}});
+    const kept = told.state.locates.find(one => one.request === 1);
+    expect(kept).toBeDefined();
+    expect('highlight' in kept).toBe(false);
+    expect('markColour' in kept).toBe(false);
+    expect(kept.draw).toEqual(draw);
+});

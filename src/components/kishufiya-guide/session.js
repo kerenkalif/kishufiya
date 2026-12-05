@@ -30,7 +30,7 @@
 //   Only the way to the target is on screen (a closed category, another sprite's tile): found true, `way` {kind,
 //   name}, no
 //   `reason` (the way is the fact), `via` the way's kind, no rect.
-// - The soft mark (`highlight`) is drawn at a found target only: never on the way, never while it is out of its box's view.
+// - The soft mark (`draw.at.style` 'soft') is drawn at a found target only: never on the way, never while it is out of its box's view.
 
 export const CONTRACT_VERSION = 4;
 
@@ -84,8 +84,6 @@ const asked = (locates, msg) => {
         session: msg.session,
         key: typeof want.key === 'string' ? want.key : null,
         target: want.point,
-        // only `looked` reads it (its `soft`, which the shared cases still expect); what is drawn is `draw`
-        highlight: Boolean(want.highlight),
         // {at, way}: draw-mark.js, the page's word on what to draw
         draw: want.draw && typeof want.draw === 'object' ? want.draw : null,
         told: '', // the last 'located' said of it, to say only a change
@@ -94,6 +92,9 @@ const asked = (locates, msg) => {
     };
     return [...locates.filter(other => other.request !== request), one];
 };
+
+// whether the place's draw asks the soft mark at the target itself (`draw.at`, the only order: no `highlight` is read)
+const softAt = one => Boolean(one.draw && one.draw.at && one.draw.at.style === 'soft');
 
 const cleared = (locates, msg) => {
     const request = requestOf(msg);
@@ -189,7 +190,7 @@ export const looked = (state, request, look, now, after) => {
     const told = JSON.stringify(fields);
     const say = told === one.told ? [] :
         [{type: 'located', id: one.request, key: one.key, session: one.session, request: one.request, ...fields}];
-    return {state: keep({...next, told}), say, soft: there && one.highlight && !see.scrolling};
+    return {state: keep({...next, told}), say, soft: there && softAt(one) && !see.scrolling};
 };
 
 // The reason a guide's target is missing, as said in a session: one word in both editors for "not on the screen"
