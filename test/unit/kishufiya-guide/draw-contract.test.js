@@ -140,7 +140,7 @@ describe('draw-contract (kishufiya)', () => {
         for (const one of of('press')) {
             test(one.name, () => {
                 const told = pressTold({
-                    shown: {rect, via: 'ui', input: false, way: one.event.way},
+                    named: {rect, via: 'ui', way: one.event.way},
                     guide: {id: one.event.id, ask: null, locate: false, draw: null},
                     point: {clientX: 150, clientY: 130}
                 });

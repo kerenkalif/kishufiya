@@ -84,7 +84,8 @@ const asked = (locates, msg) => {
         session: msg.session,
         key: typeof want.key === 'string' ? want.key : null,
         target: want.point,
-        highlight: Boolean(want.highlight), // read by `looked` below only (its `soft`); what is drawn is `draw`
+        // only `looked` reads it (its `soft`, which the shared cases still expect); what is drawn is `draw`
+        highlight: Boolean(want.highlight),
         // {at, way}: draw-mark.js, the page's word on what to draw
         draw: want.draw && typeof want.draw === 'object' ? want.draw : null,
         told: '', // the last 'located' said of it, to say only a change
@@ -183,7 +184,7 @@ export const looked = (state, request, look, now, after) => {
             ...(see.by ? {by: see.by} : {}),
             ...(see.way ? {way: see.way} : {})
         };
-        next = {...one, found: false, since};
+        next = {...one, found: onWay, since}; // one value: what is said (found: onWay) is what is kept
     }
     const told = JSON.stringify(fields);
     const say = told === one.told ? [] :
@@ -194,3 +195,20 @@ export const looked = (state, request, look, now, after) => {
 // The reason a guide's target is missing, as said in a session: one word in both editors for "not on the screen"
 // ('offscreen'). With no session the editor's own word goes out as it always did.
 export const reasonSaid = (reason, ask) => (ask && (!reason || reason === 'not-on-screen') ? 'offscreen' : reason);
+
+// The guide the editor keeps of a 'guide' message. `quiet` is the MESSAGE's flag (a guide level that only reports,
+// K12), never
+// derived from `draw`: a located marking (K24) may draw nothing and still scrolls and reports every missing reason.
+export const guideOf = (msg, ask) => ({
+    id: answerId(msg),
+    ask,
+    target: msg.target,
+    text: msg.text || '',
+    textCategory: msg.textCategory,
+    textSprite: msg.textSprite,
+    grow: msg.grow,
+    quiet: Boolean(msg.quiet), // the message's own flag (detect.js reportsMissing)
+    draw: msg.draw, // {at, way}: what to draw (draw-mark.js); the page's, never decided here
+    clearOf: msg.clearOf || null,
+    pointer: msg.pointer !== false
+});

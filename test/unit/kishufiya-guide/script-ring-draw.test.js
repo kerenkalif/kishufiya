@@ -393,7 +393,7 @@ describe('every marking tells, and marks, only the part seen', () => {
     });
     test('quiet: nothing drawn or scrolled, the part seen told', () => {
         scriptAt = rect(300, 500, 560, 1700);
-        handleGuide({type: 'guide', id: 33, target: SCRIPT, draw: QUIET});
+        handleGuide({type: 'guide', id: 33, target: SCRIPT, draw: QUIET, quiet: true});
         jest.advanceTimersByTime(250);
         expect(centred).toEqual([]);
         expect(part('ring').style.display).toBe('none');
@@ -402,7 +402,7 @@ describe('every marking tells, and marks, only the part seen', () => {
     test('quiet, all of it under the palette: told not there (no rect), never missing (quiet keeps out of view to ' +
         'itself), the code scrolled to it (keep-visible, 29.11: only the view moves)', () => {
         scriptAt = rect(950, 100, 1100, 300);
-        handleGuide({type: 'guide', id: 34, target: SCRIPT, draw: QUIET});
+        handleGuide({type: 'guide', id: 34, target: SCRIPT, draw: QUIET, quiet: true});
         jest.advanceTimersByTime(VIEW_IDLE_MS + 300);
         expect(centred).toEqual(['hat']);
         expect(lastAt()).toMatchObject({id: 34, rect: null});

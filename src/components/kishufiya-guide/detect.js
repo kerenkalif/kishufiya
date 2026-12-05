@@ -200,6 +200,9 @@ export const fieldInPane = (pane, rect) => {
 // "lost" (K12 review).
 const QUIET_REPORTS = new Set(['covered', 'hidden', 'stage-hidden', 'pane-hidden', 'typing', 'library', 'not-in-library']);
 export const quietReports = reason => QUIET_REPORTS.has(reason);
+// Whether a missing `reason` of this guide is told: a quiet guide (the message's flag) only the QUIET_REPORTS, any
+// other every one
+export const reportsMissing = (guide, reason) => !guide.quiet || quietReports(reason);
 
 // A target missing for a moment is told (guide-missing) only once it stays so for `after` ms, and again when the
 // reason changes. The palette scrolling to the block is no missing at all: it passes by itself, the page already
@@ -301,8 +304,10 @@ export const coveredBy = (picks, own) => {
 // The lesson counts a press (the flag, a key, a sprite clicked) only when the child's script under that hat started
 // and did something: donuts 3.2 counted an up arrow the game never got, and 2.1 passed with nothing run.
 // 'event_whenbroadcastreceived' too (platform 2026-11-01): a button built as flag -> forever -> if mouse down and touching ->
-// broadcast has no click hat, so its press is the broadcast it sends - told with who sent it (scriptRan `from`), and only
-// while the pointer (a mouse or a finger) is down on the sender (pressingBroadcast): a broadcast at the flag, or outside
+// broadcast has no click hat, so its press is the broadcast it sends - told with who sent it (scriptRan `from`), and
+// only
+// while the pointer (a mouse or a finger) is down on the sender (pressingBroadcast): a broadcast at the flag, or
+// outside
 // the button's `if`, is not a press.
 export const TOLD_HATS = ['event_whenflagclicked', 'event_whenkeypressed', 'event_whenthisspriteclicked', 'event_whenbroadcastreceived'];
 
@@ -334,11 +339,14 @@ export const keyReadNow = (last, key, pressed) => {
 // The message for threads a hat started: the sprites whose scripts they are (a clone's as its sprite's name), the
 // key its hat waits for, whether a block under it ran (`blocks` - what the lesson counts), and for the record
 // whether the game changed and they ended.
-// `sender`: the thread that started them, for a broadcast that is a press (pressingBroadcast) - its sprite's name goes in `from`.
+// `sender`: the thread that started them, for a broadcast that is a press (pressingBroadcast) - its sprite's name
+// goes in `from`.
 // A broadcast is a press of its sender's sprite only while the pointer is down on that sprite - the button's own
 // condition (mouse down and touching the pointer). Told once for each press of the pointer: a held button broadcasts on
-// every frame, so `press` (the number of the pointer's press-downs so far, counted by guide.js) is what tells a new press
-// from the same hold, whatever the frame rate. `lastPress`: the press this sender was last told for. -> {tell, lastPress}.
+// every frame, so `press` (the number of the pointer's press-downs so far, counted by guide.js) is what tells a new
+// press
+// from the same hold, whatever the frame rate. `lastPress`: the press this sender was last told for. -> {tell,
+// lastPress}.
 export const pressingBroadcast = ({down, touching, lastPress, press}) => {
     const tell = Boolean(down && touching) && lastPress !== press;
     return {tell, lastPress: tell ? press : lastPress};

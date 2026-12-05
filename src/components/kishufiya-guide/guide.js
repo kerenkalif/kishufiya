@@ -23,9 +23,10 @@
 //                                      the `way` it found
 //                                      and the mark it `drawn`. A `draw` it does not know (or none): nothing drawn,
 //                                      'guide-missing'
-//                                      with the reason 'unsupported'. The older fields quiet, locate, highlight and
-//                                      markColour
-//                                      are no longer read: the page's `draw` says what they said
+//                                      with the reason 'unsupported'. Of the older fields only `quiet` is read
+//                                      (below: it
+//                                      says how the guide reports, never what is drawn); locate, highlight and markColour
+//                                      are not read: the page's `draw` says what they said
 //                                      ring the target (targets.js) and bounce an arrow at it; with a
 //                                      text, also a speech bubble beside it (the page may draw its own
 //                                      instead, where 'guide-at' says the target is). While the target is
@@ -39,7 +40,8 @@
 //                                      as to a block, when it is not seen as well as the area can show it: all
 //                                      of it, or half the view of one longer than the view - and not once it
 //                                      was seen so: the child's own scrolling after that is left alone
-//                                      A `draw` all none (a guide level that marks nothing, K12 2026-10-28; a window's
+//                                      A `quiet` guide (the message's flag - a guide level that marks nothing, K12
+//                                      2026-10-28; a window's
 //                                      own words): nothing
 //                                      drawn, nothing scrolled - only told where it is, and the reports of
 //                                      QUIET_REPORTS when it is missing.
@@ -138,7 +140,8 @@
 //   category-opened {id}                            the palette's category now in view
 //   multi-add {on}                                  several marked sprites are being added one after the other (the
 //                                                   library's multi-pick): on at the start, off at the end, also when
-//                                                   one failed; the lesson keeps its guide quiet meanwhile (platform decision 55)
+//                                                   one failed; the lesson keeps its guide quiet meanwhile (platform
+//                                                   decision 55)
 //   block-drag {on}                                 a block is being dragged (a palette block or one of the code): on
 //                                                   when the drag starts, off when it ends wherever it is let go (a
 //                                                   drop, or an abandoned one) - the page keeps its bubble off a block
@@ -149,7 +152,8 @@
 //   guide-missing {id, target, reason, by}          the target is nowhere on the screen, or cannot be clicked
 //                                                   (for half a second): why - targets.js
 //   guide-frame {id, frame}             the frame to draw at the drop, as the base decided it (drop-frame.ts); null: nothing left to draw
-//   guide-at, located {dialog?, next?, clip?: {left, top, width, height}, carried?: true} (the open dialog, the control pressed next, the visible box of the target's scroll container, a block being carried: rects.js)
+//   guide-at, located {dialog?, next?, clip?: {left, top, width, height}, carried?: true} (the open dialog, the
+//   control pressed next, the visible box of the target's scroll container, a block being carried: rects.js)
 //   guide-busy {on: boolean} (a busy phase starts or ends: a block in flight, a dialog opening or moving, a library not loaded yet)
 //   guide-at {typing?: {text, fresh, pad: false}} (a box being typed in: its text now, and whether nothing was typed since it took the focus)
 //   guide-at {stage?: {left, top, width, height}} (the stage's box, same pixels as rect, for a target inside it)
@@ -175,9 +179,11 @@
 //                                                   scripts a hat started (the flag, a key - `key` its Scratch
 //                                                   name -, a sprite clicked): their sprites, whether a block
 //                                                   under the hat ran; changed/done for the record only (K17).
-//                                                   A broadcast received (2026-11-01) is told only as a press: while the
+//                                                   A broadcast received (2026-11-01) is told only as a press: while
+//                                                   the
 //                                                   pointer (mouse or finger) is down on the sprite whose script sent it
-//                                                   (once for each press-down); `from`: that sprite. Any other broadcast: nothing
+//                                                   (once for each press-down); `from`: that sprite. Any other
+//                                                   broadcast: nothing
 //   key-read {key}                                  "מקש נלחץ?" of that key turned true in a running script (K17)
 //   (editor-ready carries runs: true - this build says script-ran)
 //   key {key}                                       a key pressed (KeyboardEvent.key) - not in a box being typed
@@ -231,11 +237,11 @@ import {setKeptBottom, setKeptTop} from '../../lib/kishufiya-key-bar.js';
 import {thumbFor, makeEditingTeller} from './sprite-thumb.js';
 import {bringIntoView} from './reveal.js';
 import {resolve, tileEnd, paletteEnd, scrollContainer, revealTarget, codeArea, blockAt, surrounding, uiElement, workspace, editorWindow, frameOf, codeScroller, softFound, stageFrame} from './targets.js';
-import {drawnOf, drawPlan, drawsNothing, locateMarkFor, markColours, NO_MARK} from './draw-mark.js';
+import {drawnOf, drawPlan, locateMarkFor, markColours, NO_MARK} from './draw-mark.js';
 import {pressTold} from './press-tell.js';
 import {openTabOf, tabToTell} from './tab-fact.js';
 import {drawnBoxes, TOLD_HATS, GHOST_ROW, attachOf, dropBox, focusGame, forwardedKey, gameHeard, gameKey, gameState, keyReadNow,
-    missingStep, passingBy, tidyStep, pointerPlace, pressingBroadcast, quietReports, ranUnder, ringInScreen, scriptInView,
+    missingStep, passingBy, tidyStep, pointerPlace, pressingBroadcast, reportsMissing, ranUnder, ringInScreen, scriptInView,
     scriptRan, scriptRing, mayRescroll, nextViewClock, viewSignature, reserveOf, reserveMetrics, codeAreaMessage, typing, typingOf, keptTyping, endEdit}
     from './detect.js';
 import styles from './guide.css';
@@ -244,7 +250,7 @@ import {costumePickedMessage} from './costume-pick.js';
 import {SNAP_RADIUS} from '../../lib/kishufiya-tidy-layout.js';
 import tidyBlocks from '../../lib/kishufiya-tidy.js';
 import {setNameAsk} from './name-ask.js';
-import {answerId, asking, hearWith, heard, inSession, opens, locateOf, looked, newContract, reasonSaid, toldAnew} from './session.js';
+import {answerId, asking, guideOf, hearWith, heard, inSession, opens, locateOf, looked, newContract, reasonSaid, toldAnew} from './session.js';
 import {openMenuRects} from './open-menus.js';
 import {ownNow} from '../../lib/kishufiya-showing.js';
 import {scriptBoxes, topBlocksOf} from './script-boxes.js';
@@ -723,8 +729,14 @@ const placePointer = (r, how, within) => {
     return put.side;
 };
 
-// What the ring is on now, for a click on it.
-let shown = null;
+// The place of the target the page named, for a press on it (press-tell.js): set whenever the target's place is
+// known, drawn or not
+// (in a scrolling box, before the base's guide-show, a quiet guide), never by what is shown.
+let named = null;
+const namedOf = found => {
+    if (!found.rect) return null;
+    return {rect: found.rect, via: found.via, way: Boolean(found.way)};
+};
 
 // A target shown this long and not pressed gets a louder ring (Keren, 2026-10-25). Counted only while it
 // is shown: one that was hidden (missing, under a library) starts again when it shows.
@@ -752,7 +764,9 @@ const closeFieldEditors = () => {
 
 // A mark's colour from the guide message (`draw` mark `colour`, markColours in draw-mark.js; SPEC-editor-base 3.2.1),
 // as the variables
-// guide.css reads for the ring and the soft mark alike; none (null): the fallback in guide.css (red ring, purple soft)
+// guide.css reads for the ring and the soft mark alike; none (null): no variable is set (a mark with no colour is not
+// drawn: draw-mark.js
+// drawKnown fails closed, 'unsupported')
 let softColoured = false; // the variables are on the ring now
 const setSoftColour = colours => {
     if (!colours && !softColoured) return;
@@ -809,7 +823,7 @@ const reserve = msg => {
 };
 
 const hideGuide = () => {
-    shown = null;
+    named = null;
     louderKey = '';
     louder(false);
     sizeArrow(0);
@@ -833,7 +847,8 @@ let choiceShownFor = null;
 const drawValue = found => {
     const signs = state.guide.target.signs;
     const onIt = found.via === 'field' || Boolean(found.input);
-    // the sign of the target: a value by a field or a box, a choice by its field, a key by whatever is pressed (the stage)
+    // the sign of the target: a value by a field or a box, a choice by its field, a key by whatever is pressed (the
+    // stage)
     const sign = signTagOf(signs);
     const shown = signShownAt(sign, found);
     const text = shown ? shown.text : null;
@@ -926,14 +941,15 @@ const drawGuide = () => {
     if (tile) found.tile = tile;
     if (palette) found.palette = true;
     const idleMs = viewIdleMs(area);
-    if (drawsNothing(state.guide.draw)) {
-        // a guide that draws nothing, but the code is still brought into view when its block is out of it and
+    if (state.guide.quiet) {
+        // a quiet guide (the message's flag, never `draw`: a located marking may draw nothing and still scrolls), but
+        // the code is still brought into view when its block is out of it and
         // the child is idle (only the view moves, never a block)
         if (found.offscreen && found.block && bringBack(idleMs, true)) centerOn(found.block.id);
         // nothing drawn or scrolled: where it is (or that it is missing), and what is on it for a click
         if (found.offscreen) found.missing = 'offscreen';
         if (found.missing) {
-            if (quietReports(found.missing)) tellMissing(found);
+            if (reportsMissing(state.guide, found.missing)) tellMissing(found);
             else {
                 hideGuide();
                 tellAt(null);
@@ -943,7 +959,7 @@ const drawGuide = () => {
         hideGuide();
         missingSince = 0;
         reported = null;
-        shown = {rect: found.rect, via: found.via, input: Boolean(found.input), way: Boolean(found.way)};
+        named = namedOf(found);
         tellAt(found.rect, found.via, null, found);
         return;
     }
@@ -976,6 +992,7 @@ const drawGuide = () => {
     // for the scroll ('guide-scroll') and the mark comes when the box has moved (scroll-target.ts scrollDecision)
     if (found.scrolling) {
         hideGuide();
+        named = namedOf(found); // a press on it is told all the same
         missingSince = 0;
         reported = null;
         tellAt(found.rect, found.via, null, found);
@@ -989,6 +1006,7 @@ const drawGuide = () => {
     // no ring, arrow or soft mark at a target the base did not say is shown ('guide-show', show-told.js): told where it is, nothing drawn
     if (!drawnBy(shownTold, found.scroller)) {
         hideGuide();
+        named = namedOf(found); // a press on it is told all the same
         missingSince = 0;
         reported = null;
         tellAt(found.rect, found.via, null, found);
@@ -997,7 +1015,7 @@ const drawGuide = () => {
     missingSince = 0;
     reported = null;
     const r = found.rect;
-    shown = {rect: r, via: found.via, input: Boolean(found.input), way: Boolean(found.way)};
+    named = namedOf(found);
     // what to draw is the page's `draw`: `way` on the way to the target, else `at` (draw-mark.js)
     const mark = drawPlan(state.guide.draw, found.way || null).mark;
     if (mark.style !== 'ring') {
@@ -1005,7 +1023,7 @@ const drawGuide = () => {
         // alone
         // (decision 32): no arrow, no bubble, no pulse
         hideGuide();
-        shown = {rect: r, via: found.via, input: Boolean(found.input), way: Boolean(found.way)};
+        named = namedOf(found);
         if (mark.style === 'soft') {
             placeRing(softFound(found)); // a pane's field with its name (targets.js softFound)
             ring.classList.add(styles.soft);
@@ -1214,7 +1232,7 @@ const onPointer = e => {
     // whether it counts is the platform's. pointerdown only: it covers mouse, touch and pen (touchstart came as a
     // second)
     if (!state.frozen && e.type === 'pointerdown') {
-        const told = pressTold({shown, guide: state.guide, point: e.touches ? e.touches[0] : e});
+        const told = pressTold({named, guide: state.guide, point: e.touches ? e.touches[0] : e});
         if (told) send(inSession(told, state.guide.ask));
     }
     if (!state.picking) return;
@@ -1422,18 +1440,7 @@ const handleSaid = msg => {
     case 'guide': {
         const id = answerId(msg);
         if (!state.guide || state.guide.id !== id) closeFieldEditors();
-        state.guide = {
-            id,
-            ask: asking(msg), // the {session, request} its answers say (session.js), null for a page that says no session
-            target: msg.target,
-            text: msg.text || '',
-            textCategory: msg.textCategory,
-            textSprite: msg.textSprite,
-            grow: msg.grow,
-            draw: msg.draw, // {at, way}: what to draw (draw-mark.js); the page's, never decided here
-            clearOf: msg.clearOf || null,
-            pointer: msg.pointer !== false
-        };
+        state.guide = guideOf(msg, asking(msg));
         // a guide whose target is in a library waits for one pick: the library marks no several then (library.jsx multiAllowed) -
         // unless the step says `multi` (platform decision 55: a set of sprites added together); an older page never says it
         setLibraryStep(Boolean(msg.target && (msg.target.library || msg.target.libraryTag) && !msg.target.multi));
@@ -1634,14 +1641,16 @@ const watchRuns = () => {
     const runtime = vm.runtime;
     if (!runtime || runtime.kishufiyaRuns) return;
     runtime.kishufiyaRuns = true;
-    // the pointer's press-downs so far, for each sprite the press it was last told for (a receiver ran a block), and the senders
+    // the pointer's press-downs so far, for each sprite the press it was last told for (a receiver ran a block), and
+    // the senders
     // whose broadcast is being looked at now (detect.js pressingBroadcast)
     const pressed = runtime.kishufiyaPressed = {count: 0, by: new Map(), looking: new Set()};
     const mouseIo = runtime.ioDevices && runtime.ioDevices.mouse;
     if (mouseIo && mouseIo.postData) {
         const postData = mouseIo.postData.bind(mouseIo);
         mouseIo.postData = data => {
-            // every press-down post counts (a moves post carries no isDown): a cancelled touch leaves the VM down, and the
+            // every press-down post counts (a moves post carries no isDown): a cancelled touch leaves the VM down,
+            // and the
             // next press-down must still be a new press (stage.jsx listens to touchend, not touchcancel)
             if (data && data.isDown === true) pressed.count++;
             return postData(data);

@@ -16,9 +16,6 @@ import {watchCostume, COSTUME_SEND_MS} from '../../../src/components/kishufiya-g
 
 const contract = JSON.parse(readFileSync(join(__dirname, 'guide-contract.cases.json'), 'utf8'));
 
-// The caps of the draw contract (SPEC-editor-base 3.2.1) are in the cases' own `caps` now: the welcome cases are compared whole.
-const ofContract = say => say;
-
 // The costume case: the editor's costume-watch.js run on a fake vm with its timers held by hand. `changes`: the costume the editing
 // sprite shows at each update of the targets and whether scripts run then; `runningAtEnd`: whether scripts run when the window ends.
 // -> how many times the editor asked to say the project
@@ -44,7 +41,7 @@ const run = (state, step) => {
     if (step.hear) {
         const out = heard(state, step.hear);
         const got = {heard: out.heard, orders: out.orders, pass: out.pass};
-        if ('say' in step.expect) got.say = ofContract(out.say);
+        if ('say' in step.expect) got.say = out.say;
         if ('session' in step.expect) got.session = out.state.session;
         if ('locates' in step.expect) got.locates = out.state.locates.map(one => one.request);
         return [out.state, got];
