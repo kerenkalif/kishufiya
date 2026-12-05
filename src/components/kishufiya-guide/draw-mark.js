@@ -49,6 +49,8 @@ export const drawsNothing = draw => drawKnown(draw) && draw.at.style === 'none' 
 
 // May the editor scroll its code area to the target for this `draw`? Never for a bare one (guide-contract cases, `bare`): a guide that
 // draws nothing only says where the target is, and the page never has the code move for a mark it does not draw. The ONE answer.
+// It stays in the editor, driven by the base's `draw`: the base has no order for the code area (guide-scroll and guide-reveal name lists and
+// boxes, never the code), so this editor scrolls the code on its own and this is what holds it back. Kishufonet scrolls only on the base's order.
 export const scrollsFor = draw => !drawsNothing(draw);
 
 // The arrow's size now, as a multiple of its own, `waited` ms after the target was shown: 1 until `grow.afterMs`, growing over

@@ -5,6 +5,7 @@
 //   npx jest test/unit/kishufiya-guide/script-ring-draw
 import {attachGuide, handleGuide} from '../../../src/components/kishufiya-guide/guide.js';
 import {VIEW_IDLE_MS} from '../../../src/components/kishufiya-guide/detect.js';
+import {bringIntoView} from '../../../src/components/kishufiya-guide/reveal.js';
 
 // What the page says to draw (`draw`, draw-mark.js; platform drawOrder): the guide of an action rings red - with an arrow at a block, none
 // at a whole script -, the soft mark of a window's words is purple and rings the way red, a located ask and a quiet one draw nothing.
@@ -19,6 +20,12 @@ const RING_AT_SCRIPT = {at: {style: 'ring', colour: RED, arrow: false}, way: ONL
 const SOFT = {at: {style: 'soft', colour: '#6a1b9a', arrow: false}, way: ONLY_THE_WAY};
 const LOCATED = {at: NOTHING, way: NOTHING};
 const QUIET = {at: NOTHING, way: NOTHING};
+
+// the one mechanism that scrolls a list or a menu (reveal.js), counted: a bare draw never calls it for the code
+jest.mock('../../../src/components/kishufiya-guide/reveal.js', () => {
+    const actual = jest.requireActual('../../../src/components/kishufiya-guide/reveal.js');
+    return {...actual, bringIntoView: jest.fn(actual.bringIntoView)};
+});
 
 // the CSS module's class names as themselves, to find the guide's parts by them
 jest.mock('../../../src/components/kishufiya-guide/guide.css', () => ({
@@ -167,6 +174,7 @@ beforeEach(() => {
     scriptAt = null;
     centred.length = 0;
     onCentre = () => {};
+    bringIntoView.mockClear();
 });
 
 describe('the ring around a whole script', () => {
@@ -526,5 +534,43 @@ describe('guide-at says the mark drawn and the way found', () => {
         jest.advanceTimersByTime(600);
         expect(part('ring').style.display).toBe('none');
         expect(told.filter(msg => msg.type === 'guide-missing' && msg.id === 54)).toMatchObject([{reason: 'unsupported'}]);
+    });
+});
+
+// SPEC-editor-base 3.2.1: a bare `draw` (nothing drawn at the target nor on the way) never scrolls the code area, whatever the guide is about.
+// The real draw path (handleGuide -> drawGuide) with the code out of view: every scroll path of the guide is counted - centerOn (a block, a
+// script, the place a block goes), bringIntoView (a menu's choice, a base's guide-reveal). The one decision is draw-mark.js scrollsFor.
+describe('a bare draw never scrolls the code', () => {
+    const BLOCK = {blockId: 'turn', in: 'code', sprite: 'Cat'};
+    const offscreen = () => {
+        drawn = false;
+        onCentre = () => {
+            drawn = true;
+        };
+    };
+    test.each([['a script', SCRIPT], ['a block', BLOCK]])('%s out of view: told, not scrolled to - the same guide drawn does scroll', (name, target) => {
+        offscreen();
+        handleGuide({type: 'guide', id: 70, target, draw: LOCATED});
+        jest.advanceTimersByTime(2000);
+        expect(centred).toEqual([]);
+        expect(bringIntoView).not.toHaveBeenCalled();
+        expect(part('ring').style.display).toBe('none');
+        handleGuide({type: 'guide', id: 71, target, draw: target === SCRIPT ? RING_AT_SCRIPT : RING_AT_BLOCK});
+        jest.advanceTimersByTime(50);
+        expect(centred).toHaveLength(1);
+    });
+    test('the child stays still for a long time: not scrolled back either', () => {
+        offscreen();
+        handleGuide({type: 'guide', id: 72, target: SCRIPT, draw: LOCATED});
+        jest.advanceTimersByTime(VIEW_IDLE_MS * 3);
+        expect(centred).toEqual([]);
+    });
+    test('the base asks to reveal a block of the code: nothing is scrolled', () => {
+        offscreen();
+        handleGuide({type: 'guide', id: 73, target: BLOCK, draw: LOCATED});
+        handleGuide({type: 'guide-reveal', id: 73, target: BLOCK});
+        jest.advanceTimersByTime(2000);
+        expect(centred).toEqual([]);
+        expect(bringIntoView).not.toHaveBeenCalled();
     });
 });
