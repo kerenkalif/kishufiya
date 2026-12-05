@@ -206,9 +206,7 @@ export const guideOf = (msg, ask) => ({
     text: msg.text || '',
     textCategory: msg.textCategory,
     textSprite: msg.textSprite,
-    grow: msg.grow,
     quiet: Boolean(msg.quiet), // the message's own flag (detect.js reportsMissing)
     draw: msg.draw, // {at, way}: what to draw (draw-mark.js); the page's, never decided here
-    clearOf: msg.clearOf || null,
-    pointer: msg.pointer !== false
+    clearOf: msg.clearOf || null
 });

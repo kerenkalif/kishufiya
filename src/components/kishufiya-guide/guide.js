@@ -75,9 +75,6 @@
 //                                      from `guide` on purpose: it holds at every guide level, whether or not a ring is drawn.
 //                                      Other windows (a rename) and no 'names' at all: the window is as it was. A page
 //                                      from before this never sends it; an editor from before ignores it
-//                                      pointer: false - the red arrow is not drawn (nor told in 'guide-at' `arrow`): the ring
-//                                      alone marks the target (Keren 2026-11-24, the page's bubble points at it). Absent or
-//                                      anything else: drawn, as ever, so an older page is unchanged
 //   guide-clear  {}
 //   (session, platform SPEC-lesson-layers section 3, stage A1. The contract is session.js and its cases,
 //   test/unit/kishufiya-guide/guide-contract.cases.json - the same two files in כישופונת, so read them, not a copy of
@@ -237,7 +234,7 @@ import {setKeptBottom, setKeptTop} from '../../lib/kishufiya-key-bar.js';
 import {thumbFor, makeEditingTeller} from './sprite-thumb.js';
 import {bringIntoView} from './reveal.js';
 import {resolve, tileEnd, paletteEnd, scrollContainer, revealTarget, codeArea, blockAt, surrounding, uiElement, workspace, editorWindow, frameOf, codeScroller, softFound, stageFrame} from './targets.js';
-import {drawnOf, drawPlan, locateMarkFor, markColours, NO_MARK} from './draw-mark.js';
+import {arrowScaleOf, drawnOf, drawPlan, locateMarkFor, louderOn, markColours, NO_MARK} from './draw-mark.js';
 import {pressTold} from './press-tell.js';
 import {openTabOf, tabToTell} from './tab-fact.js';
 import {drawnBoxes, TOLD_HATS, GHOST_ROW, attachOf, dropBox, focusGame, forwardedKey, gameHeard, gameKey, gameState, keyReadNow,
@@ -651,23 +648,10 @@ const placeGhost = (r, drop) => {
 //   'menu'    a category: above or below it inside the categories' column (`within`) - not on the "קוד" tab
 //             above the column, nor on the palette's blocks beside it
 const ARROW = 34;
-// Not pressed for a while: the arrow grows slowly, from `afterMs` over `ms`, to `maxScale` times its size, and
-// stays (K11, Keren 2026-10-28; a new guide starts it again at its own size). Its size is its real width and
-// height, so the placing below - room above, beside the code, inside the screen - keeps it off the target and
-// inside the frame as it grows. The numbers come with the guide (the platform's bubble-words.ts ARROW_*, message
-// field `grow`); these are only for a platform that sends none.
-const GROW_DEFAULT = {afterMs: 6000, ms: 10000, maxScale: 2};
-const arrowScale = (waited, grow) => {
-    // a field that is missing, not a number, or (for the time and the size) not positive falls back to its default
-    const num = (value, fallback, min) => (Number.isFinite(value) && value >= min ? value : fallback);
-    const g = {
-        afterMs: num(grow && grow.afterMs, GROW_DEFAULT.afterMs, 0),
-        ms: num(grow && grow.ms, GROW_DEFAULT.ms, 1),
-        maxScale: num(grow && grow.maxScale, GROW_DEFAULT.maxScale, 1)
-    };
-    const t = Math.min(1, Math.max(0, (waited - g.afterMs) / g.ms));
-    return 1 + ((g.maxScale - 1) * t);
-};
+// Not pressed for a while: the arrow grows slowly and stays (K11, Keren 2026-10-28; a new guide starts it again at its own
+// size). Its size is its real width and height, so the placing below - room above, beside the code, inside the screen - keeps
+// it off the target and inside the frame as it grows. When, how long and how big is the mark's `grow` (draw-mark.js
+// arrowScaleOf): the platform's, none is the editor's.
 let arrow = ARROW; // its size now, px
 const sideways = (r, x, side) => {
     if (x < 0 || x + arrow > window.innerWidth) return null;
@@ -738,16 +722,15 @@ const namedOf = found => {
     return {rect: found.rect, via: found.via, way: Boolean(found.way)};
 };
 
-// A target shown this long and not pressed gets a louder ring (Keren, 2026-10-25). Counted only while it
-// is shown: one that was hidden (missing, under a library) starts again when it shows.
-const LOUDER_AFTER_MS = 4000;
+// A target shown and not pressed gets a louder ring after the mark's `louderAfterMs` (Keren, 2026-10-25; draw-mark.js
+// louderOn). Counted only while it is shown: one that was hidden (missing, under a library) starts again when it shows.
 let louderKey = '';
 let louderSince = 0;
 const louder = on => {
     ring.classList.toggle(styles.louder, on);
 };
-const sizeArrow = (waited, grow) => {
-    arrow = Math.round(ARROW * arrowScale(waited, grow));
+const sizeArrow = (waited, mark) => {
+    arrow = Math.round(ARROW * arrowScaleOf(mark, waited));
     pointer.style.width = `${arrow}px`;
     pointer.style.height = `${arrow}px`;
 };
@@ -1042,22 +1025,6 @@ const drawGuide = () => {
     drawnNow = drawnOf(state.guide.draw, found.way || null);
     // a point on the stage: a round mark with a white halo, seen on a dark stage too (targets.js stagePoint)
     ring.classList.toggle(styles.point, found.via === 'stage-point');
-    // a ring with `arrow: false` (a whole script, targets.js `script`; the way to a target): the ring alone - no arrow,
-    // no words,
-    // no louder ring. Its count starts again when the guide goes on to a target to press (the script's sprite's tile).
-    // A script is cut to the code area, the sides it goes on past open, and the part seen told, as in every marking
-    // (seenPart)
-    if (!mark.arrow) {
-        louderKey = '';
-        louder(false);
-        pointer.style.display = 'none';
-        bubble.style.display = 'none';
-        placeGhost(null, null);
-        valueTag.style.display = 'none';
-        place(choiceRing, null);
-        tellAt(r, found.via, null, found);
-        return;
-    }
     const now = performance.now();
     const key = `${state.guide.id}|${found.via}`;
     if (key !== louderKey) {
@@ -1067,8 +1034,22 @@ const drawGuide = () => {
     // held (a card, a question): the count starts again when it lets go, so the arrow does not jump at once to its
     // full size (K11 review)
     if (state.frozen) louderSince = now;
-    louder(!state.frozen && now - louderSince >= LOUDER_AFTER_MS);
-    sizeArrow(now - louderSince, state.guide.grow);
+    louder(louderOn(mark, now - louderSince, state.frozen));
+    // a ring with `arrow: false` (a whole script, targets.js `script`; the way to a target): the ring alone - no arrow,
+    // no words. Whether it grows louder is the mark's `louderAfterMs`, as for any ring. Its count starts again when the
+    // guide goes on to a target to press (the script's sprite's tile).
+    // A script is cut to the code area, the sides it goes on past open, and the part seen told, as in every marking
+    // (seenPart)
+    if (!mark.arrow) {
+        pointer.style.display = 'none';
+        bubble.style.display = 'none';
+        placeGhost(null, null);
+        valueTag.style.display = 'none';
+        place(choiceRing, null);
+        tellAt(r, found.via, null, found);
+        return;
+    }
+    sizeArrow(now - louderSince, mark);
     placeGhost(r, found.drop || found.tile);
     const tagAt = drawValue(found);
     if (tagAt && !found.label) found.label = tagAt;
@@ -1082,9 +1063,8 @@ const drawGuide = () => {
     if (beside) how = 'beside';
     if (found.via === 'category') how = 'menu';
     const within = how === 'menu' ? uiRect('.blocklyToolboxDiv') : (root && root.getSvgRoot().getBoundingClientRect());
-    // `pointer: false` (platform SPEC-editor-base section 3): the ring alone marks the target, no arrow - and none told
-    const side = state.guide.pointer ? placePointer(r, how, within) : null;
-    if (!state.guide.pointer) pointer.style.display = 'none';
+    // the arrow is drawn here because the mark says `arrow: true` (the `arrow: false` ones returned above): its place only
+    const side = placePointer(r, how, within);
     tellAt(r, found.via, side, found);
     const {text, textCategory, textSprite} = state.guide;
     const say = (found.via === 'category' && textCategory) || (found.via === 'sprite' && textSprite) || text;

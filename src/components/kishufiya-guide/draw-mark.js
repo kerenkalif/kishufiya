@@ -1,6 +1,6 @@
 // What the editor draws, as the page says it (platform SPEC-editor-base 3.2.1, decision 0124).
 // The page sends `draw` {at, way}, each a Mark {style: 'ring' | 'soft' | 'none', colour: '#rrggbb' | null, arrow:
-// boolean}:
+// boolean, grow: {afterMs, overMs, scale} | null, louderAfterMs: number | null}:
 // `at` is drawn when the target itself is in sight, `way` on the thing in the way (a closed category, another sprite's
 // tile, another tab, the search box; only 'ring' or 'none'). The editor decides nothing of it - not the style, not the
 // colour, not whether to draw: it chooses between the two by the `way` it found (targets.js resolve) and draws that.
@@ -11,7 +11,7 @@ const STYLES = ['ring', 'soft', 'none'];
 const WAY_STYLES = ['ring', 'none'];
 const HEX = /^#[0-9a-f]{6}$/i;
 
-export const NO_MARK = Object.freeze({style: 'none', colour: null, arrow: false});
+export const NO_MARK = Object.freeze({style: 'none', colour: null, arrow: false, grow: null, louderAfterMs: null});
 
 const colourOk = colour => colour === null || (typeof colour === 'string' && HEX.test(colour));
 const markOk = (mark, styles) => Boolean(mark) && typeof mark === 'object' && styles.includes(mark.style) &&
@@ -46,6 +46,21 @@ export const drawPlan = (draw, way) => {
 // Nothing is drawn at the target nor on the way to it (guide levels 2-3, a window's own words): a guide that only
 // reports
 export const drawsNothing = draw => drawKnown(draw) && draw.at.style === 'none' && draw.way.style === 'none';
+
+// The arrow's size now, as a multiple of its own: it stays 1 until the mark's `grow.afterMs`, grows over `grow.overMs` to
+// `grow.scale` and stays (K11). The numbers are the page's (the platform's limits.ts), none is the editor's: a mark without
+// `grow` keeps the arrow's size.
+export const arrowScaleOf = (mark, waited) => {
+    const grow = mark && mark.arrow ? mark.grow : null;
+    if (!grow) return 1;
+    const t = Math.min(1, Math.max(0, (waited - grow.afterMs) / grow.overMs));
+    return 1 + ((grow.scale - 1) * t);
+};
+
+// Is the ring louder now, `waited` ms after the target was shown: from the mark's `louderAfterMs`, never while the guide is held
+// (a card, a question). A mark without it is never louder.
+export const louderOn = (mark, waited, held) => Boolean(mark) && typeof mark.louderAfterMs === 'number' &&
+    !held && waited >= mark.louderAfterMs;
 
 // A mark's colour as the page sends it (a hex colour, `Mark.colour`): the line and the glows the ring draws with, or
 // null when there is

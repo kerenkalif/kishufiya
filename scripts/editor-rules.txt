@@ -14,8 +14,6 @@ guide.js GAP
 guide.js MISSING_AFTER_MS
 guide.js DROP_MARGIN
 guide.js ARROW
-guide.js GROW_DEFAULT
-guide.js LOUDER_AFTER_MS
 guide.js EVERY_MS
 guide.js TAB_EVERY_MS
 guide.js AREA_EVERY_MS
