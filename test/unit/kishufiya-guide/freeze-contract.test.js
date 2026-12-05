@@ -3,6 +3,7 @@
 // byte, in the platform and in kishufonet. The editor's gate and pick read their lists from it and are run here against every case.
 //   npx jest test/unit/kishufiya-guide/freeze-contract
 import {readFileSync} from 'fs';
+import {createHash} from 'crypto';
 import {join} from 'path';
 import {FROZEN_EVENTS, blockedInFreeze} from '../../../src/components/kishufiya-guide/freeze-gate.js';
 import {isPick, pressOn} from '../../../src/components/kishufiya-guide/pick-press.js';
@@ -15,7 +16,15 @@ const HOLE = {x: 200, y: 200};
 const OUTSIDE = {x: 700, y: 50};
 const HOLES = [{left: 100, top: 100, right: 400, bottom: 400}];
 
+// the platform's expected hash of the shared file (platform src/lib/lesson/conductor/freeze-contract.test.ts holds the same string)
+const FREEZE_CASES_SHA256 = '48cd403ef83e8ef1f5981c71047d276a3eaae05a8e5629e1b887b8808206b1f2';
+
 describe('freeze contract', () => {
+    test('this copy of the cases file is the platform\'s (sha256 of its LF bytes)', () => {
+        const sha = createHash('sha256').update(readFileSync(file, 'utf8').replace(/\r\n/g, '\n')).digest('hex');
+        expect(sha).toBe(FREEZE_CASES_SHA256);
+    });
+
     test('the gate stops the events the file lists, no other list exists', () => {
         expect([...FROZEN_EVENTS]).toEqual(contract.frozen);
         const source = readFileSync(join(__dirname, '../../../src/components/kishufiya-guide/freeze-gate.js'), 'utf8');
