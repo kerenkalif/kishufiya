@@ -227,7 +227,7 @@ import {setKeptBottom, setKeptTop} from '../../lib/kishufiya-key-bar.js';
 import {thumbFor, makeEditingTeller} from './sprite-thumb.js';
 import {bringIntoView} from './reveal.js';
 import {resolve, tileEnd, paletteEnd, scrollContainer, revealTarget, codeArea, blockAt, surrounding, uiElement, workspace, editorWindow, frameOf, codeScroller, softFound, stageFrame} from './targets.js';
-import {arrowScaleOf, drawnOf, drawPlan, locateMarkFor, louderOn, markColours, NO_MARK} from './draw-mark.js';
+import {arrowScaleOf, drawnOf, drawPlan, locateMarkFor, louderOn, markColours, NO_MARK, scrollsFor} from './draw-mark.js';
 import {pressTold} from './press-tell.js';
 import {openTabOf, tabToTell} from './tab-fact.js';
 import {drawnBoxes, TOLD_HATS, GHOST_ROW, attachOf, dropBox, focusGame, forwardedKey, gameHeard, gameKey, gameState, keyReadNow,
@@ -924,8 +924,10 @@ const drawGuide = () => {
     // a block of the code out of sight: the code area scrolls to it, once (the palette never does) - a whole script
     // when it is not seen as well as the area can show it (seenWell)
     // ...and again, whenever it leaves the view and the child has been still (bringBack), not only that once
+    // (a bare `draw` - nothing drawn at the target nor on the way - never scrolls the code: the guide only says where the target is, scrollsFor)
+    const mayScroll = scrollsFor(state.guide.draw);
     const outOfSight = found.block && (found.offscreen || !seenWell(whole, area));
-    if (outOfSight && (!scrolledHere(found.block.id) || bringBack(idleMs, true))) {
+    if (mayScroll && outOfSight && (!scrolledHere(found.block.id) || bringBack(idleMs, true))) {
         scrolled(found.block.id);
         centerOn(found.block.id);
         hideGuide();
@@ -936,7 +938,7 @@ const drawGuide = () => {
     const dropBottom = found.drop && (found.slot ? found.slot.bottom : found.drop.y + GHOST_ROW);
     const dropTop = found.drop && (found.slot ? found.slot.top : found.drop.y);
     const dropOut = found.drop && area && (dropTop < area.top + DROP_MARGIN || dropBottom + DROP_MARGIN > area.bottom);
-    if (dropOut && found.anchor && (!scrolledHere(found.anchor.id) || bringBack(idleMs, true))) {
+    if (mayScroll && dropOut && found.anchor && (!scrolledHere(found.anchor.id) || bringBack(idleMs, true))) {
         scrolled(found.anchor.id);
         centerOn(found.anchor.id);
         hideGuide();

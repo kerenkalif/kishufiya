@@ -47,6 +47,10 @@ export const drawPlan = (draw, way) => {
 // reports
 export const drawsNothing = draw => drawKnown(draw) && draw.at.style === 'none' && draw.way.style === 'none';
 
+// May the editor scroll its code area to the target for this `draw`? Never for a bare one (guide-contract cases, `bare`): a guide that
+// draws nothing only says where the target is, and the page never has the code move for a mark it does not draw. The ONE answer.
+export const scrollsFor = draw => !drawsNothing(draw);
+
 // The arrow's size now, as a multiple of its own, `waited` ms after the target was shown: 1 until `grow.afterMs`, growing over
 // `grow.overMs` to `grow.scale`, and it stays (K11). One formula, the cases' (draw-contract.cases.json kind `curve`, the same file
 // the platform and the other editor pass); the numbers are the page's (the platform's limits.ts), none is the editor's. No `grow`

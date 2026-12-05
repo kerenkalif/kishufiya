@@ -10,7 +10,7 @@ import {CAPS, CONTRACT_VERSION, opens, answerId, asking, heard, inSession, locat
     from '../../../src/components/kishufiya-guide/session.js';
 import {projectReplies} from '../../../src/components/kishufiya-guide/project-reply.js';
 import {costumePickedMessage} from '../../../src/components/kishufiya-guide/costume-pick.js';
-import {drawPlan} from '../../../src/components/kishufiya-guide/draw-mark.js';
+import {drawPlan, scrollsFor} from '../../../src/components/kishufiya-guide/draw-mark.js';
 import {librarySettled} from '../../../src/components/kishufiya-guide/library-settled.js';
 import {watchCostume, COSTUME_SEND_MS} from '../../../src/components/kishufiya-guide/costume-watch.js';
 
@@ -113,4 +113,16 @@ test('locate: want carries no highlight or markColour', () => {
     expect('highlight' in kept).toBe(false);
     expect('markColour' in kept).toBe(false);
     expect(kept.draw).toEqual(draw);
+});
+
+// A bare draw (cases with `bare`): the guide draws nothing, so this editor never scrolls its code for it (guide.js mayScroll) - and a drawn one does.
+test('bare draw: nothing is drawn and the code area is not scrolled for it', () => {
+    const bare = contract.cases.filter(one => one.bare);
+    expect(bare.length).toBe(1);
+    const guide = bare[0].steps.map(step => step.hear).find(hear => hear && hear.type === 'guide');
+    expect(drawPlan(guide.draw, null).draws).toBe(false);
+    expect(scrollsFor(guide.draw)).toBe(false);
+    const ring = {at: {style: 'ring', colour: '#e53935', arrow: false, grow: null, louderAfterMs: null}, way: {style: 'none', colour: null, arrow: false, grow: null, louderAfterMs: null}};
+    expect(scrollsFor(ring)).toBe(true);
+    expect(scrollsFor(undefined)).toBe(true); // a draw it does not know is no bare one: the unsupported branch answers it, nothing here guesses
 });

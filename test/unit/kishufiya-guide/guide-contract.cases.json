@@ -3247,6 +3247,96 @@
           }
         }
       ]
+    },
+    {
+      "name": "bare draw: a guide that draws nothing is answered by guide-missing like any other; it moves nothing at the page and the editor scrolls nothing for it",
+      "bare": true,
+      "steps": [
+        {
+          "hear": {
+            "type": "guide-clear",
+            "session": 3
+          },
+          "expect": {
+            "heard": "new",
+            "orders": [
+              {
+                "type": "guide-clear"
+              },
+              {
+                "type": "freeze",
+                "on": false
+              },
+              {
+                "type": "pick",
+                "on": false
+              }
+            ],
+            "pass": true,
+            "session": 3
+          }
+        },
+        {
+          "hear": {
+            "type": "guide",
+            "session": 3,
+            "request": 11,
+            "target": {
+              "ui": "flag"
+            },
+            "draw": {
+              "at": {
+                "style": "none",
+                "colour": null,
+                "arrow": false,
+                "grow": null,
+                "louderAfterMs": null
+              },
+              "way": {
+                "style": "none",
+                "colour": null,
+                "arrow": false,
+                "grow": null,
+                "louderAfterMs": null
+              }
+            }
+          },
+          "expect": {
+            "heard": "same",
+            "orders": [],
+            "pass": true
+          }
+        },
+        {
+          "stamp": {
+            "answer": {
+              "type": "guide-missing",
+              "id": 11,
+              "target": {
+                "ui": "flag"
+              },
+              "reason": "offscreen",
+              "by": null
+            },
+            "to": {
+              "type": "guide",
+              "session": 3,
+              "request": 11
+            }
+          },
+          "expect": {
+            "type": "guide-missing",
+            "id": 11,
+            "target": {
+              "ui": "flag"
+            },
+            "reason": "offscreen",
+            "by": null,
+            "session": 3,
+            "request": 11
+          }
+        }
+      ]
     }
   ]
 }
