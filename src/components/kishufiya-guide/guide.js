@@ -230,7 +230,8 @@ import {resolve, tileEnd, paletteEnd, scrollContainer, revealTarget, codeArea, b
 import {arrowScaleOf, drawnOf, drawPlan, locateMarkFor, louderOn, markColours, NO_MARK, scrollsFor} from './draw-mark.js';
 import {pressTold} from './press-tell.js';
 import {openTabOf, tabToTell} from './tab-fact.js';
-import {installFreezeGate, pointOf} from './freeze-gate.js';
+import {installFreezeGate, pointOf, endDragForFreeze} from './freeze-gate.js';
+import {dragHand} from './drag-hand.js';
 import {drawnBoxes, TOLD_HATS, GHOST_ROW, attachOf, dropBox, focusGame, forwardedKey, gameHeard, gameKey, gameState, keyReadNow,
     missingStep, passingBy, tidyStep, pointerPlace, pressingBroadcast, ranUnder, ringInScreen, scriptInView,
     scriptRan, scriptRing, mayRescroll, nextViewClock, viewSignature, reserveOf, reserveMetrics, codeAreaMessage, typing, typingOf, keptTyping, endEdit}
@@ -1436,6 +1437,7 @@ const handleSaid = msg => {
             closeFieldEditors();
             if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); // a name being typed cannot go on
             state.frozen = msg;
+            endDragForFreeze(dragHand(workspace)); // a block in the hand goes back; the gate stops its pointerup
             if (msg.stop !== false) stopGame();
             document.body.classList.add(styles.frozen);
         } else {

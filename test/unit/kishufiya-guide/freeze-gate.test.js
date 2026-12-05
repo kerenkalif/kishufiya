@@ -5,7 +5,8 @@
 // before its own listeners and letting go of a focused field is checked by reading its source.
 import fs from 'fs';
 import path from 'path';
-import {FROZEN_EVENTS, blockedInFreeze, installFreezeGate, pointOf} from '../../../src/components/kishufiya-guide/freeze-gate.js';
+import {FROZEN_EVENTS, blockedInFreeze, installFreezeGate, pointOf, endDragForFreeze} from '../../../src/components/kishufiya-guide/freeze-gate.js';
+import {dragHand} from '../../../src/components/kishufiya-guide/drag-hand.js';
 
 const editor = () => {
     const gates = new Map();
@@ -88,5 +89,54 @@ describe('freeze', () => {
         expect(source.indexOf('installFreezeGate(window')).toBeLessThan(source.indexOf("window.addEventListener('keydown', onKey"));
         expect(source).toMatch(/document\.activeElement\.blur\(\)/);
         expect(source).not.toMatch(/if \(state\.frozen[^)]*\) \{\s*swallow/);
+    });
+    test('freeze pick: a drag in the code area does nothing, a click picks', () => {
+        const it = editor();
+        it.frozen = {spotlight: true};
+        const inHole = {x: 200, y: 200};
+        // a click: the press and the release over the code reach the editor (the pick is told on the press)
+        for (const type of ['pointerdown', 'mousedown', 'touchstart', 'pointerup', 'mouseup', 'touchend', 'click']) {
+            expect(it.send(type, inHole)).toBe(true);
+        }
+        // a drag: the pointer going over the code, a dragstart, never reaches Blockly, so no block moves and the code is not scrolled
+        for (const type of ['pointermove', 'mousemove', 'touchmove', 'dragstart']) expect(it.send(type, inHole)).toBe(false);
+    });
+
+    test('freeze: a drag in progress goes back', () => {
+        const calls = [];
+        expect(endDragForFreeze({inHand: () => false, putBack: () => calls.push('back')})).toBe(false);
+        expect(calls).toEqual([]);
+        expect(endDragForFreeze({inHand: () => true, putBack: () => calls.push('back')})).toBe(true);
+        expect(calls).toEqual(['back']);
+        // Blockly: a block carried is cancelled and its drag undone (a made block removed, a taken one back in its place)
+        const log = [];
+        const gesture = {isDragging: () => true, isDraggingBlock_: true, blockDragger_: {wasOutside_: false}, cancel: () => log.push('cancel')};
+        const ws = {currentGesture_: gesture, undo: redo => log.push('undo' + redo), getFlyout: () => null};
+        expect(dragHand(() => ws).inHand()).toBe(true);
+        dragHand(() => ws).putBack();
+        expect(log).toEqual(['cancel', 'undofalse']);
+        // a block from the palette is the palette workspace's gesture
+        log.length = 0;
+        const flyoutWs = {currentGesture_: gesture};
+        const main = {currentGesture_: null, undo: redo => log.push('undo' + redo), getFlyout: () => ({getWorkspace: () => flyoutWs})};
+        dragHand(() => main).putBack();
+        expect(log).toEqual(['cancel', 'undofalse']);
+        // let go outside the window it undoes itself: no second undo; a scroll of the code is cancelled, nothing to undo
+        log.length = 0;
+        gesture.blockDragger_.wasOutside_ = true;
+        dragHand(() => ws).putBack();
+        expect(log).toEqual(['cancel']);
+        log.length = 0;
+        const scroll = {isDragging: () => true, isDraggingBlock_: false, cancel: () => log.push('cancel')};
+        dragHand(() => ({currentGesture_: scroll, undo: () => log.push('undo')})).putBack();
+        expect(log).toEqual(['cancel']);
+        // nothing in the hand, nothing done
+        expect(dragHand(() => ({currentGesture_: null})).inHand()).toBe(false);
+        expect(dragHand(() => null).inHand()).toBe(false);
+    });
+
+    test('freeze: guide.js ends a drag in progress when the freeze starts', () => {
+        const source = fs.readFileSync(path.join(__dirname, '../../../src/components/kishufiya-guide/guide.js'), 'utf8');
+        expect(source).toMatch(/state\.frozen = msg;\s*endDragForFreeze\(dragHand\(workspace\)\)/);
     });
 });

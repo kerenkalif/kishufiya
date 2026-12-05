@@ -11,6 +11,10 @@ export const FROZEN_EVENTS = Object.freeze([
     'dragstart', 'drop'
 ]);
 
+// A spotlight (a question: pick a block) is a click, not a drag: the pointer going over the code moves nothing, so a press that
+// slides out carries no block and no scroll of the code area (Keren 05.12).
+const MOVING = new Set(['pointermove', 'mousemove', 'touchmove', 'dragstart']);
+
 const POINTER = /^(pointer|mouse|touch|click|dblclick|contextmenu|wheel)/;
 
 const inRect = (point, r) => point.x >= r.left && point.x <= r.right && point.y >= r.top && point.y <= r.bottom;
@@ -19,6 +23,7 @@ const inRect = (point, r) => point.x >= r.left && point.x <= r.right && point.y 
 // A spotlight leaves open the pointer in its holes (a pick, a look at the code); never the keyboard, never an add or a delete.
 export const blockedInFreeze = (frozen, type, where) => {
     if (!frozen || !FROZEN_EVENTS.includes(type)) return false;
+    if (frozen.spotlight && MOVING.has(type)) return true;
     if (frozen.spotlight && POINTER.test(type) && where && where.point && !where.inNotOpen) {
         return !where.holes.some(r => inRect(where.point, r));
     }
@@ -40,4 +45,13 @@ export const installFreezeGate = (win, getFrozen, whereOf) => {
     };
     for (const type of FROZEN_EVENTS) win.addEventListener(type, gate, {capture: true, passive: false});
     return gate;
+};
+
+// A drag that was going on when the freeze began ends here, once, by putting the block back where it came from (the gate stops its
+// pointerup, so nothing else would end it). `hand`: {inHand(): is something being dragged, putBack(): ends it back at its place}.
+// → true when a drag was ended.
+export const endDragForFreeze = hand => {
+    if (!hand.inHand()) return false;
+    hand.putBack();
+    return true;
 };
