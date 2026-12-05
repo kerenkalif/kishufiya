@@ -47,20 +47,20 @@ export const drawPlan = (draw, way) => {
 // reports
 export const drawsNothing = draw => drawKnown(draw) && draw.at.style === 'none' && draw.way.style === 'none';
 
-// The arrow's size now, as a multiple of its own: it stays 1 until the mark's `grow.afterMs`, grows over `grow.overMs` to
-// `grow.scale` and stays (K11). The numbers are the page's (the platform's limits.ts), none is the editor's: a mark without
-// `grow` keeps the arrow's size.
-export const arrowScaleOf = (mark, waited) => {
-    const grow = mark && mark.arrow ? mark.grow : null;
-    if (!grow) return 1;
-    const t = Math.min(1, Math.max(0, (waited - grow.afterMs) / grow.overMs));
-    return 1 + ((grow.scale - 1) * t);
+// The arrow's size now, as a multiple of its own, `waited` ms after the target was shown: 1 until `grow.afterMs`, growing over
+// `grow.overMs` to `grow.scale`, and it stays (K11). One formula, the cases' (draw-contract.cases.json kind `curve`, the same file
+// the platform and the other editor pass); the numbers are the page's (the platform's limits.ts), none is the editor's. No `grow`
+// (no arrow, or a held mark: the page decides): the arrow keeps its size.
+export const growScale = (grow, waited) => {
+    if (!grow || waited < grow.afterMs) return 1;
+    if (grow.overMs <= 0) return grow.scale;
+    return 1 + ((grow.scale - 1) * Math.min(1, (waited - grow.afterMs) / grow.overMs));
 };
+export const arrowScaleOf = (mark, waited) => growScale(mark && mark.grow, waited);
 
-// Is the ring louder now, `waited` ms after the target was shown: from the mark's `louderAfterMs`, never while the guide is held
-// (a card, a question). A mark without it is never louder.
-export const louderOn = (mark, waited, held) => Boolean(mark) && typeof mark.louderAfterMs === 'number' &&
-    !held && waited >= mark.louderAfterMs;
+// Is the ring louder now, `waited` ms after the target was shown: from the mark's `louderAfterMs` on (cases: kind `louder`). A mark
+// without it is never louder; whether a guide is held is the page's word, sent as no `louderAfterMs`.
+export const louderOn = (mark, waited) => Boolean(mark) && typeof mark.louderAfterMs === 'number' && waited >= mark.louderAfterMs;
 
 // A mark's colour as the page sends it (a hex colour, `Mark.colour`): the line and the glows the ring draws with, or
 // null when there is

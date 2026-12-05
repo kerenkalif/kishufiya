@@ -1031,10 +1031,8 @@ const drawGuide = () => {
         louderKey = key;
         louderSince = now;
     }
-    // held (a card, a question): the count starts again when it lets go, so the arrow does not jump at once to its
-    // full size (K11 review)
-    if (state.frozen) louderSince = now;
-    louder(louderOn(mark, now - louderSince, state.frozen));
+    // a held guide (a card, a question) is sent with no growth and no louder ring: the page decides, not this editor
+    louder(louderOn(mark, now - louderSince));
     // a ring with `arrow: false` (a whole script, targets.js `script`; the way to a target): the ring alone - no arrow,
     // no words. Whether it grows louder is the mark's `louderAfterMs`, as for any ring. Its count starts again when the
     // guide goes on to a target to press (the script's sprite's tile).

@@ -15,7 +15,9 @@
     "press": "does a press count: `shown` is what is on show (marking, bare), `event` the guide-clicked, `request` the open request, `session` whether the build has sessions. expect = counts",
     "tab": "is `message` a tab message the platform accepts. expect = accepted",
     "unsupported": "a `draw` whose style the editor does not know (`style` is 'ring', 'soft' or 'none'; in `way` only 'ring' or 'none'): the editor draws nothing and answers guide-missing with `reason`. expect = {draws, answer, reason}",
-    "drawn": "what the editor reports in guide-at `drawn` for a `draw` it was sent and the `way` it reported: the mark of `at` while way is null, else of `way`. expect = {style, colour}"
+    "drawn": "what the editor reports in guide-at `drawn` for a `draw` it was sent and the `way` it reported: the mark of `at` while way is null, else of `way`. expect = {style, colour}",
+    "curve": "growScale(grow, elapsedMs) -> scale of the arrow: `elapsedMs` since the mark was shown, `grow` the draw's {afterMs, overMs, scale} or null. The one formula, in every editor and in the platform: 1 up to afterMs; then 1 + (scale - 1) * min(1, (elapsedMs - afterMs) / overMs); an overMs of 0 or less is a jump to `scale` at afterMs; no grow stays 1. A mark held (a card, a question) is sent with no grow: no editor has a rule for it. expect = scale",
+    "louder": "is the ring drawn louder `elapsedMs` after the mark was shown: from `louderAfterMs` on (>=), never with null. A held mark is sent with null. expect = louder"
   },
   "cases": [
     {
@@ -5632,6 +5634,162 @@
         "style": "none",
         "colour": null
       }
+    },
+    {
+      "kind": "curve",
+      "name": "curve: nothing has passed",
+      "grow": {
+        "afterMs": 6000,
+        "overMs": 10000,
+        "scale": 2
+      },
+      "elapsedMs": 0,
+      "expect": 1
+    },
+    {
+      "kind": "curve",
+      "name": "curve: just before the arrow starts to grow",
+      "grow": {
+        "afterMs": 6000,
+        "overMs": 10000,
+        "scale": 2
+      },
+      "elapsedMs": 5999,
+      "expect": 1
+    },
+    {
+      "kind": "curve",
+      "name": "curve: the moment it starts it is still its own size",
+      "grow": {
+        "afterMs": 6000,
+        "overMs": 10000,
+        "scale": 2
+      },
+      "elapsedMs": 6000,
+      "expect": 1
+    },
+    {
+      "kind": "curve",
+      "name": "curve: half way",
+      "grow": {
+        "afterMs": 6000,
+        "overMs": 10000,
+        "scale": 2
+      },
+      "elapsedMs": 11000,
+      "expect": 1.5
+    },
+    {
+      "kind": "curve",
+      "name": "curve: fully grown",
+      "grow": {
+        "afterMs": 6000,
+        "overMs": 10000,
+        "scale": 2
+      },
+      "elapsedMs": 16000,
+      "expect": 2
+    },
+    {
+      "kind": "curve",
+      "name": "curve: it stays grown",
+      "grow": {
+        "afterMs": 6000,
+        "overMs": 10000,
+        "scale": 2
+      },
+      "elapsedMs": 99999,
+      "expect": 2
+    },
+    {
+      "kind": "curve",
+      "name": "curve: no grow stays its own size",
+      "grow": null,
+      "elapsedMs": 99999,
+      "expect": 1
+    },
+    {
+      "kind": "curve",
+      "name": "curve: other numbers are followed (half way)",
+      "grow": {
+        "afterMs": 100,
+        "overMs": 200,
+        "scale": 3
+      },
+      "elapsedMs": 200,
+      "expect": 2
+    },
+    {
+      "kind": "curve",
+      "name": "curve: other numbers are followed (full)",
+      "grow": {
+        "afterMs": 100,
+        "overMs": 200,
+        "scale": 3
+      },
+      "elapsedMs": 300,
+      "expect": 3
+    },
+    {
+      "kind": "curve",
+      "name": "curve: a growth over no time is a jump, before it",
+      "grow": {
+        "afterMs": 1000,
+        "overMs": 0,
+        "scale": 3
+      },
+      "elapsedMs": 999,
+      "expect": 1
+    },
+    {
+      "kind": "curve",
+      "name": "curve: a growth over no time is a jump, at it",
+      "grow": {
+        "afterMs": 1000,
+        "overMs": 0,
+        "scale": 3
+      },
+      "elapsedMs": 1000,
+      "expect": 3
+    },
+    {
+      "kind": "curve",
+      "name": "curve: a growth over no time stays",
+      "grow": {
+        "afterMs": 1000,
+        "overMs": 0,
+        "scale": 3
+      },
+      "elapsedMs": 5000,
+      "expect": 3
+    },
+    {
+      "kind": "louder",
+      "name": "louder: just before",
+      "louderAfterMs": 4000,
+      "elapsedMs": 3999,
+      "expect": false
+    },
+    {
+      "kind": "louder",
+      "name": "louder: at the moment",
+      "louderAfterMs": 4000,
+      "elapsedMs": 4000,
+      "expect": true
+    },
+    {
+      "kind": "louder",
+      "name": "louder: stays",
+      "louderAfterMs": 4000,
+      "elapsedMs": 99999,
+      "expect": true
+    },
+    {
+      "kind": "louder",
+      "name": "louder: never with null",
+      "louderAfterMs": null,
+      "elapsedMs": 99999,
+      "expect": false
     }
   ]
 }
