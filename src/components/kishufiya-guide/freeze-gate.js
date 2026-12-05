@@ -8,18 +8,23 @@ import contract from './freeze-contract.cases.json';
 // guide level 1 is blocking: until it is pressed only the page's own messages reach the editor.
 export const FROZEN_EVENTS = Object.freeze([...contract.frozen]);
 
-// A spotlight (a question: pick a block) is a click, not a drag: the pointer going over the code moves nothing, so a press that
-// slides out carries no block and no scroll of the code area (Keren 05.12). The wheel is a pointer event: it passes in a hole.
+// A spotlight (a question: pick a block) is a click, not a drag: the pointer going over the code moves no block (Keren 05.12). What may
+// still move is a pan of the code area (viewing only, to reach a block): a press that began on the code background or the scroll bar,
+// touch included. The wheel is a pointer event: it passes in a hole.
 const MOVING = new Set(contract.moving);
+const PAN = new Set(contract.panEvents);
+const PRESSES = new Set(contract.pointer.filter(type => /down$|start$/.test(type))); // pointerdown, mousedown, touchstart
 
 const POINTER = new Set(contract.pointer);
 
 const inRect = (point, r) => point.x >= r.left && point.x <= r.right && point.y >= r.top && point.y <= r.bottom;
 
-// frozen: null or {spotlight}; where: {point: {x, y} | null, holes: [rect], inNotOpen: boolean (add and delete buttons, their menus)}
+// frozen: null or {spotlight}; where: {point: {x, y} | null, holes: [rect], inNotOpen: boolean (add and delete buttons, their menus),
+// panning: the press now held began on the code background or its scroll bar}
 // A spotlight leaves open the pointer in its holes (a pick, a look at the code); never the keyboard, never an add or a delete.
 export const blockedInFreeze = (frozen, type, where) => {
     if (!frozen || !FROZEN_EVENTS.includes(type)) return false;
+    if (frozen.spotlight && PAN.has(type) && where && where.panning) return false;
     if (frozen.spotlight && MOVING.has(type)) return true;
     if (frozen.spotlight && POINTER.has(type) && where && where.point && !where.inNotOpen) {
         return !where.holes.some(r => inRect(where.point, r));
@@ -37,12 +42,26 @@ export const pointOf = e => {
 
 const LIFTS = new Set(['pointerup', 'pointercancel', 'touchend', 'touchcancel', 'mouseup']);
 
-// → the handler. `getFrozen`, `whereOf(e)` are read at every event, so `freeze off` takes nothing off. `onLift(e)`: a lift the gate
+// What a press began on, from its target: 'block' (a block of the code), 'background' (the code area outside every block, its scroll bar
+// included) or 'other' (a tile, a button, anything outside the code area). `inCode`: whether the press point is in the code area.
+export const pressKindOf = (target, inCode) => {
+    if (!inCode || !target || !target.closest) return 'other';
+    return target.closest('.blocklyDraggable') ? 'block' : 'background';
+};
+
+// → the handler. `getFrozen`, `whereOf(e)` are read at every event, so `freeze off` takes nothing off. `whereOf(e).pressOn` is read at a
+// press only: a move passes in a question only when the press that is held began on the background. `onLift(e)`: a lift the gate
 // stopped (the pointer-hold and hand watchers sit behind the gate, so they never see it): told, so nothing is left held.
 export const installFreezeGate = (win, getFrozen, whereOf, onLift = null) => {
+    let panning = false; // the press held now began on the code background or its scroll bar
     const gate = e => {
         const frozen = getFrozen();
-        if (!frozen || !blockedInFreeze(frozen, e.type, frozen.spotlight ? whereOf(e) : null)) return;
+        const where = frozen && frozen.spotlight ? whereOf(e) : null;
+        if (!where) panning = false;
+        else if (PRESSES.has(e.type)) panning = where.pressOn === 'background' && !where.inNotOpen;
+        const stopped = frozen && blockedInFreeze(frozen, e.type, where && {...where, panning});
+        if (LIFTS.has(e.type)) panning = false; // a lift ends the press, stopped or not
+        if (!stopped) return;
         e.preventDefault();
         e.stopImmediatePropagation();
         if (onLift && LIFTS.has(e.type)) onLift(e);

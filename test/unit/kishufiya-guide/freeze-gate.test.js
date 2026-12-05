@@ -18,7 +18,7 @@ const editor = () => {
     const gates = new Map();
     const win = {addEventListener: (type, fn) => gates.set(type, fn)};
     const it = {frozen: null, holes: [{left: 100, top: 100, right: 400, bottom: 400}], inNotOpen: false, reached: []};
-    installFreezeGate(win, () => it.frozen, () => ({point: it.point, holes: it.holes, inNotOpen: it.inNotOpen}));
+    installFreezeGate(win, () => it.frozen, () => ({point: it.point, holes: it.holes, inNotOpen: it.inNotOpen, pressOn: it.pressOn || 'other'}));
     // true when the editor's own handler ran
     it.send = (type, point = {x: 700, y: 50}) => {
         it.point = point;
@@ -107,8 +107,51 @@ describe('freeze', () => {
         for (const type of ['pointerdown', 'mousedown', 'touchstart', 'pointerup', 'mouseup', 'touchend', 'click']) {
             expect(it.send(type, inHole)).toBe(true);
         }
-        // a drag: the pointer going over the code, a dragstart, never reaches Blockly, so no block moves and the code is not scrolled
+        // a drag of a block: the pointer going over the code after a press on a block, a dragstart, never reaches Blockly, so no block moves
+        it.pressOn = 'block';
+        it.send('mousedown', inHole);
         for (const type of ['pointermove', 'mousemove', 'touchmove', 'dragstart']) expect(it.send(type, inHole)).toBe(false);
+        it.send('mouseup', inHole);
+        // no press at all (a stray move): nothing moves
+        for (const type of ['pointermove', 'mousemove', 'touchmove']) expect(it.send(type, inHole)).toBe(false);
+    });
+
+    test('freeze pick: the code area scrolls by its bar and by a pan', () => {
+        const it = editor();
+        it.frozen = {spotlight: true};
+        const inHole = {x: 200, y: 200};
+        // a press on the code background (or on its scroll bar: the same kind) then moving: the code is panned, touch included
+        it.pressOn = 'background';
+        for (const [down, move, up] of [['mousedown', 'mousemove', 'mouseup'], ['pointerdown', 'pointermove', 'pointerup'], ['touchstart', 'touchmove', 'touchend']]) {
+            expect(it.send(down, inHole)).toBe(true);
+            expect(it.send(move, inHole)).toBe(true);
+            expect(it.send(move, {x: 700, y: 50})).toBe(true); // it may leave the code area, still a pan
+            expect(it.send(up, {x: 700, y: 50})).toBe(false); // a lift outside the holes is stopped as before (letGoOfLift ends the press)
+            expect(it.send(move, inHole)).toBe(false); // the press is over: a move alone moves nothing
+        }
+        // the drag of a block, a tile or a sprite is not a pan, and dragstart is never one
+        for (const kind of ['block', 'other']) {
+            it.pressOn = kind;
+            it.send('mousedown', inHole);
+            expect(it.send('mousemove', inHole)).toBe(false);
+            expect(it.send('touchmove', inHole)).toBe(false);
+            it.send('mouseup', inHole);
+        }
+        it.pressOn = 'background';
+        it.send('mousedown', inHole);
+        expect(it.send('dragstart', inHole)).toBe(false);
+        it.send('mouseup', inHole);
+        // the add and delete buttons are not a background, and with no question nothing pans
+        it.inNotOpen = true;
+        it.send('mousedown', inHole);
+        expect(it.send('mousemove', inHole)).toBe(false);
+        it.inNotOpen = false;
+        it.frozen = {spotlight: false};
+        it.send('mousedown', inHole);
+        expect(it.send('mousemove', inHole)).toBe(false);
+        // the wiring: guide.js tells the gate what the press began on
+        const guide = fs.readFileSync(path.join(__dirname, '../../../src/components/kishufiya-guide/guide.js'), 'utf8');
+        expect(guide).toContain('pressOn: pressKindOf(e.target,');
     });
 
     // ---- a drag cut by a freeze is taken back to what it started from, with no input replayed and no undo ----
@@ -364,7 +407,7 @@ describe('freeze', () => {
         letGoOfAll();
         expect([pointerHeld(), handHeld()]).toEqual([false, false]);
         const source = fs.readFileSync(path.join(__dirname, '../../../src/components/kishufiya-guide/guide.js'), 'utf8');
-        expect(source).toMatch(/\}\), letGoOfLift\);/);
+        expect(source).toContain('}, letGoOfLift);');
         expect((source.match(/letGoOfAll\(\);/g) || []).length).toBe(2); // on and off
     });
 

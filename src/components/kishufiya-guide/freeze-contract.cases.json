@@ -16,6 +16,7 @@
     "wheel"
   ],
   "moving": ["pointermove", "mousemove", "touchmove", "dragstart"],
+  "panEvents": ["pointermove", "mousemove", "touchmove"],
   "holes": {
     "question": "only the holes the base left open (the code area, and a sprite tile to look at another sprite's code); pointer events there pass, the keyboard never does",
     "never": ["sprite delete", "the long-press that starts the delete", "paint editor", "add or delete of a sprite or a screen", "keyboard"]
@@ -27,9 +28,10 @@
     "press": "a press alone tells nothing and starts nothing"
   },
   "scroll": {
-    "inQuestion": "the child may scroll the code area to reach a block: the wheel and the scroll bar (or arrows) pass in a hole; viewing only, it changes nothing",
+    "inQuestion": "the child may scroll the code area to reach a block: the wheel, the scroll bar (or arrows) and a pan of the code background (a press that began on the background or the bar, not on a block or a tile; touch included) pass; viewing only, it changes nothing",
+    "pressOn": "what a press began on, read at the press: block | background (the code area outside every block, its scroll bar included) | other (a tile, a button, anything else); only a press on the background may then move",
     "dragBlocks": "blocked",
-    "dragCodeBackground": "blocked"
+    "dragCodeBackground": "passes"
   },
   "click": {
     "runsScript": false,
@@ -37,6 +39,7 @@
   },
   "cases": [
     { "name": "frozen, no question: a press on anything is stopped", "freeze": "frozen", "event": "mousedown", "where": "hole", "blocked": true },
+    { "name": "frozen, no question: a pan of the code background is stopped", "freeze": "frozen", "event": "mousemove", "where": "hole", "pressOn": "background", "blocked": true },
     { "name": "frozen, no question: the wheel is stopped", "freeze": "frozen", "event": "wheel", "where": "hole", "blocked": true },
     { "name": "frozen, no question: a click is stopped", "freeze": "frozen", "event": "click", "where": "outside", "blocked": true },
     { "name": "frozen: the keyboard is stopped", "freeze": "frozen", "event": "keydown", "where": "outside", "blocked": true },
@@ -47,9 +50,16 @@
     { "name": "question: the wheel in a hole passes (scroll to a block)", "freeze": "question", "event": "wheel", "where": "hole", "blocked": false },
     { "name": "question: a press outside the holes is stopped", "freeze": "question", "event": "mousedown", "where": "outside", "blocked": true },
     { "name": "question: the wheel outside the holes is stopped", "freeze": "question", "event": "wheel", "where": "outside", "blocked": true },
-    { "name": "question: the pointer moving in a hole is stopped (no block is dragged)", "freeze": "question", "event": "mousemove", "where": "hole", "blocked": true },
-    { "name": "question: a touch moving in a hole is stopped", "freeze": "question", "event": "touchmove", "where": "hole", "blocked": true },
-    { "name": "question: dragstart in a hole is stopped", "freeze": "question", "event": "dragstart", "where": "hole", "blocked": true },
+    { "name": "question: the pointer moving after a press on a block is stopped (no block is dragged)", "freeze": "question", "event": "mousemove", "where": "hole", "pressOn": "block", "blocked": true },
+    { "name": "question: a touch moving after a press on a block is stopped", "freeze": "question", "event": "touchmove", "where": "hole", "pressOn": "block", "blocked": true },
+    { "name": "question: a pointer moving after a press on a tile is stopped", "freeze": "question", "event": "pointermove", "where": "hole", "pressOn": "other", "blocked": true },
+    { "name": "question: a pan of the code background passes (mouse)", "freeze": "question", "event": "mousemove", "where": "hole", "pressOn": "background", "blocked": false },
+    { "name": "question: a pan of the code background passes (touch)", "freeze": "question", "event": "touchmove", "where": "hole", "pressOn": "background", "blocked": false },
+    { "name": "question: a pan of the code background passes (pointer)", "freeze": "question", "event": "pointermove", "where": "hole", "pressOn": "background", "blocked": false },
+    { "name": "question: the scroll bar dragged passes (its press is on the background)", "freeze": "question", "event": "mousemove", "where": "hole", "pressOn": "background", "blocked": false },
+    { "name": "question: a pan that leaves the code area goes on", "freeze": "question", "event": "touchmove", "where": "outside", "pressOn": "background", "blocked": false },
+    { "name": "question: dragstart is stopped, also after a press on the background", "freeze": "question", "event": "dragstart", "where": "hole", "pressOn": "background", "blocked": true },
+    { "name": "question: dragstart in a hole is stopped", "freeze": "question", "event": "dragstart", "where": "hole", "pressOn": "block", "blocked": true },
     { "name": "question: the keyboard in a hole is stopped", "freeze": "question", "event": "keydown", "where": "hole", "blocked": true },
     { "name": "question: a drop in a hole is stopped", "freeze": "question", "event": "drop", "where": "hole", "blocked": true },
     { "name": "off: nothing is stopped", "freeze": "off", "event": "keydown", "where": "outside", "blocked": false },

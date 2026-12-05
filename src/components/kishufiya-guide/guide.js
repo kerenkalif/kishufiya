@@ -231,7 +231,7 @@ import {resolve, tileEnd, paletteEnd, scrollContainer, revealTarget, codeArea, b
 import {arrowScaleOf, drawnOf, drawPlan, locateMarkFor, louderOn, markColours, NO_MARK, scrollsFor} from './draw-mark.js';
 import {pressTold} from './press-tell.js';
 import {openTabOf, tabToTell} from './tab-fact.js';
-import {installFreezeGate, pointOf, endDragForFreeze} from './freeze-gate.js';
+import {installFreezeGate, pointOf, endDragForFreeze, pressKindOf} from './freeze-gate.js';
 import {letGoOfLift, letGoOfAll} from './freeze-release.js';
 import {dragSurfaceHeld, putDragSurfacesBack} from './drag-surface.js';
 import {dragHand, rememberDrag} from './drag-hand.js';
@@ -1696,11 +1696,17 @@ export const attachGuide = (theVm, sender, costumeUrlOf = null) => {
         watchWindows();
     }
     if (!freezeGate) {
-        freezeGate = installFreezeGate(window, () => state.frozen, e => ({
-            point: pointOf(e),
-            holes: holes(),
-            inNotOpen: Boolean(e.target && e.target.closest && e.target.closest(NOT_IN_SPOTLIGHT))
-        }), letGoOfLift);
+        freezeGate = installFreezeGate(window, () => state.frozen, e => {
+            const point = pointOf(e);
+            const code = codeArea();
+            return {
+                point,
+                holes: holes(),
+                inNotOpen: Boolean(e.target && e.target.closest && e.target.closest(NOT_IN_SPOTLIGHT)),
+                pressOn: pressKindOf(e.target, Boolean(point && code && point.x >= code.left && point.x <= code.right &&
+                    point.y >= code.top && point.y <= code.bottom))
+            };
+        }, letGoOfLift);
         // the start of a drag, written down before the editor sees the first move (drag-hand.js rememberDrag)
         for (const type of ['pointermove', 'mousemove', 'touchmove']) {
             window.addEventListener(type, () => { if (!state.frozen) rememberDrag(workspace); }, {capture: true, passive: true});

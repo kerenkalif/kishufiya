@@ -5,7 +5,7 @@
 import {readFileSync} from 'fs';
 import {createHash} from 'crypto';
 import {join} from 'path';
-import {FROZEN_EVENTS, blockedInFreeze} from '../../../src/components/kishufiya-guide/freeze-gate.js';
+import {FROZEN_EVENTS, blockedInFreeze, pressKindOf} from '../../../src/components/kishufiya-guide/freeze-gate.js';
 import {isPick, pressOn} from '../../../src/components/kishufiya-guide/pick-press.js';
 import {DRAG_THRESHOLD_PX} from '../../../src/components/kishufiya-guide/child-hand.js';
 
@@ -17,7 +17,7 @@ const OUTSIDE = {x: 700, y: 50};
 const HOLES = [{left: 100, top: 100, right: 400, bottom: 400}];
 
 // the platform's expected hash of the shared file (platform src/lib/lesson/conductor/freeze-contract.test.ts holds the same string)
-const FREEZE_CASES_SHA256 = '48cd403ef83e8ef1f5981c71047d276a3eaae05a8e5629e1b887b8808206b1f2';
+const FREEZE_CASES_SHA256 = '83da87fa094ec3be15eb9c7f16403fb221344ab32842fe98d77136f20e89bb34';
 
 describe('freeze contract', () => {
     test('this copy of the cases file is the platform\'s (sha256 of its LF bytes)', () => {
@@ -36,9 +36,20 @@ describe('freeze contract', () => {
         expect(contract.cases.length).toBeGreaterThanOrEqual(15);
         for (const one of contract.cases) {
             const frozen = one.freeze === 'off' ? null : {spotlight: one.freeze === 'question'};
-            const where = {point: one.where === 'hole' ? HOLE : OUTSIDE, holes: HOLES, inNotOpen: false};
+            const where = {point: one.where === 'hole' ? HOLE : OUTSIDE, holes: HOLES, inNotOpen: false, panning: one.pressOn === 'background'};
             expect([one.name, blockedInFreeze(frozen, one.event, where)]).toEqual([one.name, one.blocked]);
         }
+    });
+
+    test('the pan events come from the file, and pressKindOf tells a block, the background and the rest', () => {
+        const source = readFileSync(join(__dirname, '../../../src/components/kishufiya-guide/freeze-gate.js'), 'utf8');
+        expect(source).toContain('new Set(contract.panEvents)');
+        const onBlock = {closest: selector => (selector === '.blocklyDraggable' ? {} : null)};
+        const onBackground = {closest: () => null};
+        expect(pressKindOf(onBlock, true)).toBe('block');
+        expect(pressKindOf(onBackground, true)).toBe('background');
+        expect(pressKindOf(onBackground, false)).toBe('other');
+        expect(pressKindOf(null, true)).toBe('other');
     });
 
     test('every pick case is what the pick gives', () => {
