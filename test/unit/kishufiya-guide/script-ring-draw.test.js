@@ -11,7 +11,10 @@ import {VIEW_IDLE_MS} from '../../../src/components/kishufiya-guide/detect.js';
 const RED = '#e53935';
 const NOTHING = {style: 'none', colour: null, arrow: false};
 const ONLY_THE_WAY = {style: 'ring', colour: RED, arrow: false};
-const RING_AT_BLOCK = {at: {style: 'ring', colour: RED, arrow: true}, way: ONLY_THE_WAY};
+// expectation-changed: K5-5b, Keren 05.12 "א": the arrow comes from draw
+// the louder ring is the mark's own `louderAfterMs` (draw-mark.js louderOn), no longer a fixed wait
+const RING_AT_BLOCK = {at: {style: 'ring', colour: RED, arrow: true, grow: null, louderAfterMs: 4000}, way: ONLY_THE_WAY};
+const RING_AT_BLOCK_NO_ARROW = {at: {style: 'ring', colour: RED, arrow: false, grow: null, louderAfterMs: null}, way: ONLY_THE_WAY};
 const RING_AT_SCRIPT = {at: {style: 'ring', colour: RED, arrow: false}, way: ONLY_THE_WAY};
 const SOFT = {at: {style: 'soft', colour: '#6a1b9a', arrow: false}, way: ONLY_THE_WAY};
 const LOCATED = {at: NOTHING, way: NOTHING};
@@ -217,6 +220,7 @@ describe('a block\'s ring is as before', () => {
         expect(ringBox()).toEqual({left: 312, top: 168, width: 252, height: 48});
         expect(showing('pointer')).toBe(true);
         expect(lastAt()).toMatchObject({id: 2, via: 'block', arrow: 'left'});
+        // expectation-changed: K5-5b, Keren 05.12 "א": the arrow comes from draw (louder from the mark's louderAfterMs)
         // not pressed for a while: a ring to press does get louder
         jest.advanceTimersByTime(5000);
         expect(part('ring').classList.contains('louder')).toBe(true);
@@ -229,8 +233,9 @@ describe('a block\'s ring is as before', () => {
         expect(ringBox()).toEqual({left: 296, top: 96, width: 268, height: 200});
         expect(lastAt()).toMatchObject({id: 3, via: 'script', arrow: null});
     });
-    test('pointer: false - the ring stays, the arrow is neither drawn nor told; absent: drawn as ever', () => {
-        handleGuide({type: 'guide', id: 5, target: {blockId: 'turn', in: 'code', sprite: 'Cat'}, draw: RING_AT_BLOCK, pointer: false});
+    test('draw says arrow: false - the ring stays, the arrow is neither drawn nor told; arrow: true: drawn; a pointer field is not read', () => {
+        // expectation-changed: K5-5b, Keren 05.12 "א": the arrow comes from draw
+        handleGuide({type: 'guide', id: 5, target: {blockId: 'turn', in: 'code', sprite: 'Cat'}, draw: RING_AT_BLOCK_NO_ARROW});
         jest.advanceTimersByTime(50);
         expect(showing('pointer')).toBe(false);
         expect(ringBox()).toEqual({left: 312, top: 168, width: 252, height: 48});
@@ -239,6 +244,13 @@ describe('a block\'s ring is as before', () => {
         jest.advanceTimersByTime(50);
         expect(showing('pointer')).toBe(true);
         expect(lastAt()).toMatchObject({id: 6, arrow: 'left'});
+        // the old field changes nothing, either way
+        handleGuide({type: 'guide', id: 7, target: {blockId: 'turn', in: 'code', sprite: 'Cat'}, draw: RING_AT_BLOCK, pointer: false});
+        jest.advanceTimersByTime(50);
+        expect(showing('pointer')).toBe(true);
+        handleGuide({type: 'guide', id: 8, target: {blockId: 'turn', in: 'code', sprite: 'Cat'}, draw: RING_AT_BLOCK_NO_ARROW, pointer: true});
+        jest.advanceTimersByTime(50);
+        expect(showing('pointer')).toBe(false);
     });
 });
 
