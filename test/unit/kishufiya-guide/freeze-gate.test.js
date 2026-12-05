@@ -180,7 +180,7 @@ describe('freeze', () => {
         expect(d.block.workspace).not.toBe(null);
         // the guard is in settle itself: any path that settles a template leaves it alone
         const source = fs.readFileSync(path.join(__dirname, '../../../src/components/kishufiya-guide/drag-hand.js'), 'utf8');
-        expect(source).toMatch(/if (block.workspace.isFlyout) return;/);
+        expect(source).toContain('if (block.workspace.isFlyout) return;');
     });
 
     test('freeze: a cut block drag is back on its connection', () => {
