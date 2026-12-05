@@ -8,7 +8,7 @@
 // tab, built from the editor's real press-tell.js and tab-fact.js; whether a press counts is the platform's).
 import {readFileSync} from 'fs';
 import {join} from 'path';
-import {drawnOf, drawPlan, locateMarkFor, markFor, NO_MARK} from '../../../src/components/kishufiya-guide/draw-mark.js';
+import {arrowScaleOf, drawnOf, drawPlan, locateMarkFor, louderOn, markFor, NO_MARK} from '../../../src/components/kishufiya-guide/draw-mark.js';
 import {CAPS, heard, looked, newContract} from '../../../src/components/kishufiya-guide/session.js';
 import {resolve} from '../../../src/components/kishufiya-guide/targets.js';
 import {pressTold} from '../../../src/components/kishufiya-guide/press-tell.js';
@@ -100,12 +100,62 @@ describe('draw-contract (kishufiya)', () => {
         }
     });
 
+    // The arrow and the louder ring are drawn as `draw` says: the numbers are the mark's (grow, louderAfterMs), the editor keeps none.
+    // The numbers are changed here on purpose, so a number of the editor's own cannot pass for the platform's.
+    describe('the arrow and the louder ring come from draw', () => {
+        const ringAt = () => of('draw').find(one => one.way === null && one.expect.style === 'ring' && one.expect.arrow).expect;
+        const plain = () => of('draw').find(one => one.way === null && one.expect.style === 'none').expect;
+
+        test('draw-contract (kishufiya): a press ring at the target draws the arrow and grows it as draw says', () => {
+            const mark = ringAt();
+            expect(mark.arrow).toBe(true);
+            expect(mark.grow).toEqual(expect.objectContaining({afterMs: expect.any(Number), overMs: expect.any(Number), scale: expect.any(Number)}));
+            const {afterMs, overMs, scale} = mark.grow;
+            expect(arrowScaleOf(mark, 0)).toBe(1);
+            expect(arrowScaleOf(mark, afterMs)).toBe(1);
+            expect(arrowScaleOf(mark, afterMs + (overMs / 2))).toBeCloseTo(1 + ((scale - 1) / 2), 10);
+            expect(arrowScaleOf(mark, afterMs + overMs)).toBeCloseTo(scale, 10);
+            expect(arrowScaleOf(mark, afterMs + overMs + 99999)).toBeCloseTo(scale, 10);
+            // other numbers in draw: the arrow follows them, not a number of the editor's
+            const other = {...mark, grow: {afterMs: 1234, overMs: 500, scale: 3}};
+            expect(arrowScaleOf(other, 1234)).toBe(1);
+            expect(arrowScaleOf(other, 1484)).toBeCloseTo(2, 10);
+            expect(arrowScaleOf(other, 5000)).toBeCloseTo(3, 10);
+            // no arrow, or no growth in draw: the arrow keeps its size
+            expect(arrowScaleOf({...mark, grow: null}, 99999)).toBe(1);
+            expect(arrowScaleOf(plain(), 99999)).toBe(1);
+            // an arrow on the way (draw.way) is read the same way
+            const way = of('draw').find(one => one.way !== null && one.expect.arrow);
+            if (way) expect(markFor({at: mark, way: way.expect}, way.way).arrow).toBe(true);
+        });
+
+        test("draw-contract (kishufiya): the ring grows louder after draw's louderAfterMs, never by its own number", () => {
+            const mark = ringAt();
+            expect(typeof mark.louderAfterMs).toBe('number');
+            expect(louderOn(mark, mark.louderAfterMs - 1, false)).toBe(false);
+            expect(louderOn(mark, mark.louderAfterMs, false)).toBe(true);
+            // held (a card, a question): never louder
+            expect(louderOn(mark, mark.louderAfterMs + 99999, true)).toBe(false);
+            // other numbers in draw: the ring follows them
+            expect(louderOn({...mark, louderAfterMs: 777}, 776, false)).toBe(false);
+            expect(louderOn({...mark, louderAfterMs: 777}, 777, false)).toBe(true);
+            expect(louderOn({...mark, louderAfterMs: 90000}, 5000, false)).toBe(false);
+            // draw says none: never louder
+            expect(louderOn({...mark, louderAfterMs: null}, 99999, false)).toBe(false);
+            expect(louderOn(plain(), 99999, false)).toBe(false);
+            // a ring without an arrow (a whole script) is louder too, when draw says so
+            const noArrow = of('draw').find(one => one.expect.style === 'ring' && !one.expect.arrow && one.expect.louderAfterMs !== null);
+            if (noArrow) expect(louderOn(noArrow.expect, noArrow.expect.louderAfterMs, false)).toBe(true);
+        });
+    });
+
     describe('locate: a located ask draws the place alone', () => {
         for (const one of of('locate')) {
             test(one.name, () => {
                 expect(locateMarkFor(one.expect, null)).toEqual(one.expect.at);
                 for (const way of [{kind: 'category', name: 'looks'}, {kind: 'sprite', name: 'Cat'}, {kind: 'tab', name: 'code'}, {kind: 'search', name: 'library'}]) {
-                    expect(locateMarkFor(one.expect, way)).toEqual({style: 'none', colour: null, arrow: false});
+                    expect(locateMarkFor(one.expect, way)).toEqual(one.expect.way);
+                    expect(locateMarkFor(one.expect, way)).toEqual(NO_MARK);
                 }
             });
         }
@@ -119,7 +169,7 @@ describe('draw-contract (kishufiya)', () => {
             });
         }
         test('a draw that is sent whole is drawn', () => {
-            const draw = {at: {style: 'ring', colour: '#e53935', arrow: true}, way: {style: 'ring', colour: '#e53935', arrow: false}};
+            const draw = {at: {style: 'ring', colour: '#e53935', arrow: true, grow: null, louderAfterMs: null}, way: {style: 'ring', colour: '#e53935', arrow: false, grow: null, louderAfterMs: null}};
             expect(drawPlan(draw, null)).toMatchObject({draws: true, mark: draw.at});
             expect(drawPlan(undefined, null)).toMatchObject({draws: false, answer: 'guide-missing', reason: 'unsupported'});
         });
