@@ -109,8 +109,8 @@
 //                                      a key the child pressed while the focus was in the lesson, not here:
 //                                      given to the game, and told back as 'key' like one pressed here (K12)
 //   freeze       {on, note?, stop?, spotlight?}
-//                                      a light veil over the editor (below the menu bar): nothing in it
-//                                      can be used, the code stays readable. note: a short line on the
+//                                      a light veil over the editor (below the menu bar): no input of any kind
+//                                      reaches the editor (freeze-gate.js), the code stays readable. note: a short line on the
 //                                      veil. stop (default true): stop the game. spotlight: the code area
 //                                      and the sprite list stay open, for a pick - the child opens the
 //                                      right sprite by themselves; nothing is opened for them (Keren,
@@ -230,6 +230,7 @@ import {resolve, tileEnd, paletteEnd, scrollContainer, revealTarget, codeArea, b
 import {arrowScaleOf, drawnOf, drawPlan, locateMarkFor, louderOn, markColours, NO_MARK, scrollsFor} from './draw-mark.js';
 import {pressTold} from './press-tell.js';
 import {openTabOf, tabToTell} from './tab-fact.js';
+import {installFreezeGate, pointOf} from './freeze-gate.js';
 import {drawnBoxes, TOLD_HATS, GHOST_ROW, attachOf, dropBox, focusGame, forwardedKey, gameHeard, gameKey, gameState, keyReadNow,
     missingStep, passingBy, tidyStep, pointerPlace, pressingBroadcast, ranUnder, ringInScreen, scriptInView,
     scriptRan, scriptRing, mayRescroll, nextViewClock, viewSignature, reserveOf, reserveMetrics, codeAreaMessage, typing, typingOf, keptTyping, endEdit}
@@ -1137,7 +1138,7 @@ const wake = () => {
     if (!frame) frame = requestAnimationFrame(tick);
 };
 
-// ---- input: the veil blocks the mouse by itself; the keyboard and picks are caught here ----
+// ---- input: while frozen freeze-gate.js stops every event before the handlers below (a picture stays, nothing changes it) ----
 
 const swallow = e => {
     e.preventDefault();
@@ -1145,10 +1146,6 @@ const swallow = e => {
 };
 
 const onKey = e => {
-    if (state.frozen) {
-        swallow(e);
-        return;
-    }
     // a key the child pressed ("לחצו על חץ ימני"): the lesson may be waiting for it - with or without a guide
     // on show (a guide level that marks nothing sends none, 2026-10-26); not a letter typed into a name box.
     // `code`: the key's place - on a Hebrew layout the "a" key's `key` is "ש" (2026-10-26)
@@ -1170,14 +1167,6 @@ const setLibraryStep = on => {
 const PRESS = new Set(['pointerdown', 'mousedown', 'touchstart']);
 let lastPick = 0;
 const onPointer = e => {
-    if (state.frozen && e.target.closest && e.target.closest(NOT_IN_SPOTLIGHT)) {
-        swallow(e);
-        return;
-    }
-    if (state.frozen && e.type === 'contextmenu') {
-        swallow(e);
-        return;
-    }
     // a press on the element the page named, drawn or not, the target or the way to it: told with `way`
     // (press-tell.js);
     // whether it counts is the platform's. pointerdown only: it covers mouse, touch and pen (touchstart came as a
@@ -1445,6 +1434,7 @@ const handleSaid = msg => {
     case 'freeze':
         if (msg.on) {
             closeFieldEditors();
+            if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); // a name being typed cannot go on
             state.frozen = msg;
             if (msg.stop !== false) stopGame();
             document.body.classList.add(styles.frozen);
@@ -1678,6 +1668,7 @@ const watchRuns = () => {
     }
 };
 
+let freezeGate = null;
 export const attachGuide = (theVm, sender, costumeUrlOf = null) => {
     costumeUrl = costumeUrlOf;
     vm = theVm;
@@ -1685,6 +1676,13 @@ export const attachGuide = (theVm, sender, costumeUrlOf = null) => {
     if (!layer) {
         build();
         watchWindows();
+    }
+    if (!freezeGate) {
+        freezeGate = installFreezeGate(window, () => state.frozen, e => ({
+            point: pointOf(e),
+            holes: holes(),
+            inNotOpen: Boolean(e.target && e.target.closest && e.target.closest(NOT_IN_SPOTLIGHT))
+        }));
     }
     window.addEventListener('keydown', onKey, true);
     window.addEventListener('keyup', onKey, true);
