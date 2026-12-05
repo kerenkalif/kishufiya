@@ -117,13 +117,14 @@ describe('freeze', () => {
     // `lands`: where the drop of the cut gesture leaves it ('elsewhere': hung on another connection, 'loose': let go at 300,300).
     const blockDrag = (kind, lands = 'elsewhere') => {
         const log = [];
-        const slot = {name: 'slot', connect: own => { own.targetConnection = slot; block.parent = {}; log.push('connect'); }};
+        const slot = {name: 'slot', type: 3, x_: 40, y_: 50, sourceBlock_: {}, connect: own => { own.targetConnection = slot; block.parent = {}; log.push('connect'); }};
         const other = {name: 'other'};
         let at = {x: 40, y: 50};
         let dragging = false;
-        const own = {targetConnection: kind === 'stack' ? slot : null};
+        const own = {type: 4, targetConnection: kind === 'stack' ? slot : null};
+        slot.targetConnection = kind === 'stack' ? own : null; // what the block hangs from holds it
         const block = {
-            workspace: {isFlyout: kind === 'palette'}, previousConnection: own, parent: kind === 'stack' ? {} : null,
+            workspace: {isFlyout: kind === 'palette', connectionDBList: {3: {connections_: kind === 'stack' ? [slot] : []}}}, previousConnection: own, parent: kind === 'stack' ? {} : null,
             getParent: () => block.parent,
             unplug: heal => { block.parent = null; own.targetConnection = null; log.push('unplug' + heal); },
             getRelativeToSurfaceXY: () => at,
@@ -131,7 +132,7 @@ describe('freeze', () => {
             dispose: heal => { block.workspace = null; log.push('dispose' + heal); }
         };
         const gesture = {
-            targetBlock_: block, isDraggingBlock_: true, mouseDownXY_: {x: 11, y: 22}, isDragging: () => dragging,
+            targetBlock_: block, isDraggingBlock_: true, blockDragger_: {startXY_: {x: 40, y: 50}}, mouseDownXY_: {x: 11, y: 22}, isDragging: () => dragging,
             currentDragDeltaXY_: {x: 0, y: 0}, mostRecentEvent_: {clientX: 500, clientY: 500},
             cancel: () => {
                 log.push('cancel');
@@ -144,7 +145,7 @@ describe('freeze', () => {
         const ws = {currentGesture_: gesture, getFlyout: () => null, undo: () => { log.push('undo'); undoStack.pop(); }};
         // Blockly starts the drag on a later move: the block is cut from its stack, then it is carried
         const start = () => {
-            if (kind === 'stack') { block.parent = null; own.targetConnection = null; }
+            if (kind === 'stack') { block.parent = null; own.targetConnection = null; slot.targetConnection = null; }
             dragging = true;
             at = {x: 200, y: 200};
         };
@@ -196,13 +197,34 @@ describe('freeze', () => {
         d.start();
         dragHand(() => d.ws).putBack();
         expect(d.log).toEqual(['cancel', 'disposetrue']);
-        // a drag whose start was not seen (the gesture was already dragging) is ended where it is, and still nothing is undone
+        // a drag whose start was not seen (the gesture was already dragging) is found from the dragger's start place and the free connection
+        // there, and put back like any other: nothing is undone
         d = blockDrag('stack', 'loose');
         d.start();
         rememberDrag(() => d.ws);
         dragHand(() => d.ws).putBack();
-        expect(d.log).toEqual(['cancel']);
+        expect(d.log).toEqual(['cancel', 'connect']);
+        expect(d.block.previousConnection.targetConnection).toBe(d.slot);
         expect(d.undoStack).toHaveLength(1);
+        // ... a loose block whose start was not seen comes back to the dragger's start place
+        d = blockDrag('loose', 'loose');
+        d.start();
+        rememberDrag(() => d.ws);
+        dragHand(() => d.ws).putBack();
+        expect(d.at()).toEqual({x: 40, y: 50});
+        // ... and one made from the palette (the flyout's gesture) is gone
+        d = blockDrag('palette');
+        d.gesture.flyout_ = {};
+        d.block.workspace = {isFlyout: false};
+        d.start();
+        dragHand(() => d.ws).putBack();
+        expect(d.log).toEqual(['cancel', 'disposetrue']);
+        // a drag Blockly holds no start of (no dragger) is the one exception: ended where it is
+        d = blockDrag('stack', 'loose');
+        d.start();
+        delete d.gesture.blockDragger_;
+        dragHand(() => d.ws).putBack();
+        expect(d.log).toEqual(['cancel']);
         // a scroll of the code area is a gesture with no block: ended, nothing else
         const log = [];
         const scroll = {isDragging: () => true, isDraggingBlock_: false, cancel: () => log.push('cancel')};

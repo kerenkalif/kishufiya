@@ -38,6 +38,25 @@ export const rememberDrag = getWorkspace => {
 
 const alive = block => Boolean(block && block.workspace);
 
+// the connection kind a connection of the block meets: input <-> output, next <-> previous (scratch-blocks types 1, 2, 3, 4)
+const OPPOSITE_TYPE = {1: 2, 2: 1, 3: 4, 4: 3};
+
+// A drag whose start was not seen (no pointer move came between the press and the first move of the drag): Blockly kept it. The drag
+// was made with startXY_, the block's place in the code before it was cut out (block_dragger.js constructor, written before startBlockDrag
+// unplugs), and the block it hung on now has a free connection at exactly that place: the start is read from those two. A block made
+// from the palette is the flyout's gesture.
+const startOfDragged = (gesture, block) => {
+    if (gesture.flyout_ || (block.workspace && block.workspace.isFlyout)) return {palette: true};
+    const dragger = gesture.blockDragger_;
+    const xy = dragger && dragger.startXY_ ? {x: dragger.startXY_.x, y: dragger.startXY_.y} : null;
+    if (!xy) return null;
+    const own = block.previousConnection || block.outputConnection;
+    const list = own && block.workspace && block.workspace.connectionDBList && block.workspace.connectionDBList[OPPOSITE_TYPE[own.type]];
+    const slot = list && list.connections_.find(c => !c.targetConnection && c.sourceBlock_ !== block &&
+        Math.abs(c.x_ - xy.x) <= 1 && Math.abs(c.y_ - xy.y) <= 1);
+    return {slot: slot || null, xy};
+};
+
 // The block is where the drag found it: on its connection, or loose at its place. Through the block's own calls (connect, unplug, moveBy).
 const settle = (block, origin) => {
     if (!alive(block)) return;
@@ -77,10 +96,10 @@ export const dragHand = (getWorkspace, surface = null) => ({
             if (surface && surface.held()) surface.putBack();
             return;
         }
-        const origin = origins.get(gesture);
         const block = gesture.isDraggingBlock_ ? gesture.targetBlock_ : null;
+        const origin = origins.get(gesture) || (block && startOfDragged(gesture, block));
         if (block && origin) endWhereItBegan(gesture);
-        else gesture.cancel(); // a scroll of the code, or a start that was not seen: it ends where it is, nothing undone
+        else gesture.cancel(); // a scroll of the code (no block), or a block drag Blockly holds no start of: it ends where it is, nothing undone
         if (block && origin) settle(block, origin);
     }
 });
