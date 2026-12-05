@@ -1,0 +1,4883 @@
+{
+  "contract": "draw-contract cases v1 - what an editor draws, reports and counts (SPEC-editor-base 3.2.1: draw, guide-at way, guide-clicked way, tab). The same file, byte for byte, in kishufiya, kishufonet and the platform.",
+  "version": 1,
+  "targets": {
+    "block": "a block of the palette: { block, in: \"palette\" }",
+    "code-block": "a block of the child's code: { blockId, in: \"code\" }",
+    "sprite": "a sprite tile: { sprite }",
+    "ui": "a button or a field of the editor: { ui }",
+    "stage": "the stage: { ui: \"stage\" }",
+    "script": "a whole script: { blockId, in: \"code\", script: true }"
+  },
+  "kinds": {
+    "draw": "drawOrder(marking, target, options) -> {at, way}; the editor draws `way` when it says a `way` (guide-at), else `at`. expect = the mark drawn",
+    "locate": "locateDraw(drawOrder(...)) -> expect {at, way}: a located ask draws the place alone",
+    "press": "does a press count: `shown` is what is on show (marking, bare), `event` the guide-clicked, `request` the open request, `session` whether the build has sessions. expect = counts",
+    "tab": "is `message` a tab message the platform accepts. expect = accepted",
+    "unsupported": "a `draw` whose style the editor does not know (`style` is 'ring', 'soft' or 'none'; in `way` only 'ring' or 'none'): the editor draws nothing and answers guide-missing with `reason`. expect = {draws, answer, reason}",
+    "drawn": "what the editor reports in guide-at `drawn` for a `draw` it was sent and the `way` it reported: the mark of `at` while way is null, else of `way`. expect = {style, colour}"
+  },
+  "cases": [
+    {
+      "kind": "draw",
+      "name": "ring on a block, in sight",
+      "marking": "ring",
+      "target": "block",
+      "options": {
+        "bare": false,
+        "script": false
+      },
+      "way": null,
+      "expect": {
+        "style": "ring",
+        "colour": "#e53935",
+        "arrow": true
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "ring on a block, on the way (category)",
+      "marking": "ring",
+      "target": "block",
+      "options": {
+        "bare": false,
+        "script": false
+      },
+      "way": {
+        "kind": "category",
+        "name": "motion"
+      },
+      "expect": {
+        "style": "ring",
+        "colour": "#e53935",
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "ring on a block, on the way (sprite)",
+      "marking": "ring",
+      "target": "block",
+      "options": {
+        "bare": false,
+        "script": false
+      },
+      "way": {
+        "kind": "sprite",
+        "name": "Cat"
+      },
+      "expect": {
+        "style": "ring",
+        "colour": "#e53935",
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "ring on a block, on the way (tab)",
+      "marking": "ring",
+      "target": "block",
+      "options": {
+        "bare": false,
+        "script": false
+      },
+      "way": {
+        "kind": "tab",
+        "name": "costumes"
+      },
+      "expect": {
+        "style": "ring",
+        "colour": "#e53935",
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "ring on a block, on the way (search)",
+      "marking": "ring",
+      "target": "block",
+      "options": {
+        "bare": false,
+        "script": false
+      },
+      "way": {
+        "kind": "search",
+        "name": "library"
+      },
+      "expect": {
+        "style": "ring",
+        "colour": "#e53935",
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "ring on a block, bare, in sight",
+      "marking": "ring",
+      "target": "block",
+      "options": {
+        "bare": true,
+        "script": false
+      },
+      "way": null,
+      "expect": {
+        "style": "none",
+        "colour": null,
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "ring on a block, bare, on the way (category)",
+      "marking": "ring",
+      "target": "block",
+      "options": {
+        "bare": true,
+        "script": false
+      },
+      "way": {
+        "kind": "category",
+        "name": "motion"
+      },
+      "expect": {
+        "style": "none",
+        "colour": null,
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "ring on a block, bare, on the way (sprite)",
+      "marking": "ring",
+      "target": "block",
+      "options": {
+        "bare": true,
+        "script": false
+      },
+      "way": {
+        "kind": "sprite",
+        "name": "Cat"
+      },
+      "expect": {
+        "style": "none",
+        "colour": null,
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "ring on a block, bare, on the way (tab)",
+      "marking": "ring",
+      "target": "block",
+      "options": {
+        "bare": true,
+        "script": false
+      },
+      "way": {
+        "kind": "tab",
+        "name": "costumes"
+      },
+      "expect": {
+        "style": "none",
+        "colour": null,
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "ring on a block, bare, on the way (search)",
+      "marking": "ring",
+      "target": "block",
+      "options": {
+        "bare": true,
+        "script": false
+      },
+      "way": {
+        "kind": "search",
+        "name": "library"
+      },
+      "expect": {
+        "style": "none",
+        "colour": null,
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "ring on a code-block, in sight",
+      "marking": "ring",
+      "target": "code-block",
+      "options": {
+        "bare": false,
+        "script": false
+      },
+      "way": null,
+      "expect": {
+        "style": "ring",
+        "colour": "#e53935",
+        "arrow": true
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "ring on a code-block, on the way (category)",
+      "marking": "ring",
+      "target": "code-block",
+      "options": {
+        "bare": false,
+        "script": false
+      },
+      "way": {
+        "kind": "category",
+        "name": "motion"
+      },
+      "expect": {
+        "style": "ring",
+        "colour": "#e53935",
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "ring on a code-block, on the way (sprite)",
+      "marking": "ring",
+      "target": "code-block",
+      "options": {
+        "bare": false,
+        "script": false
+      },
+      "way": {
+        "kind": "sprite",
+        "name": "Cat"
+      },
+      "expect": {
+        "style": "ring",
+        "colour": "#e53935",
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "ring on a code-block, on the way (tab)",
+      "marking": "ring",
+      "target": "code-block",
+      "options": {
+        "bare": false,
+        "script": false
+      },
+      "way": {
+        "kind": "tab",
+        "name": "costumes"
+      },
+      "expect": {
+        "style": "ring",
+        "colour": "#e53935",
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "ring on a code-block, on the way (search)",
+      "marking": "ring",
+      "target": "code-block",
+      "options": {
+        "bare": false,
+        "script": false
+      },
+      "way": {
+        "kind": "search",
+        "name": "library"
+      },
+      "expect": {
+        "style": "ring",
+        "colour": "#e53935",
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "ring on a code-block, bare, in sight",
+      "marking": "ring",
+      "target": "code-block",
+      "options": {
+        "bare": true,
+        "script": false
+      },
+      "way": null,
+      "expect": {
+        "style": "none",
+        "colour": null,
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "ring on a code-block, bare, on the way (category)",
+      "marking": "ring",
+      "target": "code-block",
+      "options": {
+        "bare": true,
+        "script": false
+      },
+      "way": {
+        "kind": "category",
+        "name": "motion"
+      },
+      "expect": {
+        "style": "none",
+        "colour": null,
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "ring on a code-block, bare, on the way (sprite)",
+      "marking": "ring",
+      "target": "code-block",
+      "options": {
+        "bare": true,
+        "script": false
+      },
+      "way": {
+        "kind": "sprite",
+        "name": "Cat"
+      },
+      "expect": {
+        "style": "none",
+        "colour": null,
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "ring on a code-block, bare, on the way (tab)",
+      "marking": "ring",
+      "target": "code-block",
+      "options": {
+        "bare": true,
+        "script": false
+      },
+      "way": {
+        "kind": "tab",
+        "name": "costumes"
+      },
+      "expect": {
+        "style": "none",
+        "colour": null,
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "ring on a code-block, bare, on the way (search)",
+      "marking": "ring",
+      "target": "code-block",
+      "options": {
+        "bare": true,
+        "script": false
+      },
+      "way": {
+        "kind": "search",
+        "name": "library"
+      },
+      "expect": {
+        "style": "none",
+        "colour": null,
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "ring on a sprite, in sight",
+      "marking": "ring",
+      "target": "sprite",
+      "options": {
+        "bare": false,
+        "script": false
+      },
+      "way": null,
+      "expect": {
+        "style": "ring",
+        "colour": "#e53935",
+        "arrow": true
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "ring on a sprite, on the way (category)",
+      "marking": "ring",
+      "target": "sprite",
+      "options": {
+        "bare": false,
+        "script": false
+      },
+      "way": {
+        "kind": "category",
+        "name": "motion"
+      },
+      "expect": {
+        "style": "ring",
+        "colour": "#e53935",
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "ring on a sprite, on the way (sprite)",
+      "marking": "ring",
+      "target": "sprite",
+      "options": {
+        "bare": false,
+        "script": false
+      },
+      "way": {
+        "kind": "sprite",
+        "name": "Cat"
+      },
+      "expect": {
+        "style": "ring",
+        "colour": "#e53935",
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "ring on a sprite, on the way (tab)",
+      "marking": "ring",
+      "target": "sprite",
+      "options": {
+        "bare": false,
+        "script": false
+      },
+      "way": {
+        "kind": "tab",
+        "name": "costumes"
+      },
+      "expect": {
+        "style": "ring",
+        "colour": "#e53935",
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "ring on a sprite, on the way (search)",
+      "marking": "ring",
+      "target": "sprite",
+      "options": {
+        "bare": false,
+        "script": false
+      },
+      "way": {
+        "kind": "search",
+        "name": "library"
+      },
+      "expect": {
+        "style": "ring",
+        "colour": "#e53935",
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "ring on a sprite, bare, in sight",
+      "marking": "ring",
+      "target": "sprite",
+      "options": {
+        "bare": true,
+        "script": false
+      },
+      "way": null,
+      "expect": {
+        "style": "none",
+        "colour": null,
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "ring on a sprite, bare, on the way (category)",
+      "marking": "ring",
+      "target": "sprite",
+      "options": {
+        "bare": true,
+        "script": false
+      },
+      "way": {
+        "kind": "category",
+        "name": "motion"
+      },
+      "expect": {
+        "style": "none",
+        "colour": null,
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "ring on a sprite, bare, on the way (sprite)",
+      "marking": "ring",
+      "target": "sprite",
+      "options": {
+        "bare": true,
+        "script": false
+      },
+      "way": {
+        "kind": "sprite",
+        "name": "Cat"
+      },
+      "expect": {
+        "style": "none",
+        "colour": null,
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "ring on a sprite, bare, on the way (tab)",
+      "marking": "ring",
+      "target": "sprite",
+      "options": {
+        "bare": true,
+        "script": false
+      },
+      "way": {
+        "kind": "tab",
+        "name": "costumes"
+      },
+      "expect": {
+        "style": "none",
+        "colour": null,
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "ring on a sprite, bare, on the way (search)",
+      "marking": "ring",
+      "target": "sprite",
+      "options": {
+        "bare": true,
+        "script": false
+      },
+      "way": {
+        "kind": "search",
+        "name": "library"
+      },
+      "expect": {
+        "style": "none",
+        "colour": null,
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "ring on a ui, in sight",
+      "marking": "ring",
+      "target": "ui",
+      "options": {
+        "bare": false,
+        "script": false
+      },
+      "way": null,
+      "expect": {
+        "style": "ring",
+        "colour": "#e53935",
+        "arrow": true
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "ring on a ui, on the way (category)",
+      "marking": "ring",
+      "target": "ui",
+      "options": {
+        "bare": false,
+        "script": false
+      },
+      "way": {
+        "kind": "category",
+        "name": "motion"
+      },
+      "expect": {
+        "style": "ring",
+        "colour": "#e53935",
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "ring on a ui, on the way (sprite)",
+      "marking": "ring",
+      "target": "ui",
+      "options": {
+        "bare": false,
+        "script": false
+      },
+      "way": {
+        "kind": "sprite",
+        "name": "Cat"
+      },
+      "expect": {
+        "style": "ring",
+        "colour": "#e53935",
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "ring on a ui, on the way (tab)",
+      "marking": "ring",
+      "target": "ui",
+      "options": {
+        "bare": false,
+        "script": false
+      },
+      "way": {
+        "kind": "tab",
+        "name": "costumes"
+      },
+      "expect": {
+        "style": "ring",
+        "colour": "#e53935",
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "ring on a ui, on the way (search)",
+      "marking": "ring",
+      "target": "ui",
+      "options": {
+        "bare": false,
+        "script": false
+      },
+      "way": {
+        "kind": "search",
+        "name": "library"
+      },
+      "expect": {
+        "style": "ring",
+        "colour": "#e53935",
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "ring on a ui, bare, in sight",
+      "marking": "ring",
+      "target": "ui",
+      "options": {
+        "bare": true,
+        "script": false
+      },
+      "way": null,
+      "expect": {
+        "style": "none",
+        "colour": null,
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "ring on a ui, bare, on the way (category)",
+      "marking": "ring",
+      "target": "ui",
+      "options": {
+        "bare": true,
+        "script": false
+      },
+      "way": {
+        "kind": "category",
+        "name": "motion"
+      },
+      "expect": {
+        "style": "none",
+        "colour": null,
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "ring on a ui, bare, on the way (sprite)",
+      "marking": "ring",
+      "target": "ui",
+      "options": {
+        "bare": true,
+        "script": false
+      },
+      "way": {
+        "kind": "sprite",
+        "name": "Cat"
+      },
+      "expect": {
+        "style": "none",
+        "colour": null,
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "ring on a ui, bare, on the way (tab)",
+      "marking": "ring",
+      "target": "ui",
+      "options": {
+        "bare": true,
+        "script": false
+      },
+      "way": {
+        "kind": "tab",
+        "name": "costumes"
+      },
+      "expect": {
+        "style": "none",
+        "colour": null,
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "ring on a ui, bare, on the way (search)",
+      "marking": "ring",
+      "target": "ui",
+      "options": {
+        "bare": true,
+        "script": false
+      },
+      "way": {
+        "kind": "search",
+        "name": "library"
+      },
+      "expect": {
+        "style": "none",
+        "colour": null,
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "ring on a stage, in sight",
+      "marking": "ring",
+      "target": "stage",
+      "options": {
+        "bare": false,
+        "script": false
+      },
+      "way": null,
+      "expect": {
+        "style": "ring",
+        "colour": "#e53935",
+        "arrow": true
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "ring on a stage, on the way (category)",
+      "marking": "ring",
+      "target": "stage",
+      "options": {
+        "bare": false,
+        "script": false
+      },
+      "way": {
+        "kind": "category",
+        "name": "motion"
+      },
+      "expect": {
+        "style": "ring",
+        "colour": "#e53935",
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "ring on a stage, on the way (sprite)",
+      "marking": "ring",
+      "target": "stage",
+      "options": {
+        "bare": false,
+        "script": false
+      },
+      "way": {
+        "kind": "sprite",
+        "name": "Cat"
+      },
+      "expect": {
+        "style": "ring",
+        "colour": "#e53935",
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "ring on a stage, on the way (tab)",
+      "marking": "ring",
+      "target": "stage",
+      "options": {
+        "bare": false,
+        "script": false
+      },
+      "way": {
+        "kind": "tab",
+        "name": "costumes"
+      },
+      "expect": {
+        "style": "ring",
+        "colour": "#e53935",
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "ring on a stage, on the way (search)",
+      "marking": "ring",
+      "target": "stage",
+      "options": {
+        "bare": false,
+        "script": false
+      },
+      "way": {
+        "kind": "search",
+        "name": "library"
+      },
+      "expect": {
+        "style": "ring",
+        "colour": "#e53935",
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "ring on a stage, bare, in sight",
+      "marking": "ring",
+      "target": "stage",
+      "options": {
+        "bare": true,
+        "script": false
+      },
+      "way": null,
+      "expect": {
+        "style": "none",
+        "colour": null,
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "ring on a stage, bare, on the way (category)",
+      "marking": "ring",
+      "target": "stage",
+      "options": {
+        "bare": true,
+        "script": false
+      },
+      "way": {
+        "kind": "category",
+        "name": "motion"
+      },
+      "expect": {
+        "style": "none",
+        "colour": null,
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "ring on a stage, bare, on the way (sprite)",
+      "marking": "ring",
+      "target": "stage",
+      "options": {
+        "bare": true,
+        "script": false
+      },
+      "way": {
+        "kind": "sprite",
+        "name": "Cat"
+      },
+      "expect": {
+        "style": "none",
+        "colour": null,
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "ring on a stage, bare, on the way (tab)",
+      "marking": "ring",
+      "target": "stage",
+      "options": {
+        "bare": true,
+        "script": false
+      },
+      "way": {
+        "kind": "tab",
+        "name": "costumes"
+      },
+      "expect": {
+        "style": "none",
+        "colour": null,
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "ring on a stage, bare, on the way (search)",
+      "marking": "ring",
+      "target": "stage",
+      "options": {
+        "bare": true,
+        "script": false
+      },
+      "way": {
+        "kind": "search",
+        "name": "library"
+      },
+      "expect": {
+        "style": "none",
+        "colour": null,
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "ring on a script, in sight",
+      "marking": "ring",
+      "target": "script",
+      "options": {
+        "bare": false,
+        "script": true
+      },
+      "way": null,
+      "expect": {
+        "style": "ring",
+        "colour": "#e53935",
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "ring on a script, on the way (category)",
+      "marking": "ring",
+      "target": "script",
+      "options": {
+        "bare": false,
+        "script": true
+      },
+      "way": {
+        "kind": "category",
+        "name": "motion"
+      },
+      "expect": {
+        "style": "ring",
+        "colour": "#e53935",
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "ring on a script, on the way (sprite)",
+      "marking": "ring",
+      "target": "script",
+      "options": {
+        "bare": false,
+        "script": true
+      },
+      "way": {
+        "kind": "sprite",
+        "name": "Cat"
+      },
+      "expect": {
+        "style": "ring",
+        "colour": "#e53935",
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "ring on a script, on the way (tab)",
+      "marking": "ring",
+      "target": "script",
+      "options": {
+        "bare": false,
+        "script": true
+      },
+      "way": {
+        "kind": "tab",
+        "name": "costumes"
+      },
+      "expect": {
+        "style": "ring",
+        "colour": "#e53935",
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "ring on a script, on the way (search)",
+      "marking": "ring",
+      "target": "script",
+      "options": {
+        "bare": false,
+        "script": true
+      },
+      "way": {
+        "kind": "search",
+        "name": "library"
+      },
+      "expect": {
+        "style": "ring",
+        "colour": "#e53935",
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "ring on a script, bare, in sight",
+      "marking": "ring",
+      "target": "script",
+      "options": {
+        "bare": true,
+        "script": true
+      },
+      "way": null,
+      "expect": {
+        "style": "none",
+        "colour": null,
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "ring on a script, bare, on the way (category)",
+      "marking": "ring",
+      "target": "script",
+      "options": {
+        "bare": true,
+        "script": true
+      },
+      "way": {
+        "kind": "category",
+        "name": "motion"
+      },
+      "expect": {
+        "style": "none",
+        "colour": null,
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "ring on a script, bare, on the way (sprite)",
+      "marking": "ring",
+      "target": "script",
+      "options": {
+        "bare": true,
+        "script": true
+      },
+      "way": {
+        "kind": "sprite",
+        "name": "Cat"
+      },
+      "expect": {
+        "style": "none",
+        "colour": null,
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "ring on a script, bare, on the way (tab)",
+      "marking": "ring",
+      "target": "script",
+      "options": {
+        "bare": true,
+        "script": true
+      },
+      "way": {
+        "kind": "tab",
+        "name": "costumes"
+      },
+      "expect": {
+        "style": "none",
+        "colour": null,
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "ring on a script, bare, on the way (search)",
+      "marking": "ring",
+      "target": "script",
+      "options": {
+        "bare": true,
+        "script": true
+      },
+      "way": {
+        "kind": "search",
+        "name": "library"
+      },
+      "expect": {
+        "style": "none",
+        "colour": null,
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "quiet on a block, in sight",
+      "marking": "quiet",
+      "target": "block",
+      "options": {
+        "bare": false,
+        "script": false
+      },
+      "way": null,
+      "expect": {
+        "style": "none",
+        "colour": null,
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "quiet on a block, on the way (category)",
+      "marking": "quiet",
+      "target": "block",
+      "options": {
+        "bare": false,
+        "script": false
+      },
+      "way": {
+        "kind": "category",
+        "name": "motion"
+      },
+      "expect": {
+        "style": "none",
+        "colour": null,
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "quiet on a block, on the way (sprite)",
+      "marking": "quiet",
+      "target": "block",
+      "options": {
+        "bare": false,
+        "script": false
+      },
+      "way": {
+        "kind": "sprite",
+        "name": "Cat"
+      },
+      "expect": {
+        "style": "none",
+        "colour": null,
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "quiet on a block, on the way (tab)",
+      "marking": "quiet",
+      "target": "block",
+      "options": {
+        "bare": false,
+        "script": false
+      },
+      "way": {
+        "kind": "tab",
+        "name": "costumes"
+      },
+      "expect": {
+        "style": "none",
+        "colour": null,
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "quiet on a block, on the way (search)",
+      "marking": "quiet",
+      "target": "block",
+      "options": {
+        "bare": false,
+        "script": false
+      },
+      "way": {
+        "kind": "search",
+        "name": "library"
+      },
+      "expect": {
+        "style": "none",
+        "colour": null,
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "quiet on a block, bare, in sight",
+      "marking": "quiet",
+      "target": "block",
+      "options": {
+        "bare": true,
+        "script": false
+      },
+      "way": null,
+      "expect": {
+        "style": "none",
+        "colour": null,
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "quiet on a block, bare, on the way (category)",
+      "marking": "quiet",
+      "target": "block",
+      "options": {
+        "bare": true,
+        "script": false
+      },
+      "way": {
+        "kind": "category",
+        "name": "motion"
+      },
+      "expect": {
+        "style": "none",
+        "colour": null,
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "quiet on a block, bare, on the way (sprite)",
+      "marking": "quiet",
+      "target": "block",
+      "options": {
+        "bare": true,
+        "script": false
+      },
+      "way": {
+        "kind": "sprite",
+        "name": "Cat"
+      },
+      "expect": {
+        "style": "none",
+        "colour": null,
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "quiet on a block, bare, on the way (tab)",
+      "marking": "quiet",
+      "target": "block",
+      "options": {
+        "bare": true,
+        "script": false
+      },
+      "way": {
+        "kind": "tab",
+        "name": "costumes"
+      },
+      "expect": {
+        "style": "none",
+        "colour": null,
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "quiet on a block, bare, on the way (search)",
+      "marking": "quiet",
+      "target": "block",
+      "options": {
+        "bare": true,
+        "script": false
+      },
+      "way": {
+        "kind": "search",
+        "name": "library"
+      },
+      "expect": {
+        "style": "none",
+        "colour": null,
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "quiet on a code-block, in sight",
+      "marking": "quiet",
+      "target": "code-block",
+      "options": {
+        "bare": false,
+        "script": false
+      },
+      "way": null,
+      "expect": {
+        "style": "none",
+        "colour": null,
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "quiet on a code-block, on the way (category)",
+      "marking": "quiet",
+      "target": "code-block",
+      "options": {
+        "bare": false,
+        "script": false
+      },
+      "way": {
+        "kind": "category",
+        "name": "motion"
+      },
+      "expect": {
+        "style": "none",
+        "colour": null,
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "quiet on a code-block, on the way (sprite)",
+      "marking": "quiet",
+      "target": "code-block",
+      "options": {
+        "bare": false,
+        "script": false
+      },
+      "way": {
+        "kind": "sprite",
+        "name": "Cat"
+      },
+      "expect": {
+        "style": "none",
+        "colour": null,
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "quiet on a code-block, on the way (tab)",
+      "marking": "quiet",
+      "target": "code-block",
+      "options": {
+        "bare": false,
+        "script": false
+      },
+      "way": {
+        "kind": "tab",
+        "name": "costumes"
+      },
+      "expect": {
+        "style": "none",
+        "colour": null,
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "quiet on a code-block, on the way (search)",
+      "marking": "quiet",
+      "target": "code-block",
+      "options": {
+        "bare": false,
+        "script": false
+      },
+      "way": {
+        "kind": "search",
+        "name": "library"
+      },
+      "expect": {
+        "style": "none",
+        "colour": null,
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "quiet on a code-block, bare, in sight",
+      "marking": "quiet",
+      "target": "code-block",
+      "options": {
+        "bare": true,
+        "script": false
+      },
+      "way": null,
+      "expect": {
+        "style": "none",
+        "colour": null,
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "quiet on a code-block, bare, on the way (category)",
+      "marking": "quiet",
+      "target": "code-block",
+      "options": {
+        "bare": true,
+        "script": false
+      },
+      "way": {
+        "kind": "category",
+        "name": "motion"
+      },
+      "expect": {
+        "style": "none",
+        "colour": null,
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "quiet on a code-block, bare, on the way (sprite)",
+      "marking": "quiet",
+      "target": "code-block",
+      "options": {
+        "bare": true,
+        "script": false
+      },
+      "way": {
+        "kind": "sprite",
+        "name": "Cat"
+      },
+      "expect": {
+        "style": "none",
+        "colour": null,
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "quiet on a code-block, bare, on the way (tab)",
+      "marking": "quiet",
+      "target": "code-block",
+      "options": {
+        "bare": true,
+        "script": false
+      },
+      "way": {
+        "kind": "tab",
+        "name": "costumes"
+      },
+      "expect": {
+        "style": "none",
+        "colour": null,
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "quiet on a code-block, bare, on the way (search)",
+      "marking": "quiet",
+      "target": "code-block",
+      "options": {
+        "bare": true,
+        "script": false
+      },
+      "way": {
+        "kind": "search",
+        "name": "library"
+      },
+      "expect": {
+        "style": "none",
+        "colour": null,
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "quiet on a sprite, in sight",
+      "marking": "quiet",
+      "target": "sprite",
+      "options": {
+        "bare": false,
+        "script": false
+      },
+      "way": null,
+      "expect": {
+        "style": "none",
+        "colour": null,
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "quiet on a sprite, on the way (category)",
+      "marking": "quiet",
+      "target": "sprite",
+      "options": {
+        "bare": false,
+        "script": false
+      },
+      "way": {
+        "kind": "category",
+        "name": "motion"
+      },
+      "expect": {
+        "style": "none",
+        "colour": null,
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "quiet on a sprite, on the way (sprite)",
+      "marking": "quiet",
+      "target": "sprite",
+      "options": {
+        "bare": false,
+        "script": false
+      },
+      "way": {
+        "kind": "sprite",
+        "name": "Cat"
+      },
+      "expect": {
+        "style": "none",
+        "colour": null,
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "quiet on a sprite, on the way (tab)",
+      "marking": "quiet",
+      "target": "sprite",
+      "options": {
+        "bare": false,
+        "script": false
+      },
+      "way": {
+        "kind": "tab",
+        "name": "costumes"
+      },
+      "expect": {
+        "style": "none",
+        "colour": null,
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "quiet on a sprite, on the way (search)",
+      "marking": "quiet",
+      "target": "sprite",
+      "options": {
+        "bare": false,
+        "script": false
+      },
+      "way": {
+        "kind": "search",
+        "name": "library"
+      },
+      "expect": {
+        "style": "none",
+        "colour": null,
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "quiet on a sprite, bare, in sight",
+      "marking": "quiet",
+      "target": "sprite",
+      "options": {
+        "bare": true,
+        "script": false
+      },
+      "way": null,
+      "expect": {
+        "style": "none",
+        "colour": null,
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "quiet on a sprite, bare, on the way (category)",
+      "marking": "quiet",
+      "target": "sprite",
+      "options": {
+        "bare": true,
+        "script": false
+      },
+      "way": {
+        "kind": "category",
+        "name": "motion"
+      },
+      "expect": {
+        "style": "none",
+        "colour": null,
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "quiet on a sprite, bare, on the way (sprite)",
+      "marking": "quiet",
+      "target": "sprite",
+      "options": {
+        "bare": true,
+        "script": false
+      },
+      "way": {
+        "kind": "sprite",
+        "name": "Cat"
+      },
+      "expect": {
+        "style": "none",
+        "colour": null,
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "quiet on a sprite, bare, on the way (tab)",
+      "marking": "quiet",
+      "target": "sprite",
+      "options": {
+        "bare": true,
+        "script": false
+      },
+      "way": {
+        "kind": "tab",
+        "name": "costumes"
+      },
+      "expect": {
+        "style": "none",
+        "colour": null,
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "quiet on a sprite, bare, on the way (search)",
+      "marking": "quiet",
+      "target": "sprite",
+      "options": {
+        "bare": true,
+        "script": false
+      },
+      "way": {
+        "kind": "search",
+        "name": "library"
+      },
+      "expect": {
+        "style": "none",
+        "colour": null,
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "quiet on a ui, in sight",
+      "marking": "quiet",
+      "target": "ui",
+      "options": {
+        "bare": false,
+        "script": false
+      },
+      "way": null,
+      "expect": {
+        "style": "none",
+        "colour": null,
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "quiet on a ui, on the way (category)",
+      "marking": "quiet",
+      "target": "ui",
+      "options": {
+        "bare": false,
+        "script": false
+      },
+      "way": {
+        "kind": "category",
+        "name": "motion"
+      },
+      "expect": {
+        "style": "none",
+        "colour": null,
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "quiet on a ui, on the way (sprite)",
+      "marking": "quiet",
+      "target": "ui",
+      "options": {
+        "bare": false,
+        "script": false
+      },
+      "way": {
+        "kind": "sprite",
+        "name": "Cat"
+      },
+      "expect": {
+        "style": "none",
+        "colour": null,
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "quiet on a ui, on the way (tab)",
+      "marking": "quiet",
+      "target": "ui",
+      "options": {
+        "bare": false,
+        "script": false
+      },
+      "way": {
+        "kind": "tab",
+        "name": "costumes"
+      },
+      "expect": {
+        "style": "none",
+        "colour": null,
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "quiet on a ui, on the way (search)",
+      "marking": "quiet",
+      "target": "ui",
+      "options": {
+        "bare": false,
+        "script": false
+      },
+      "way": {
+        "kind": "search",
+        "name": "library"
+      },
+      "expect": {
+        "style": "none",
+        "colour": null,
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "quiet on a ui, bare, in sight",
+      "marking": "quiet",
+      "target": "ui",
+      "options": {
+        "bare": true,
+        "script": false
+      },
+      "way": null,
+      "expect": {
+        "style": "none",
+        "colour": null,
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "quiet on a ui, bare, on the way (category)",
+      "marking": "quiet",
+      "target": "ui",
+      "options": {
+        "bare": true,
+        "script": false
+      },
+      "way": {
+        "kind": "category",
+        "name": "motion"
+      },
+      "expect": {
+        "style": "none",
+        "colour": null,
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "quiet on a ui, bare, on the way (sprite)",
+      "marking": "quiet",
+      "target": "ui",
+      "options": {
+        "bare": true,
+        "script": false
+      },
+      "way": {
+        "kind": "sprite",
+        "name": "Cat"
+      },
+      "expect": {
+        "style": "none",
+        "colour": null,
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "quiet on a ui, bare, on the way (tab)",
+      "marking": "quiet",
+      "target": "ui",
+      "options": {
+        "bare": true,
+        "script": false
+      },
+      "way": {
+        "kind": "tab",
+        "name": "costumes"
+      },
+      "expect": {
+        "style": "none",
+        "colour": null,
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "quiet on a ui, bare, on the way (search)",
+      "marking": "quiet",
+      "target": "ui",
+      "options": {
+        "bare": true,
+        "script": false
+      },
+      "way": {
+        "kind": "search",
+        "name": "library"
+      },
+      "expect": {
+        "style": "none",
+        "colour": null,
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "quiet on a stage, in sight",
+      "marking": "quiet",
+      "target": "stage",
+      "options": {
+        "bare": false,
+        "script": false
+      },
+      "way": null,
+      "expect": {
+        "style": "none",
+        "colour": null,
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "quiet on a stage, on the way (category)",
+      "marking": "quiet",
+      "target": "stage",
+      "options": {
+        "bare": false,
+        "script": false
+      },
+      "way": {
+        "kind": "category",
+        "name": "motion"
+      },
+      "expect": {
+        "style": "none",
+        "colour": null,
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "quiet on a stage, on the way (sprite)",
+      "marking": "quiet",
+      "target": "stage",
+      "options": {
+        "bare": false,
+        "script": false
+      },
+      "way": {
+        "kind": "sprite",
+        "name": "Cat"
+      },
+      "expect": {
+        "style": "none",
+        "colour": null,
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "quiet on a stage, on the way (tab)",
+      "marking": "quiet",
+      "target": "stage",
+      "options": {
+        "bare": false,
+        "script": false
+      },
+      "way": {
+        "kind": "tab",
+        "name": "costumes"
+      },
+      "expect": {
+        "style": "none",
+        "colour": null,
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "quiet on a stage, on the way (search)",
+      "marking": "quiet",
+      "target": "stage",
+      "options": {
+        "bare": false,
+        "script": false
+      },
+      "way": {
+        "kind": "search",
+        "name": "library"
+      },
+      "expect": {
+        "style": "none",
+        "colour": null,
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "quiet on a stage, bare, in sight",
+      "marking": "quiet",
+      "target": "stage",
+      "options": {
+        "bare": true,
+        "script": false
+      },
+      "way": null,
+      "expect": {
+        "style": "none",
+        "colour": null,
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "quiet on a stage, bare, on the way (category)",
+      "marking": "quiet",
+      "target": "stage",
+      "options": {
+        "bare": true,
+        "script": false
+      },
+      "way": {
+        "kind": "category",
+        "name": "motion"
+      },
+      "expect": {
+        "style": "none",
+        "colour": null,
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "quiet on a stage, bare, on the way (sprite)",
+      "marking": "quiet",
+      "target": "stage",
+      "options": {
+        "bare": true,
+        "script": false
+      },
+      "way": {
+        "kind": "sprite",
+        "name": "Cat"
+      },
+      "expect": {
+        "style": "none",
+        "colour": null,
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "quiet on a stage, bare, on the way (tab)",
+      "marking": "quiet",
+      "target": "stage",
+      "options": {
+        "bare": true,
+        "script": false
+      },
+      "way": {
+        "kind": "tab",
+        "name": "costumes"
+      },
+      "expect": {
+        "style": "none",
+        "colour": null,
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "quiet on a stage, bare, on the way (search)",
+      "marking": "quiet",
+      "target": "stage",
+      "options": {
+        "bare": true,
+        "script": false
+      },
+      "way": {
+        "kind": "search",
+        "name": "library"
+      },
+      "expect": {
+        "style": "none",
+        "colour": null,
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "quiet on a script, in sight",
+      "marking": "quiet",
+      "target": "script",
+      "options": {
+        "bare": false,
+        "script": true
+      },
+      "way": null,
+      "expect": {
+        "style": "none",
+        "colour": null,
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "quiet on a script, on the way (category)",
+      "marking": "quiet",
+      "target": "script",
+      "options": {
+        "bare": false,
+        "script": true
+      },
+      "way": {
+        "kind": "category",
+        "name": "motion"
+      },
+      "expect": {
+        "style": "none",
+        "colour": null,
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "quiet on a script, on the way (sprite)",
+      "marking": "quiet",
+      "target": "script",
+      "options": {
+        "bare": false,
+        "script": true
+      },
+      "way": {
+        "kind": "sprite",
+        "name": "Cat"
+      },
+      "expect": {
+        "style": "none",
+        "colour": null,
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "quiet on a script, on the way (tab)",
+      "marking": "quiet",
+      "target": "script",
+      "options": {
+        "bare": false,
+        "script": true
+      },
+      "way": {
+        "kind": "tab",
+        "name": "costumes"
+      },
+      "expect": {
+        "style": "none",
+        "colour": null,
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "quiet on a script, on the way (search)",
+      "marking": "quiet",
+      "target": "script",
+      "options": {
+        "bare": false,
+        "script": true
+      },
+      "way": {
+        "kind": "search",
+        "name": "library"
+      },
+      "expect": {
+        "style": "none",
+        "colour": null,
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "quiet on a script, bare, in sight",
+      "marking": "quiet",
+      "target": "script",
+      "options": {
+        "bare": true,
+        "script": true
+      },
+      "way": null,
+      "expect": {
+        "style": "none",
+        "colour": null,
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "quiet on a script, bare, on the way (category)",
+      "marking": "quiet",
+      "target": "script",
+      "options": {
+        "bare": true,
+        "script": true
+      },
+      "way": {
+        "kind": "category",
+        "name": "motion"
+      },
+      "expect": {
+        "style": "none",
+        "colour": null,
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "quiet on a script, bare, on the way (sprite)",
+      "marking": "quiet",
+      "target": "script",
+      "options": {
+        "bare": true,
+        "script": true
+      },
+      "way": {
+        "kind": "sprite",
+        "name": "Cat"
+      },
+      "expect": {
+        "style": "none",
+        "colour": null,
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "quiet on a script, bare, on the way (tab)",
+      "marking": "quiet",
+      "target": "script",
+      "options": {
+        "bare": true,
+        "script": true
+      },
+      "way": {
+        "kind": "tab",
+        "name": "costumes"
+      },
+      "expect": {
+        "style": "none",
+        "colour": null,
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "quiet on a script, bare, on the way (search)",
+      "marking": "quiet",
+      "target": "script",
+      "options": {
+        "bare": true,
+        "script": true
+      },
+      "way": {
+        "kind": "search",
+        "name": "library"
+      },
+      "expect": {
+        "style": "none",
+        "colour": null,
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "locate on a block, in sight",
+      "marking": "locate",
+      "target": "block",
+      "options": {
+        "bare": false,
+        "script": false
+      },
+      "way": null,
+      "expect": {
+        "style": "none",
+        "colour": null,
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "locate on a block, on the way (category)",
+      "marking": "locate",
+      "target": "block",
+      "options": {
+        "bare": false,
+        "script": false
+      },
+      "way": {
+        "kind": "category",
+        "name": "motion"
+      },
+      "expect": {
+        "style": "none",
+        "colour": null,
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "locate on a block, on the way (sprite)",
+      "marking": "locate",
+      "target": "block",
+      "options": {
+        "bare": false,
+        "script": false
+      },
+      "way": {
+        "kind": "sprite",
+        "name": "Cat"
+      },
+      "expect": {
+        "style": "none",
+        "colour": null,
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "locate on a block, on the way (tab)",
+      "marking": "locate",
+      "target": "block",
+      "options": {
+        "bare": false,
+        "script": false
+      },
+      "way": {
+        "kind": "tab",
+        "name": "costumes"
+      },
+      "expect": {
+        "style": "none",
+        "colour": null,
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "locate on a block, on the way (search)",
+      "marking": "locate",
+      "target": "block",
+      "options": {
+        "bare": false,
+        "script": false
+      },
+      "way": {
+        "kind": "search",
+        "name": "library"
+      },
+      "expect": {
+        "style": "none",
+        "colour": null,
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "locate on a block, bare, in sight",
+      "marking": "locate",
+      "target": "block",
+      "options": {
+        "bare": true,
+        "script": false
+      },
+      "way": null,
+      "expect": {
+        "style": "none",
+        "colour": null,
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "locate on a block, bare, on the way (category)",
+      "marking": "locate",
+      "target": "block",
+      "options": {
+        "bare": true,
+        "script": false
+      },
+      "way": {
+        "kind": "category",
+        "name": "motion"
+      },
+      "expect": {
+        "style": "none",
+        "colour": null,
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "locate on a block, bare, on the way (sprite)",
+      "marking": "locate",
+      "target": "block",
+      "options": {
+        "bare": true,
+        "script": false
+      },
+      "way": {
+        "kind": "sprite",
+        "name": "Cat"
+      },
+      "expect": {
+        "style": "none",
+        "colour": null,
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "locate on a block, bare, on the way (tab)",
+      "marking": "locate",
+      "target": "block",
+      "options": {
+        "bare": true,
+        "script": false
+      },
+      "way": {
+        "kind": "tab",
+        "name": "costumes"
+      },
+      "expect": {
+        "style": "none",
+        "colour": null,
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "locate on a block, bare, on the way (search)",
+      "marking": "locate",
+      "target": "block",
+      "options": {
+        "bare": true,
+        "script": false
+      },
+      "way": {
+        "kind": "search",
+        "name": "library"
+      },
+      "expect": {
+        "style": "none",
+        "colour": null,
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "locate on a code-block, in sight",
+      "marking": "locate",
+      "target": "code-block",
+      "options": {
+        "bare": false,
+        "script": false
+      },
+      "way": null,
+      "expect": {
+        "style": "none",
+        "colour": null,
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "locate on a code-block, on the way (category)",
+      "marking": "locate",
+      "target": "code-block",
+      "options": {
+        "bare": false,
+        "script": false
+      },
+      "way": {
+        "kind": "category",
+        "name": "motion"
+      },
+      "expect": {
+        "style": "none",
+        "colour": null,
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "locate on a code-block, on the way (sprite)",
+      "marking": "locate",
+      "target": "code-block",
+      "options": {
+        "bare": false,
+        "script": false
+      },
+      "way": {
+        "kind": "sprite",
+        "name": "Cat"
+      },
+      "expect": {
+        "style": "none",
+        "colour": null,
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "locate on a code-block, on the way (tab)",
+      "marking": "locate",
+      "target": "code-block",
+      "options": {
+        "bare": false,
+        "script": false
+      },
+      "way": {
+        "kind": "tab",
+        "name": "costumes"
+      },
+      "expect": {
+        "style": "none",
+        "colour": null,
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "locate on a code-block, on the way (search)",
+      "marking": "locate",
+      "target": "code-block",
+      "options": {
+        "bare": false,
+        "script": false
+      },
+      "way": {
+        "kind": "search",
+        "name": "library"
+      },
+      "expect": {
+        "style": "none",
+        "colour": null,
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "locate on a code-block, bare, in sight",
+      "marking": "locate",
+      "target": "code-block",
+      "options": {
+        "bare": true,
+        "script": false
+      },
+      "way": null,
+      "expect": {
+        "style": "none",
+        "colour": null,
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "locate on a code-block, bare, on the way (category)",
+      "marking": "locate",
+      "target": "code-block",
+      "options": {
+        "bare": true,
+        "script": false
+      },
+      "way": {
+        "kind": "category",
+        "name": "motion"
+      },
+      "expect": {
+        "style": "none",
+        "colour": null,
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "locate on a code-block, bare, on the way (sprite)",
+      "marking": "locate",
+      "target": "code-block",
+      "options": {
+        "bare": true,
+        "script": false
+      },
+      "way": {
+        "kind": "sprite",
+        "name": "Cat"
+      },
+      "expect": {
+        "style": "none",
+        "colour": null,
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "locate on a code-block, bare, on the way (tab)",
+      "marking": "locate",
+      "target": "code-block",
+      "options": {
+        "bare": true,
+        "script": false
+      },
+      "way": {
+        "kind": "tab",
+        "name": "costumes"
+      },
+      "expect": {
+        "style": "none",
+        "colour": null,
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "locate on a code-block, bare, on the way (search)",
+      "marking": "locate",
+      "target": "code-block",
+      "options": {
+        "bare": true,
+        "script": false
+      },
+      "way": {
+        "kind": "search",
+        "name": "library"
+      },
+      "expect": {
+        "style": "none",
+        "colour": null,
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "locate on a sprite, in sight",
+      "marking": "locate",
+      "target": "sprite",
+      "options": {
+        "bare": false,
+        "script": false
+      },
+      "way": null,
+      "expect": {
+        "style": "none",
+        "colour": null,
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "locate on a sprite, on the way (category)",
+      "marking": "locate",
+      "target": "sprite",
+      "options": {
+        "bare": false,
+        "script": false
+      },
+      "way": {
+        "kind": "category",
+        "name": "motion"
+      },
+      "expect": {
+        "style": "none",
+        "colour": null,
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "locate on a sprite, on the way (sprite)",
+      "marking": "locate",
+      "target": "sprite",
+      "options": {
+        "bare": false,
+        "script": false
+      },
+      "way": {
+        "kind": "sprite",
+        "name": "Cat"
+      },
+      "expect": {
+        "style": "none",
+        "colour": null,
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "locate on a sprite, on the way (tab)",
+      "marking": "locate",
+      "target": "sprite",
+      "options": {
+        "bare": false,
+        "script": false
+      },
+      "way": {
+        "kind": "tab",
+        "name": "costumes"
+      },
+      "expect": {
+        "style": "none",
+        "colour": null,
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "locate on a sprite, on the way (search)",
+      "marking": "locate",
+      "target": "sprite",
+      "options": {
+        "bare": false,
+        "script": false
+      },
+      "way": {
+        "kind": "search",
+        "name": "library"
+      },
+      "expect": {
+        "style": "none",
+        "colour": null,
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "locate on a sprite, bare, in sight",
+      "marking": "locate",
+      "target": "sprite",
+      "options": {
+        "bare": true,
+        "script": false
+      },
+      "way": null,
+      "expect": {
+        "style": "none",
+        "colour": null,
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "locate on a sprite, bare, on the way (category)",
+      "marking": "locate",
+      "target": "sprite",
+      "options": {
+        "bare": true,
+        "script": false
+      },
+      "way": {
+        "kind": "category",
+        "name": "motion"
+      },
+      "expect": {
+        "style": "none",
+        "colour": null,
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "locate on a sprite, bare, on the way (sprite)",
+      "marking": "locate",
+      "target": "sprite",
+      "options": {
+        "bare": true,
+        "script": false
+      },
+      "way": {
+        "kind": "sprite",
+        "name": "Cat"
+      },
+      "expect": {
+        "style": "none",
+        "colour": null,
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "locate on a sprite, bare, on the way (tab)",
+      "marking": "locate",
+      "target": "sprite",
+      "options": {
+        "bare": true,
+        "script": false
+      },
+      "way": {
+        "kind": "tab",
+        "name": "costumes"
+      },
+      "expect": {
+        "style": "none",
+        "colour": null,
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "locate on a sprite, bare, on the way (search)",
+      "marking": "locate",
+      "target": "sprite",
+      "options": {
+        "bare": true,
+        "script": false
+      },
+      "way": {
+        "kind": "search",
+        "name": "library"
+      },
+      "expect": {
+        "style": "none",
+        "colour": null,
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "locate on a ui, in sight",
+      "marking": "locate",
+      "target": "ui",
+      "options": {
+        "bare": false,
+        "script": false
+      },
+      "way": null,
+      "expect": {
+        "style": "none",
+        "colour": null,
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "locate on a ui, on the way (category)",
+      "marking": "locate",
+      "target": "ui",
+      "options": {
+        "bare": false,
+        "script": false
+      },
+      "way": {
+        "kind": "category",
+        "name": "motion"
+      },
+      "expect": {
+        "style": "none",
+        "colour": null,
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "locate on a ui, on the way (sprite)",
+      "marking": "locate",
+      "target": "ui",
+      "options": {
+        "bare": false,
+        "script": false
+      },
+      "way": {
+        "kind": "sprite",
+        "name": "Cat"
+      },
+      "expect": {
+        "style": "none",
+        "colour": null,
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "locate on a ui, on the way (tab)",
+      "marking": "locate",
+      "target": "ui",
+      "options": {
+        "bare": false,
+        "script": false
+      },
+      "way": {
+        "kind": "tab",
+        "name": "costumes"
+      },
+      "expect": {
+        "style": "none",
+        "colour": null,
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "locate on a ui, on the way (search)",
+      "marking": "locate",
+      "target": "ui",
+      "options": {
+        "bare": false,
+        "script": false
+      },
+      "way": {
+        "kind": "search",
+        "name": "library"
+      },
+      "expect": {
+        "style": "none",
+        "colour": null,
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "locate on a ui, bare, in sight",
+      "marking": "locate",
+      "target": "ui",
+      "options": {
+        "bare": true,
+        "script": false
+      },
+      "way": null,
+      "expect": {
+        "style": "none",
+        "colour": null,
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "locate on a ui, bare, on the way (category)",
+      "marking": "locate",
+      "target": "ui",
+      "options": {
+        "bare": true,
+        "script": false
+      },
+      "way": {
+        "kind": "category",
+        "name": "motion"
+      },
+      "expect": {
+        "style": "none",
+        "colour": null,
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "locate on a ui, bare, on the way (sprite)",
+      "marking": "locate",
+      "target": "ui",
+      "options": {
+        "bare": true,
+        "script": false
+      },
+      "way": {
+        "kind": "sprite",
+        "name": "Cat"
+      },
+      "expect": {
+        "style": "none",
+        "colour": null,
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "locate on a ui, bare, on the way (tab)",
+      "marking": "locate",
+      "target": "ui",
+      "options": {
+        "bare": true,
+        "script": false
+      },
+      "way": {
+        "kind": "tab",
+        "name": "costumes"
+      },
+      "expect": {
+        "style": "none",
+        "colour": null,
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "locate on a ui, bare, on the way (search)",
+      "marking": "locate",
+      "target": "ui",
+      "options": {
+        "bare": true,
+        "script": false
+      },
+      "way": {
+        "kind": "search",
+        "name": "library"
+      },
+      "expect": {
+        "style": "none",
+        "colour": null,
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "locate on a stage, in sight",
+      "marking": "locate",
+      "target": "stage",
+      "options": {
+        "bare": false,
+        "script": false
+      },
+      "way": null,
+      "expect": {
+        "style": "none",
+        "colour": null,
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "locate on a stage, on the way (category)",
+      "marking": "locate",
+      "target": "stage",
+      "options": {
+        "bare": false,
+        "script": false
+      },
+      "way": {
+        "kind": "category",
+        "name": "motion"
+      },
+      "expect": {
+        "style": "none",
+        "colour": null,
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "locate on a stage, on the way (sprite)",
+      "marking": "locate",
+      "target": "stage",
+      "options": {
+        "bare": false,
+        "script": false
+      },
+      "way": {
+        "kind": "sprite",
+        "name": "Cat"
+      },
+      "expect": {
+        "style": "none",
+        "colour": null,
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "locate on a stage, on the way (tab)",
+      "marking": "locate",
+      "target": "stage",
+      "options": {
+        "bare": false,
+        "script": false
+      },
+      "way": {
+        "kind": "tab",
+        "name": "costumes"
+      },
+      "expect": {
+        "style": "none",
+        "colour": null,
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "locate on a stage, on the way (search)",
+      "marking": "locate",
+      "target": "stage",
+      "options": {
+        "bare": false,
+        "script": false
+      },
+      "way": {
+        "kind": "search",
+        "name": "library"
+      },
+      "expect": {
+        "style": "none",
+        "colour": null,
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "locate on a stage, bare, in sight",
+      "marking": "locate",
+      "target": "stage",
+      "options": {
+        "bare": true,
+        "script": false
+      },
+      "way": null,
+      "expect": {
+        "style": "none",
+        "colour": null,
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "locate on a stage, bare, on the way (category)",
+      "marking": "locate",
+      "target": "stage",
+      "options": {
+        "bare": true,
+        "script": false
+      },
+      "way": {
+        "kind": "category",
+        "name": "motion"
+      },
+      "expect": {
+        "style": "none",
+        "colour": null,
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "locate on a stage, bare, on the way (sprite)",
+      "marking": "locate",
+      "target": "stage",
+      "options": {
+        "bare": true,
+        "script": false
+      },
+      "way": {
+        "kind": "sprite",
+        "name": "Cat"
+      },
+      "expect": {
+        "style": "none",
+        "colour": null,
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "locate on a stage, bare, on the way (tab)",
+      "marking": "locate",
+      "target": "stage",
+      "options": {
+        "bare": true,
+        "script": false
+      },
+      "way": {
+        "kind": "tab",
+        "name": "costumes"
+      },
+      "expect": {
+        "style": "none",
+        "colour": null,
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "locate on a stage, bare, on the way (search)",
+      "marking": "locate",
+      "target": "stage",
+      "options": {
+        "bare": true,
+        "script": false
+      },
+      "way": {
+        "kind": "search",
+        "name": "library"
+      },
+      "expect": {
+        "style": "none",
+        "colour": null,
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "locate on a script, in sight",
+      "marking": "locate",
+      "target": "script",
+      "options": {
+        "bare": false,
+        "script": true
+      },
+      "way": null,
+      "expect": {
+        "style": "none",
+        "colour": null,
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "locate on a script, on the way (category)",
+      "marking": "locate",
+      "target": "script",
+      "options": {
+        "bare": false,
+        "script": true
+      },
+      "way": {
+        "kind": "category",
+        "name": "motion"
+      },
+      "expect": {
+        "style": "none",
+        "colour": null,
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "locate on a script, on the way (sprite)",
+      "marking": "locate",
+      "target": "script",
+      "options": {
+        "bare": false,
+        "script": true
+      },
+      "way": {
+        "kind": "sprite",
+        "name": "Cat"
+      },
+      "expect": {
+        "style": "none",
+        "colour": null,
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "locate on a script, on the way (tab)",
+      "marking": "locate",
+      "target": "script",
+      "options": {
+        "bare": false,
+        "script": true
+      },
+      "way": {
+        "kind": "tab",
+        "name": "costumes"
+      },
+      "expect": {
+        "style": "none",
+        "colour": null,
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "locate on a script, on the way (search)",
+      "marking": "locate",
+      "target": "script",
+      "options": {
+        "bare": false,
+        "script": true
+      },
+      "way": {
+        "kind": "search",
+        "name": "library"
+      },
+      "expect": {
+        "style": "none",
+        "colour": null,
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "locate on a script, bare, in sight",
+      "marking": "locate",
+      "target": "script",
+      "options": {
+        "bare": true,
+        "script": true
+      },
+      "way": null,
+      "expect": {
+        "style": "none",
+        "colour": null,
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "locate on a script, bare, on the way (category)",
+      "marking": "locate",
+      "target": "script",
+      "options": {
+        "bare": true,
+        "script": true
+      },
+      "way": {
+        "kind": "category",
+        "name": "motion"
+      },
+      "expect": {
+        "style": "none",
+        "colour": null,
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "locate on a script, bare, on the way (sprite)",
+      "marking": "locate",
+      "target": "script",
+      "options": {
+        "bare": true,
+        "script": true
+      },
+      "way": {
+        "kind": "sprite",
+        "name": "Cat"
+      },
+      "expect": {
+        "style": "none",
+        "colour": null,
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "locate on a script, bare, on the way (tab)",
+      "marking": "locate",
+      "target": "script",
+      "options": {
+        "bare": true,
+        "script": true
+      },
+      "way": {
+        "kind": "tab",
+        "name": "costumes"
+      },
+      "expect": {
+        "style": "none",
+        "colour": null,
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "locate on a script, bare, on the way (search)",
+      "marking": "locate",
+      "target": "script",
+      "options": {
+        "bare": true,
+        "script": true
+      },
+      "way": {
+        "kind": "search",
+        "name": "library"
+      },
+      "expect": {
+        "style": "none",
+        "colour": null,
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "highlight on a block, in sight",
+      "marking": "highlight",
+      "target": "block",
+      "options": {
+        "bare": false,
+        "script": false
+      },
+      "way": null,
+      "expect": {
+        "style": "soft",
+        "colour": "#e0b100",
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "highlight on a block, on the way (category)",
+      "marking": "highlight",
+      "target": "block",
+      "options": {
+        "bare": false,
+        "script": false
+      },
+      "way": {
+        "kind": "category",
+        "name": "motion"
+      },
+      "expect": {
+        "style": "ring",
+        "colour": "#e53935",
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "highlight on a block, on the way (sprite)",
+      "marking": "highlight",
+      "target": "block",
+      "options": {
+        "bare": false,
+        "script": false
+      },
+      "way": {
+        "kind": "sprite",
+        "name": "Cat"
+      },
+      "expect": {
+        "style": "ring",
+        "colour": "#e53935",
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "highlight on a block, on the way (tab)",
+      "marking": "highlight",
+      "target": "block",
+      "options": {
+        "bare": false,
+        "script": false
+      },
+      "way": {
+        "kind": "tab",
+        "name": "costumes"
+      },
+      "expect": {
+        "style": "ring",
+        "colour": "#e53935",
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "highlight on a block, on the way (search)",
+      "marking": "highlight",
+      "target": "block",
+      "options": {
+        "bare": false,
+        "script": false
+      },
+      "way": {
+        "kind": "search",
+        "name": "library"
+      },
+      "expect": {
+        "style": "ring",
+        "colour": "#e53935",
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "highlight on a block, bare, in sight",
+      "marking": "highlight",
+      "target": "block",
+      "options": {
+        "bare": true,
+        "script": false
+      },
+      "way": null,
+      "expect": {
+        "style": "none",
+        "colour": null,
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "highlight on a block, bare, on the way (category)",
+      "marking": "highlight",
+      "target": "block",
+      "options": {
+        "bare": true,
+        "script": false
+      },
+      "way": {
+        "kind": "category",
+        "name": "motion"
+      },
+      "expect": {
+        "style": "none",
+        "colour": null,
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "highlight on a block, bare, on the way (sprite)",
+      "marking": "highlight",
+      "target": "block",
+      "options": {
+        "bare": true,
+        "script": false
+      },
+      "way": {
+        "kind": "sprite",
+        "name": "Cat"
+      },
+      "expect": {
+        "style": "none",
+        "colour": null,
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "highlight on a block, bare, on the way (tab)",
+      "marking": "highlight",
+      "target": "block",
+      "options": {
+        "bare": true,
+        "script": false
+      },
+      "way": {
+        "kind": "tab",
+        "name": "costumes"
+      },
+      "expect": {
+        "style": "none",
+        "colour": null,
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "highlight on a block, bare, on the way (search)",
+      "marking": "highlight",
+      "target": "block",
+      "options": {
+        "bare": true,
+        "script": false
+      },
+      "way": {
+        "kind": "search",
+        "name": "library"
+      },
+      "expect": {
+        "style": "none",
+        "colour": null,
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "highlight on a code-block, in sight",
+      "marking": "highlight",
+      "target": "code-block",
+      "options": {
+        "bare": false,
+        "script": false
+      },
+      "way": null,
+      "expect": {
+        "style": "soft",
+        "colour": "#6a1b9a",
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "highlight on a code-block, on the way (category)",
+      "marking": "highlight",
+      "target": "code-block",
+      "options": {
+        "bare": false,
+        "script": false
+      },
+      "way": {
+        "kind": "category",
+        "name": "motion"
+      },
+      "expect": {
+        "style": "ring",
+        "colour": "#e53935",
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "highlight on a code-block, on the way (sprite)",
+      "marking": "highlight",
+      "target": "code-block",
+      "options": {
+        "bare": false,
+        "script": false
+      },
+      "way": {
+        "kind": "sprite",
+        "name": "Cat"
+      },
+      "expect": {
+        "style": "ring",
+        "colour": "#e53935",
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "highlight on a code-block, on the way (tab)",
+      "marking": "highlight",
+      "target": "code-block",
+      "options": {
+        "bare": false,
+        "script": false
+      },
+      "way": {
+        "kind": "tab",
+        "name": "costumes"
+      },
+      "expect": {
+        "style": "ring",
+        "colour": "#e53935",
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "highlight on a code-block, on the way (search)",
+      "marking": "highlight",
+      "target": "code-block",
+      "options": {
+        "bare": false,
+        "script": false
+      },
+      "way": {
+        "kind": "search",
+        "name": "library"
+      },
+      "expect": {
+        "style": "ring",
+        "colour": "#e53935",
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "highlight on a code-block, bare, in sight",
+      "marking": "highlight",
+      "target": "code-block",
+      "options": {
+        "bare": true,
+        "script": false
+      },
+      "way": null,
+      "expect": {
+        "style": "none",
+        "colour": null,
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "highlight on a code-block, bare, on the way (category)",
+      "marking": "highlight",
+      "target": "code-block",
+      "options": {
+        "bare": true,
+        "script": false
+      },
+      "way": {
+        "kind": "category",
+        "name": "motion"
+      },
+      "expect": {
+        "style": "none",
+        "colour": null,
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "highlight on a code-block, bare, on the way (sprite)",
+      "marking": "highlight",
+      "target": "code-block",
+      "options": {
+        "bare": true,
+        "script": false
+      },
+      "way": {
+        "kind": "sprite",
+        "name": "Cat"
+      },
+      "expect": {
+        "style": "none",
+        "colour": null,
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "highlight on a code-block, bare, on the way (tab)",
+      "marking": "highlight",
+      "target": "code-block",
+      "options": {
+        "bare": true,
+        "script": false
+      },
+      "way": {
+        "kind": "tab",
+        "name": "costumes"
+      },
+      "expect": {
+        "style": "none",
+        "colour": null,
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "highlight on a code-block, bare, on the way (search)",
+      "marking": "highlight",
+      "target": "code-block",
+      "options": {
+        "bare": true,
+        "script": false
+      },
+      "way": {
+        "kind": "search",
+        "name": "library"
+      },
+      "expect": {
+        "style": "none",
+        "colour": null,
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "highlight on a sprite, in sight",
+      "marking": "highlight",
+      "target": "sprite",
+      "options": {
+        "bare": false,
+        "script": false
+      },
+      "way": null,
+      "expect": {
+        "style": "soft",
+        "colour": "#6a1b9a",
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "highlight on a sprite, on the way (category)",
+      "marking": "highlight",
+      "target": "sprite",
+      "options": {
+        "bare": false,
+        "script": false
+      },
+      "way": {
+        "kind": "category",
+        "name": "motion"
+      },
+      "expect": {
+        "style": "ring",
+        "colour": "#e53935",
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "highlight on a sprite, on the way (sprite)",
+      "marking": "highlight",
+      "target": "sprite",
+      "options": {
+        "bare": false,
+        "script": false
+      },
+      "way": {
+        "kind": "sprite",
+        "name": "Cat"
+      },
+      "expect": {
+        "style": "ring",
+        "colour": "#e53935",
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "highlight on a sprite, on the way (tab)",
+      "marking": "highlight",
+      "target": "sprite",
+      "options": {
+        "bare": false,
+        "script": false
+      },
+      "way": {
+        "kind": "tab",
+        "name": "costumes"
+      },
+      "expect": {
+        "style": "ring",
+        "colour": "#e53935",
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "highlight on a sprite, on the way (search)",
+      "marking": "highlight",
+      "target": "sprite",
+      "options": {
+        "bare": false,
+        "script": false
+      },
+      "way": {
+        "kind": "search",
+        "name": "library"
+      },
+      "expect": {
+        "style": "ring",
+        "colour": "#e53935",
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "highlight on a sprite, bare, in sight",
+      "marking": "highlight",
+      "target": "sprite",
+      "options": {
+        "bare": true,
+        "script": false
+      },
+      "way": null,
+      "expect": {
+        "style": "none",
+        "colour": null,
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "highlight on a sprite, bare, on the way (category)",
+      "marking": "highlight",
+      "target": "sprite",
+      "options": {
+        "bare": true,
+        "script": false
+      },
+      "way": {
+        "kind": "category",
+        "name": "motion"
+      },
+      "expect": {
+        "style": "none",
+        "colour": null,
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "highlight on a sprite, bare, on the way (sprite)",
+      "marking": "highlight",
+      "target": "sprite",
+      "options": {
+        "bare": true,
+        "script": false
+      },
+      "way": {
+        "kind": "sprite",
+        "name": "Cat"
+      },
+      "expect": {
+        "style": "none",
+        "colour": null,
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "highlight on a sprite, bare, on the way (tab)",
+      "marking": "highlight",
+      "target": "sprite",
+      "options": {
+        "bare": true,
+        "script": false
+      },
+      "way": {
+        "kind": "tab",
+        "name": "costumes"
+      },
+      "expect": {
+        "style": "none",
+        "colour": null,
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "highlight on a sprite, bare, on the way (search)",
+      "marking": "highlight",
+      "target": "sprite",
+      "options": {
+        "bare": true,
+        "script": false
+      },
+      "way": {
+        "kind": "search",
+        "name": "library"
+      },
+      "expect": {
+        "style": "none",
+        "colour": null,
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "highlight on a ui, in sight",
+      "marking": "highlight",
+      "target": "ui",
+      "options": {
+        "bare": false,
+        "script": false
+      },
+      "way": null,
+      "expect": {
+        "style": "soft",
+        "colour": "#6a1b9a",
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "highlight on a ui, on the way (category)",
+      "marking": "highlight",
+      "target": "ui",
+      "options": {
+        "bare": false,
+        "script": false
+      },
+      "way": {
+        "kind": "category",
+        "name": "motion"
+      },
+      "expect": {
+        "style": "ring",
+        "colour": "#e53935",
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "highlight on a ui, on the way (sprite)",
+      "marking": "highlight",
+      "target": "ui",
+      "options": {
+        "bare": false,
+        "script": false
+      },
+      "way": {
+        "kind": "sprite",
+        "name": "Cat"
+      },
+      "expect": {
+        "style": "ring",
+        "colour": "#e53935",
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "highlight on a ui, on the way (tab)",
+      "marking": "highlight",
+      "target": "ui",
+      "options": {
+        "bare": false,
+        "script": false
+      },
+      "way": {
+        "kind": "tab",
+        "name": "costumes"
+      },
+      "expect": {
+        "style": "ring",
+        "colour": "#e53935",
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "highlight on a ui, on the way (search)",
+      "marking": "highlight",
+      "target": "ui",
+      "options": {
+        "bare": false,
+        "script": false
+      },
+      "way": {
+        "kind": "search",
+        "name": "library"
+      },
+      "expect": {
+        "style": "ring",
+        "colour": "#e53935",
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "highlight on a ui, bare, in sight",
+      "marking": "highlight",
+      "target": "ui",
+      "options": {
+        "bare": true,
+        "script": false
+      },
+      "way": null,
+      "expect": {
+        "style": "none",
+        "colour": null,
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "highlight on a ui, bare, on the way (category)",
+      "marking": "highlight",
+      "target": "ui",
+      "options": {
+        "bare": true,
+        "script": false
+      },
+      "way": {
+        "kind": "category",
+        "name": "motion"
+      },
+      "expect": {
+        "style": "none",
+        "colour": null,
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "highlight on a ui, bare, on the way (sprite)",
+      "marking": "highlight",
+      "target": "ui",
+      "options": {
+        "bare": true,
+        "script": false
+      },
+      "way": {
+        "kind": "sprite",
+        "name": "Cat"
+      },
+      "expect": {
+        "style": "none",
+        "colour": null,
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "highlight on a ui, bare, on the way (tab)",
+      "marking": "highlight",
+      "target": "ui",
+      "options": {
+        "bare": true,
+        "script": false
+      },
+      "way": {
+        "kind": "tab",
+        "name": "costumes"
+      },
+      "expect": {
+        "style": "none",
+        "colour": null,
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "highlight on a ui, bare, on the way (search)",
+      "marking": "highlight",
+      "target": "ui",
+      "options": {
+        "bare": true,
+        "script": false
+      },
+      "way": {
+        "kind": "search",
+        "name": "library"
+      },
+      "expect": {
+        "style": "none",
+        "colour": null,
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "highlight on a stage, in sight",
+      "marking": "highlight",
+      "target": "stage",
+      "options": {
+        "bare": false,
+        "script": false
+      },
+      "way": null,
+      "expect": {
+        "style": "soft",
+        "colour": "#6a1b9a",
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "highlight on a stage, on the way (category)",
+      "marking": "highlight",
+      "target": "stage",
+      "options": {
+        "bare": false,
+        "script": false
+      },
+      "way": {
+        "kind": "category",
+        "name": "motion"
+      },
+      "expect": {
+        "style": "ring",
+        "colour": "#e53935",
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "highlight on a stage, on the way (sprite)",
+      "marking": "highlight",
+      "target": "stage",
+      "options": {
+        "bare": false,
+        "script": false
+      },
+      "way": {
+        "kind": "sprite",
+        "name": "Cat"
+      },
+      "expect": {
+        "style": "ring",
+        "colour": "#e53935",
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "highlight on a stage, on the way (tab)",
+      "marking": "highlight",
+      "target": "stage",
+      "options": {
+        "bare": false,
+        "script": false
+      },
+      "way": {
+        "kind": "tab",
+        "name": "costumes"
+      },
+      "expect": {
+        "style": "ring",
+        "colour": "#e53935",
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "highlight on a stage, on the way (search)",
+      "marking": "highlight",
+      "target": "stage",
+      "options": {
+        "bare": false,
+        "script": false
+      },
+      "way": {
+        "kind": "search",
+        "name": "library"
+      },
+      "expect": {
+        "style": "ring",
+        "colour": "#e53935",
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "highlight on a stage, bare, in sight",
+      "marking": "highlight",
+      "target": "stage",
+      "options": {
+        "bare": true,
+        "script": false
+      },
+      "way": null,
+      "expect": {
+        "style": "none",
+        "colour": null,
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "highlight on a stage, bare, on the way (category)",
+      "marking": "highlight",
+      "target": "stage",
+      "options": {
+        "bare": true,
+        "script": false
+      },
+      "way": {
+        "kind": "category",
+        "name": "motion"
+      },
+      "expect": {
+        "style": "none",
+        "colour": null,
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "highlight on a stage, bare, on the way (sprite)",
+      "marking": "highlight",
+      "target": "stage",
+      "options": {
+        "bare": true,
+        "script": false
+      },
+      "way": {
+        "kind": "sprite",
+        "name": "Cat"
+      },
+      "expect": {
+        "style": "none",
+        "colour": null,
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "highlight on a stage, bare, on the way (tab)",
+      "marking": "highlight",
+      "target": "stage",
+      "options": {
+        "bare": true,
+        "script": false
+      },
+      "way": {
+        "kind": "tab",
+        "name": "costumes"
+      },
+      "expect": {
+        "style": "none",
+        "colour": null,
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "highlight on a stage, bare, on the way (search)",
+      "marking": "highlight",
+      "target": "stage",
+      "options": {
+        "bare": true,
+        "script": false
+      },
+      "way": {
+        "kind": "search",
+        "name": "library"
+      },
+      "expect": {
+        "style": "none",
+        "colour": null,
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "highlight on a script, in sight",
+      "marking": "highlight",
+      "target": "script",
+      "options": {
+        "bare": false,
+        "script": true
+      },
+      "way": null,
+      "expect": {
+        "style": "soft",
+        "colour": "#6a1b9a",
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "highlight on a script, on the way (category)",
+      "marking": "highlight",
+      "target": "script",
+      "options": {
+        "bare": false,
+        "script": true
+      },
+      "way": {
+        "kind": "category",
+        "name": "motion"
+      },
+      "expect": {
+        "style": "ring",
+        "colour": "#e53935",
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "highlight on a script, on the way (sprite)",
+      "marking": "highlight",
+      "target": "script",
+      "options": {
+        "bare": false,
+        "script": true
+      },
+      "way": {
+        "kind": "sprite",
+        "name": "Cat"
+      },
+      "expect": {
+        "style": "ring",
+        "colour": "#e53935",
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "highlight on a script, on the way (tab)",
+      "marking": "highlight",
+      "target": "script",
+      "options": {
+        "bare": false,
+        "script": true
+      },
+      "way": {
+        "kind": "tab",
+        "name": "costumes"
+      },
+      "expect": {
+        "style": "ring",
+        "colour": "#e53935",
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "highlight on a script, on the way (search)",
+      "marking": "highlight",
+      "target": "script",
+      "options": {
+        "bare": false,
+        "script": true
+      },
+      "way": {
+        "kind": "search",
+        "name": "library"
+      },
+      "expect": {
+        "style": "ring",
+        "colour": "#e53935",
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "highlight on a script, bare, in sight",
+      "marking": "highlight",
+      "target": "script",
+      "options": {
+        "bare": true,
+        "script": true
+      },
+      "way": null,
+      "expect": {
+        "style": "none",
+        "colour": null,
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "highlight on a script, bare, on the way (category)",
+      "marking": "highlight",
+      "target": "script",
+      "options": {
+        "bare": true,
+        "script": true
+      },
+      "way": {
+        "kind": "category",
+        "name": "motion"
+      },
+      "expect": {
+        "style": "none",
+        "colour": null,
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "highlight on a script, bare, on the way (sprite)",
+      "marking": "highlight",
+      "target": "script",
+      "options": {
+        "bare": true,
+        "script": true
+      },
+      "way": {
+        "kind": "sprite",
+        "name": "Cat"
+      },
+      "expect": {
+        "style": "none",
+        "colour": null,
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "highlight on a script, bare, on the way (tab)",
+      "marking": "highlight",
+      "target": "script",
+      "options": {
+        "bare": true,
+        "script": true
+      },
+      "way": {
+        "kind": "tab",
+        "name": "costumes"
+      },
+      "expect": {
+        "style": "none",
+        "colour": null,
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "highlight on a script, bare, on the way (search)",
+      "marking": "highlight",
+      "target": "script",
+      "options": {
+        "bare": true,
+        "script": true
+      },
+      "way": {
+        "kind": "search",
+        "name": "library"
+      },
+      "expect": {
+        "style": "none",
+        "colour": null,
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "ring on a code block with script true, in sight: no arrow",
+      "marking": "ring",
+      "target": "code-block",
+      "options": {
+        "bare": false,
+        "script": true
+      },
+      "way": null,
+      "expect": {
+        "style": "ring",
+        "colour": "#e53935",
+        "arrow": false
+      }
+    },
+    {
+      "kind": "draw",
+      "name": "highlight on a block in a closed category: the category is ringed in the act colour",
+      "marking": "highlight",
+      "target": "block",
+      "options": {
+        "bare": false,
+        "script": false
+      },
+      "way": {
+        "kind": "category",
+        "name": "motion"
+      },
+      "expect": {
+        "style": "ring",
+        "colour": "#e53935",
+        "arrow": false
+      }
+    },
+    {
+      "kind": "locate",
+      "name": "locate.want of a ring: the place only, nothing on the way",
+      "marking": "ring",
+      "target": "block",
+      "options": {
+        "bare": false,
+        "script": false
+      },
+      "expect": {
+        "at": {
+          "style": "ring",
+          "colour": "#e53935",
+          "arrow": true
+        },
+        "way": {
+          "style": "none",
+          "colour": null,
+          "arrow": false
+        }
+      }
+    },
+    {
+      "kind": "locate",
+      "name": "locate.want of a highlight: the place only, nothing on the way",
+      "marking": "highlight",
+      "target": "block",
+      "options": {
+        "bare": false,
+        "script": false
+      },
+      "expect": {
+        "at": {
+          "style": "soft",
+          "colour": "#e0b100",
+          "arrow": false
+        },
+        "way": {
+          "style": "none",
+          "colour": null,
+          "arrow": false
+        }
+      }
+    },
+    {
+      "kind": "press",
+      "name": "a press on the target of a drawn ring counts",
+      "shown": {
+        "marking": "ring",
+        "bare": false
+      },
+      "event": {
+        "id": 7,
+        "way": false
+      },
+      "request": 7,
+      "session": true,
+      "expect": true
+    },
+    {
+      "kind": "press",
+      "name": "a press on the way does not count",
+      "shown": {
+        "marking": "ring",
+        "bare": false
+      },
+      "event": {
+        "id": 7,
+        "way": true
+      },
+      "request": 7,
+      "session": true,
+      "expect": false
+    },
+    {
+      "kind": "press",
+      "name": "a press of another request does not count",
+      "shown": {
+        "marking": "ring",
+        "bare": false
+      },
+      "event": {
+        "id": 6,
+        "way": false
+      },
+      "request": 7,
+      "session": true,
+      "expect": false
+    },
+    {
+      "kind": "press",
+      "name": "a press with no id is refused by a build with sessions",
+      "shown": {
+        "marking": "ring",
+        "bare": false
+      },
+      "event": {
+        "way": false
+      },
+      "request": 7,
+      "session": true,
+      "expect": false
+    },
+    {
+      "kind": "press",
+      "name": "a press with no id is accepted from a build with no sessions",
+      "shown": {
+        "marking": "ring",
+        "bare": false
+      },
+      "event": {
+        "way": false
+      },
+      "request": 7,
+      "session": false,
+      "expect": true
+    },
+    {
+      "kind": "press",
+      "name": "a soft mark is no press",
+      "shown": {
+        "marking": "highlight",
+        "bare": false
+      },
+      "event": {
+        "id": 7,
+        "way": false
+      },
+      "request": 7,
+      "session": true,
+      "expect": false
+    },
+    {
+      "kind": "press",
+      "name": "a mark that draws nothing is no press",
+      "shown": {
+        "marking": "quiet",
+        "bare": false
+      },
+      "event": {
+        "id": 7,
+        "way": false
+      },
+      "request": 7,
+      "session": true,
+      "expect": false
+    },
+    {
+      "kind": "press",
+      "name": "a ring that is only a place (bare) is no press",
+      "shown": {
+        "marking": "ring",
+        "bare": true
+      },
+      "event": {
+        "id": 7,
+        "way": false
+      },
+      "request": 7,
+      "session": true,
+      "expect": false
+    },
+    {
+      "kind": "tab",
+      "name": "tab code is a tab message",
+      "message": {
+        "type": "tab",
+        "open": "code"
+      },
+      "expect": true
+    },
+    {
+      "kind": "tab",
+      "name": "tab costumes is a tab message",
+      "message": {
+        "type": "tab",
+        "open": "costumes"
+      },
+      "expect": true
+    },
+    {
+      "kind": "tab",
+      "name": "tab sounds is a tab message",
+      "message": {
+        "type": "tab",
+        "open": "sounds"
+      },
+      "expect": true
+    },
+    {
+      "kind": "tab",
+      "name": "tab with another word is not a tab message",
+      "message": {
+        "type": "tab",
+        "open": "stage"
+      },
+      "expect": false
+    },
+    {
+      "kind": "tab",
+      "name": "tab without open is not a tab message",
+      "message": {
+        "type": "tab"
+      },
+      "expect": false
+    },
+    {
+      "kind": "unsupported",
+      "name": "an unknown style at the target is not drawn",
+      "draw": {
+        "at": {
+          "style": "sparkle",
+          "colour": "#e53935",
+          "arrow": true
+        },
+        "way": {
+          "style": "none",
+          "colour": null,
+          "arrow": false
+        }
+      },
+      "expect": {
+        "draws": false,
+        "answer": "guide-missing",
+        "reason": "unsupported"
+      }
+    },
+    {
+      "kind": "unsupported",
+      "name": "an unknown style on the way is not drawn",
+      "draw": {
+        "at": {
+          "style": "ring",
+          "colour": "#e53935",
+          "arrow": true
+        },
+        "way": {
+          "style": "glow",
+          "colour": "#e53935",
+          "arrow": false
+        }
+      },
+      "expect": {
+        "draws": false,
+        "answer": "guide-missing",
+        "reason": "unsupported"
+      }
+    },
+    {
+      "kind": "unsupported",
+      "name": "a soft mark on the way is not allowed (the way is a ring or nothing)",
+      "draw": {
+        "at": {
+          "style": "ring",
+          "colour": "#e53935",
+          "arrow": true
+        },
+        "way": {
+          "style": "soft",
+          "colour": "#e0b100",
+          "arrow": false
+        }
+      },
+      "expect": {
+        "draws": false,
+        "answer": "guide-missing",
+        "reason": "unsupported"
+      }
+    },
+    {
+      "kind": "drawn",
+      "name": "drawn: a ring in sight reports the ring",
+      "marking": "ring",
+      "target": "block",
+      "options": {
+        "bare": false,
+        "script": false
+      },
+      "draw": {
+        "at": {
+          "style": "ring",
+          "colour": "#e53935",
+          "arrow": true
+        },
+        "way": {
+          "style": "ring",
+          "colour": "#e53935",
+          "arrow": false
+        }
+      },
+      "way": null,
+      "expect": {
+        "style": "ring",
+        "colour": "#e53935"
+      }
+    },
+    {
+      "kind": "drawn",
+      "name": "drawn: a ring on the way reports the way's ring",
+      "marking": "ring",
+      "target": "block",
+      "options": {
+        "bare": false,
+        "script": false
+      },
+      "draw": {
+        "at": {
+          "style": "ring",
+          "colour": "#e53935",
+          "arrow": true
+        },
+        "way": {
+          "style": "ring",
+          "colour": "#e53935",
+          "arrow": false
+        }
+      },
+      "way": {
+        "kind": "category",
+        "name": "motion"
+      },
+      "expect": {
+        "style": "ring",
+        "colour": "#e53935"
+      }
+    },
+    {
+      "kind": "drawn",
+      "name": "drawn: a soft mark in sight reports soft and its colour",
+      "marking": "highlight",
+      "target": "block",
+      "options": {
+        "bare": false,
+        "script": false
+      },
+      "draw": {
+        "at": {
+          "style": "soft",
+          "colour": "#e0b100",
+          "arrow": false
+        },
+        "way": {
+          "style": "ring",
+          "colour": "#e53935",
+          "arrow": false
+        }
+      },
+      "way": null,
+      "expect": {
+        "style": "soft",
+        "colour": "#e0b100"
+      }
+    },
+    {
+      "kind": "drawn",
+      "name": "drawn: a soft mark on the way reports the way's red ring",
+      "marking": "highlight",
+      "target": "block",
+      "options": {
+        "bare": false,
+        "script": false
+      },
+      "draw": {
+        "at": {
+          "style": "soft",
+          "colour": "#e0b100",
+          "arrow": false
+        },
+        "way": {
+          "style": "ring",
+          "colour": "#e53935",
+          "arrow": false
+        }
+      },
+      "way": {
+        "kind": "tab",
+        "name": "costumes"
+      },
+      "expect": {
+        "style": "ring",
+        "colour": "#e53935"
+      }
+    },
+    {
+      "kind": "drawn",
+      "name": "drawn: a mark that draws nothing reports none",
+      "marking": "quiet",
+      "target": "block",
+      "options": {
+        "bare": false,
+        "script": false
+      },
+      "draw": {
+        "at": {
+          "style": "none",
+          "colour": null,
+          "arrow": false
+        },
+        "way": {
+          "style": "none",
+          "colour": null,
+          "arrow": false
+        }
+      },
+      "way": null,
+      "expect": {
+        "style": "none",
+        "colour": null
+      }
+    }
+  ]
+}

@@ -1,0 +1,41 @@
+// What the editor draws, as the page says it (platform SPEC-editor-base 3.2.1, decision 0124). The page sends `draw`
+// {at, way}, each a Mark {style: 'ring' | 'soft' | 'none', colour: '#rrggbb' | null, arrow: boolean}: `at` is drawn when the
+// target itself is in sight, `way` on the thing in the way (a closed category, another sprite's tile, another tab, the search
+// box; only 'ring' or 'none'). The editor decides nothing of it - not the style, not the colour, not whether to draw: it
+// chooses between the two by the `way` it found (targets.js resolve) and draws that. Pure: no DOM.
+// The cases are draw-contract.cases.json, the same file byte for byte in the platform and in both editors.
+
+const STYLES = ['ring', 'soft', 'none'];
+const WAY_STYLES = ['ring', 'none'];
+const HEX = /^#[0-9a-f]{6}$/i;
+
+export const NO_MARK = Object.freeze({style: 'none', colour: null, arrow: false});
+
+const markOk = (mark, styles) => Boolean(mark) && typeof mark === 'object' && styles.includes(mark.style) &&
+    (mark.colour === null || (typeof mark.colour === 'string' && HEX.test(mark.colour))) && typeof mark.arrow === 'boolean';
+
+// Is `draw` one this build knows? A style it does not know (or a soft mark on the way) is not guessed at.
+export const drawKnown = draw => Boolean(draw) && typeof draw === 'object' && markOk(draw.at, STYLES) && markOk(draw.way, WAY_STYLES);
+
+// The mark to draw at the place found: `draw.way` when the editor found only the way to the target (`way` of resolve), else `draw.at`
+export const markFor = (draw, way) => (way ? draw.way : draw.at);
+
+// A located ask (`locate`, want.draw) draws the place alone: on the way nothing is drawn (the way is reported, never marked)
+export const locateMarkFor = (draw, way) => (way ? NO_MARK : draw.at);
+
+// What guide-at says was drawn: the style and the colour of the mark chosen
+export const drawnOf = (draw, way) => {
+    const mark = markFor(draw, way);
+    return {style: mark.style, colour: mark.colour};
+};
+
+// What the editor does with a `draw` it was sent and the way it found: -> {draws, mark} for one it knows, or - for one it does not -
+// {draws: false, answer: 'guide-missing', reason: 'unsupported'}: nothing is drawn and the page is told so.
+export const drawPlan = (draw, way) => {
+    if (!drawKnown(draw)) return {draws: false, answer: 'guide-missing', reason: 'unsupported'};
+    const mark = markFor(draw, way);
+    return {draws: mark.style !== 'none', mark};
+};
+
+// Nothing is drawn at the target nor on the way to it (guide levels 2-3, a window's own words): a guide that only reports
+export const drawsNothing = draw => drawKnown(draw) && draw.at.style === 'none' && draw.way.style === 'none';

@@ -1,0 +1,154 @@
+// The draw contract (platform SPEC-editor-base 3.2.1, decision 0124), run against this editor: the editor draws what `draw` says,
+// reports the `way` it found (guide-at, located) and the mark it `drawn`, and decides nothing of it. The cases are
+// draw-contract.cases.json: the same file, byte for byte, in the platform, in כישופייה and in כישופונת - a behaviour is changed in the
+// cases, never here.
+//   npx jest test/unit/kishufiya-guide/draw-contract
+//
+// The kinds of the file this build runs: draw, locate, unsupported, drawn. The kinds `press` and `tab` are the editor's reports of a
+// press and of the open tab: card KF2, skipped here by name (SKIPPED_KINDS), and the test fails on a kind that is neither.
+import {readFileSync} from 'fs';
+import {join} from 'path';
+import {drawnOf, drawPlan, locateMarkFor, markFor, NO_MARK} from '../../../src/components/kishufiya-guide/draw-mark.js';
+import {CAPS, heard, looked, newContract} from '../../../src/components/kishufiya-guide/session.js';
+import {resolve} from '../../../src/components/kishufiya-guide/targets.js';
+
+const contract = JSON.parse(readFileSync(join(__dirname, 'draw-contract.cases.json'), 'utf8'));
+const RUN_KINDS = ['draw', 'locate', 'unsupported', 'drawn'];
+const SKIPPED_KINDS = ['press', 'tab'];
+const of = kind => contract.cases.filter(one => one.kind === kind);
+
+// The cases of kind `draw` name the marking, not the message the editor hears: the message is `draw`, which the platform's drawOrder
+// makes of the marking. What the editor is given is read from the cases themselves - `at` is what the case says of the target in
+// sight, `way` what it says of any way to it (the same for every kind of way, checked below) - so the editor's part is run alone.
+const keyOf = one => JSON.stringify([one.marking, one.target, one.options]);
+const drawOfGroup = key => {
+    const group = of('draw').filter(one => keyOf(one) === key);
+    const inSight = group.find(one => one.way === null);
+    const onTheWay = group.find(one => one.way !== null);
+    // a target that is never on a way (a script of the code) has no case of a way: its `way` is never drawn
+    return {at: inSight.expect, way: onTheWay ? onTheWay.expect : NO_MARK};
+};
+
+// A palette block of a closed category, as the editor sees it: the toolbox has another category open, and the block is not in view
+const closedCategory = () => {
+    const rect = (top, bottom) => ({left: 0, right: 200, top, bottom, width: 200, height: bottom - top});
+    const area = rect(100, 700);
+    const block = {
+        type: 'looks_show',
+        getSvgRoot: () => ({getBoundingClientRect: () => rect(720, 760)}),
+        nextConnection: null,
+        previousConnection: {}
+    };
+    const flyout = {
+        scrollTarget: null,
+        svgGroup_: {getBoundingClientRect: () => area},
+        getWorkspace: () => ({
+            getTopBlocks: () => [block],
+            getMetrics: () => ({contentHeight: 3000, viewHeight: 600}),
+            scrollY: -500,
+            scale: 0.5
+        })
+    };
+    const ws = {
+        getFlyout: () => flyout,
+        getToolbox: () => ({getSelectedItem: () => ({id_: 'motion'})}),
+        getParentSvg: () => ({getBoundingClientRect: () => area})
+    };
+    global.window = {ScratchBlocks: {getMainWorkspace: () => ws}, innerHeight: 900};
+    global.document = {querySelector: () => ({getBoundingClientRect: () => rect(0, 50)}), activeElement: null};
+};
+
+describe('draw-contract (kishufiya)', () => {
+    test('a soft mark whose block is in a closed category rings the category in the colour of draw.way', () => {
+        closedCategory();
+        const found = resolve({block: 'looks_show', in: 'palette'}, null);
+        expect(found).toMatchObject({via: 'category', category: 'looks'});
+        expect(found.way).toEqual({kind: 'category', name: 'looks'});
+        const draw = drawOfGroup(keyOf({marking: 'highlight', target: 'block', options: {bare: false, script: false}}));
+        expect(draw.at.style).toBe('soft');
+        const mark = markFor(draw, found.way);
+        expect(mark).toEqual(draw.way);
+        expect(mark).toMatchObject({style: 'ring', colour: '#e53935'});
+    });
+
+    test('this build says the cap draw', () => {
+        expect(CAPS).toContain('draw');
+        expect(heard(newContract(), {type: 'engine-hello'}).say[0].caps).toContain('draw');
+    });
+
+    test('every kind of the cases file is run here or skipped by name', () => {
+        const kinds = [...new Set(contract.cases.map(one => one.kind))].sort();
+        expect(kinds).toEqual([...RUN_KINDS, ...SKIPPED_KINDS].sort());
+        expect(Object.keys(contract.kinds).sort()).toEqual(kinds);
+    });
+
+    test('the way mark does not depend on the kind of way: the editor chooses between at and way, nothing more', () => {
+        for (const key of new Set(of('draw').map(keyOf))) {
+            const ways = of('draw').filter(one => keyOf(one) === key && one.way !== null).map(one => JSON.stringify(one.expect));
+            expect([key, Math.min(new Set(ways).size, 1)]).toEqual([key, ways.length ? 1 : 0]);
+            expect([key, new Set(ways).size <= 1]).toEqual([key, true]);
+        }
+    });
+
+    describe('draw: the mark drawn is draw.at in sight and draw.way on the way', () => {
+        for (const one of of('draw')) {
+            test(one.name + ` [${one.marking}, ${one.target}, ${JSON.stringify(one.options)}]`, () => {
+                const draw = drawOfGroup(keyOf(one));
+                expect(markFor(draw, one.way)).toEqual(one.expect);
+            });
+        }
+    });
+
+    describe('locate: a located ask draws the place alone', () => {
+        for (const one of of('locate')) {
+            test(one.name, () => {
+                expect(locateMarkFor(one.expect, null)).toEqual(one.expect.at);
+                for (const way of [{kind: 'category', name: 'looks'}, {kind: 'sprite', name: 'Cat'}, {kind: 'tab', name: 'code'}, {kind: 'search', name: 'library'}]) {
+                    expect(locateMarkFor(one.expect, way)).toEqual({style: 'none', colour: null, arrow: false});
+                }
+            });
+        }
+    });
+
+    describe('unsupported: an unknown style draws nothing and says guide-missing unsupported', () => {
+        for (const one of of('unsupported')) {
+            test(one.name, () => {
+                expect(drawPlan(one.draw, null)).toMatchObject(one.expect);
+                expect(drawPlan(one.draw, {kind: 'category', name: 'looks'})).toMatchObject(one.expect);
+            });
+        }
+        test('a draw that is sent whole is drawn', () => {
+            const draw = {at: {style: 'ring', colour: '#e53935', arrow: true}, way: {style: 'ring', colour: '#e53935', arrow: false}};
+            expect(drawPlan(draw, null)).toMatchObject({draws: true, mark: draw.at});
+            expect(drawPlan(undefined, null)).toMatchObject({draws: false, answer: 'guide-missing', reason: 'unsupported'});
+        });
+    });
+
+    describe('drawn: guide-at says the mark actually drawn', () => {
+        for (const one of of('drawn')) {
+            test(one.name, () => {
+                expect(drawnOf(one.draw, one.way)).toEqual(one.expect);
+            });
+        }
+    });
+
+    describe('way: resolve says it where it is known (guide-at way, I-AT)', () => {
+        test('a block of a closed category: the way is the category, and null once the block is in view', () => {
+            closedCategory();
+            expect(resolve({block: 'looks_show', in: 'palette'}, null).way).toEqual({kind: 'category', name: 'looks'});
+            const found = resolve({category: 'looks'}, null);
+            expect(found).toMatchObject({via: 'category', way: null});
+        });
+        test('a missing target says no way', () => {
+            expect(resolve(null, null)).toEqual({missing: 'no-target', way: null});
+        });
+        test('a located look on the way carries the way, and one in sight carries none', () => {
+            const state = {...newContract(), session: 1, locates: [{request: 5, session: 1, key: 'k', target: {}, highlight: true, told: '', found: false, since: null}]};
+            const way = {kind: 'category', name: 'looks'};
+            const onWay = looked(state, 5, {missing: 'on-the-way', via: 'category', way}, 0, 500);
+            expect(onWay.say[0]).toMatchObject({found: false, reason: 'on-the-way', way});
+            const inSight = looked(state, 5, {rect: {left: 0, top: 0, width: 1, height: 1}, via: 'block'}, 0, 500);
+            expect(inSight.say[0].way).toBeUndefined();
+        });
+    });
+});
