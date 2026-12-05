@@ -6,6 +6,8 @@
 import fs from 'fs';
 import path from 'path';
 import {FROZEN_EVENTS, blockedInFreeze, installFreezeGate, pointOf, endDragForFreeze} from '../../../src/components/kishufiya-guide/freeze-gate.js';
+import {isPick, pressOn} from '../../../src/components/kishufiya-guide/pick-press.js';
+import {trackHand, surfaceDragHeld, clearHand} from '../../../src/components/kishufiya-guide/child-hand.js';
 import {dragHand} from '../../../src/components/kishufiya-guide/drag-hand.js';
 
 const editor = () => {
@@ -137,6 +139,62 @@ describe('freeze', () => {
 
     test('freeze: guide.js ends a drag in progress when the freeze starts', () => {
         const source = fs.readFileSync(path.join(__dirname, '../../../src/components/kishufiya-guide/guide.js'), 'utf8');
-        expect(source).toMatch(/state\.frozen = msg;\s*endDragForFreeze\(dragHand\(workspace\)\)/);
+        expect(source).toMatch(/endDragForFreeze\(dragHand\(workspace, \{held: surfaceDragHeld, release: clearHand\}\)\);\s*state\.frozen = msg;/);
+    });
+
+    test('freeze: a sprite drag goes back', () => {
+        // a sprite on the stage or a tile in a list is dragged by the page's own listeners: the put-back is a lift sent from far outside
+        // (the stage drops nothing outside itself, a list finds no place to reorder to, no drop area takes it), move first, then lift
+        const sent = [];
+        const doc = {dispatchEvent: e => sent.push([e.type, e.clientX, e.clientY])};
+        const make = (type, init) => ({type, ...init});
+        let held = true;
+        const released = [];
+        const surface = {held: () => held, release: () => { held = false; released.push('release'); }};
+        const noBlock = {currentGesture_: null, getFlyout: () => null};
+        const hand = dragHand(() => noBlock, surface, doc, make);
+        expect(hand.inHand()).toBe(true);
+        hand.putBack();
+        expect(sent).toEqual([['mousemove', -100000, -100000], ['mouseup', -100000, -100000]]);
+        expect(released).toEqual(['release']);
+        expect(hand.inHand()).toBe(false);
+        // nothing dragged: no lift is sent; a block in the hand is Blockly's own undo and sends nothing
+        sent.length = 0;
+        hand.putBack();
+        expect(sent).toEqual([]);
+        const gesture = {isDragging: () => true, isDraggingBlock_: true, blockDragger_: {}, cancel: () => {}};
+        held = true;
+        dragHand(() => ({currentGesture_: gesture, undo: () => {}, getFlyout: () => null}), surface, doc, make).putBack();
+        expect(sent).toEqual([]);
+        // what the busy hand says: a press that moved on a sprite or a tile is a drag to put back; a tap, a stroke, nothing
+        clearHand();
+        trackHand('pointerdown', 7, 'drag', 0, 0);
+        expect(surfaceDragHeld()).toBe(false);
+        trackHand('pointermove', 7, false, 40, 0);
+        expect(surfaceDragHeld()).toBe(true);
+        clearHand();
+        expect(surfaceDragHeld()).toBe(false);
+        trackHand('pointerdown', 8, 'window', 0, 0); // a stroke in the paint editor is busy, not a sprite or tile drag
+        expect(surfaceDragHeld()).toBe(false);
+        clearHand();
+        // wiring: the freeze puts it back before the gate is on, and lets go of the busy hand
+        const source = fs.readFileSync(path.join(__dirname, '../../../src/components/kishufiya-guide/guide.js'), 'utf8');
+        expect(source).toMatch(/endDragForFreeze\(dragHand\(workspace, \{held: surfaceDragHeld, release: clearHand\}\)\);\s*state\.frozen = msg;/);
+    });
+
+    test('freeze pick: a press that moves is not a pick', () => {
+        const block = {id: 'b1'};
+        const press = pressOn(block, {x: 100, y: 100});
+        expect(isPick(press, block, {x: 102, y: 101})).toBe(true); // let go where it began: a click
+        expect(isPick(press, block, {x: 160, y: 100})).toBe(false); // slid away: a drag, not a pick
+        expect(isPick(press, {id: 'b2'}, {x: 100, y: 100})).toBe(false); // let go over another block
+        expect(isPick(press, null, {x: 100, y: 100})).toBe(false); // let go over no block
+        expect(isPick(null, block, {x: 100, y: 100})).toBe(false); // no press on a block began
+        expect(isPick(press, block, null)).toBe(true); // a release that says no place did not move
+        // wiring: a press only remembers; the pick is sent on the release, once (the first of pointerup, mouseup, touchend takes the press)
+        const source = fs.readFileSync(path.join(__dirname, '../../../src/components/kishufiya-guide/guide.js'), 'utf8');
+        expect(source).toMatch(/if \(PRESS\.has\(e\.type\)\) \{\s*pickPress = block \? pressOn\(block, pointOf\(e\)\) : null;[^}]*return;\s*\}/);
+        expect(source).toMatch(/const press = pickPress;\s*pickPress = null;\s*if \(!isPick\(press, block, pointOf\(e\)\)\) return;/);
+        expect(source).not.toMatch(/lastPick/);
     });
 });

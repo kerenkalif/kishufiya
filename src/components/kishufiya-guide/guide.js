@@ -220,7 +220,8 @@
 //                                                   is in
 import {readRects, carriedNow, dialogBox} from './rects-dom.js';
 import {pointerHeld, watchPointerHold} from './pointer-hold.js';
-import {handHeld, watchHand, openWindowBox} from './child-hand.js';
+import {pressOn, isPick} from './pick-press.js';
+import {handHeld, watchHand, openWindowBox, surfaceDragHeld, clearHand} from './child-hand.js';
 import {busyTracker} from './rects.js';
 import {toldOf, drawnBy, locateDrawnBy} from './show-told.js';
 import {setKeptBottom, setKeptTop} from '../../lib/kishufiya-key-bar.js';
@@ -1166,7 +1167,8 @@ const setLibraryStep = on => {
 };
 
 const PRESS = new Set(['pointerdown', 'mousedown', 'touchstart']);
-let lastPick = 0;
+const RELEASE = new Set(['pointerup', 'mouseup', 'touchend']);
+let pickPress = null; // the press on a block that a pick waits to see let go (pick-press.js)
 const onPointer = e => {
     // a press on the element the page named, drawn or not, the target or the way to it: told with `way`
     // (press-tell.js);
@@ -1176,14 +1178,22 @@ const onPointer = e => {
         const told = pressTold({named, guide: state.guide, point: e.touches ? e.touches[0] : e});
         if (told) send(inSession(told, state.guide.ask));
     }
-    if (!state.picking) return;
+    if (!state.picking) {
+        pickPress = null;
+        return;
+    }
     const block = blockAt(e.target);
-    if (!block) return; // empty code area: scrolling still works
-    swallow(e);
-    if (!PRESS.has(e.type)) return;
-    // one press arrives as pointerdown, then mousedown/touchstart: report it once
-    if (e.timeStamp - lastPick < 400) return;
-    lastPick = e.timeStamp;
+    if (block) swallow(e);
+    if (PRESS.has(e.type)) {
+        pickPress = block ? pressOn(block, pointOf(e)) : null; // empty code area: scrolling still works
+        return;
+    }
+    if (!RELEASE.has(e.type)) return;
+    // a click is told when the press is let go over the block without having moved; one press arrives as pointerup, then
+    // mouseup/touchend: the first one takes the press, so it is told once
+    const press = pickPress;
+    pickPress = null;
+    if (!isPick(press, block, pointOf(e))) return;
     const path = block.svgPath_ ? block.svgPath_.getBoundingClientRect() : block.getSvgRoot().getBoundingClientRect();
     place(flash, {left: path.left - 4, right: path.right + 4, top: path.top - 4, bottom: path.bottom + 4});
     flash.classList.remove(styles.flashing);
@@ -1436,8 +1446,10 @@ const handleSaid = msg => {
         if (msg.on) {
             closeFieldEditors();
             if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); // a name being typed cannot go on
+            // what is in the child's hand goes back as it was before the drag (a block, a sprite, a tile); first, while the gate is not on
+            // yet: a sprite's and a tile's drag are ended by a lift sent through the page, which the gate would stop
+            endDragForFreeze(dragHand(workspace, {held: surfaceDragHeld, release: clearHand}));
             state.frozen = msg;
-            endDragForFreeze(dragHand(workspace)); // a block in the hand goes back; the gate stops its pointerup
             if (msg.stop !== false) stopGame();
             document.body.classList.add(styles.frozen);
         } else {

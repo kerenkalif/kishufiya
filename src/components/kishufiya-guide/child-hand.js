@@ -18,6 +18,7 @@ export const HAND_SELECTOR = DRAG_SURFACES.concat(WINDOW_SURFACES).join(',');
 export const DRAG_THRESHOLD_PX = 8;
 
 const down = new Set(); // presses that are busy now
+const dragDown = new Set(); // of them, the ones that began on a drag surface and moved: a sprite, a tile in a list (a freeze puts these back)
 const pending = new Map(); // presses on a drag surface that have not moved far enough yet: id -> {x, y}
 
 // -> true when the event changed what is held. `kind`: where the press landed: 'drag' (a drag surface), 'window' (paint editor,
@@ -36,18 +37,22 @@ export const trackHand = (type, id, kind, x, y) => {
         if (!p || Math.hypot(x - p.x, y - p.y) < DRAG_THRESHOLD_PX) return false;
         pending.delete(id);
         down.add(id);
+        dragDown.add(id);
         return true;
     }
     if (type === 'pointerup' || type === 'pointercancel') {
         pending.delete(id);
+        dragDown.delete(id);
         return down.delete(id);
     }
     return false;
 };
 
 export const handHeld = () => down.size > 0;
+export const surfaceDragHeld = () => dragDown.size > 0;
 export const clearHand = () => {
     down.clear();
+    dragDown.clear();
     pending.clear();
 };
 
