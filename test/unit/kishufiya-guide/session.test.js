@@ -55,8 +55,8 @@ describe('the opening', () => {
         it.done.length = 0;
         it.hear({type: 'engine-hello'});
         expect(it.said).toEqual([
-            {type: 'engine-welcome', caps: ['session', 'locate', 'reply', 'costume-picked', 'draw'], session: 0},
-            {type: 'engine-welcome', caps: ['session', 'locate', 'reply', 'costume-picked', 'draw'], session: 6}
+            {type: 'engine-welcome', caps: ['session', 'locate', 'reply', 'costume-picked', 'draw', 'tab'], session: 0},
+            {type: 'engine-welcome', caps: ['session', 'locate', 'reply', 'costume-picked', 'draw', 'tab'], session: 6}
         ]);
         expect(it.done).toEqual([]);
         expect(it.state).toBe(held);

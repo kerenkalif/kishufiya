@@ -95,8 +95,8 @@
 //                                      'located' {id: request, key, session, request, found, via, rect, drop, scroller, stage?, reason?, by?}:
 //                                      found true when the target itself is there, and on every change; found false with
 //                                      a reason at once when a found one is lost, else once it stays missing. Only the
-//                                      way to it on screen (a closed category, its sprite's tile): found false, reason
-//                                      'on-the-way', `via` the way. It never touches the mark: nothing is ringed, no
+//                                      way to it on screen (a closed category, its sprite's tile): found false, `way`
+//                                      {kind, name} and no reason, `via` the way. It never touches the mark: nothing is ringed, no
 //                                      arrow, the code is not scrolled, a press on it is never guide-clicked; with
 //                                      highlight, the soft mark at the target itself (never on the way; in a scrolling
 //                                      box out of its view: told with its `scroller`, no mark, and the base's
@@ -220,10 +220,12 @@ import {setKeptBottom, setKeptTop} from '../../lib/kishufiya-key-bar.js';
 import {thumbFor, makeEditingTeller} from './sprite-thumb.js';
 import {bringIntoView} from './reveal.js';
 import {resolve, tileEnd, paletteEnd, scrollContainer, revealTarget, codeArea, blockAt, surrounding, uiElement, workspace, editorWindow, frameOf, codeScroller, softFound, stageFrame} from './targets.js';
-import {drawnOf, drawPlan, drawsNothing, locateMarkFor, NO_MARK} from './draw-mark.js';
+import {drawnOf, drawPlan, drawsNothing, locateMarkFor, markColours, NO_MARK} from './draw-mark.js';
+import {pressTold} from './press-tell.js';
+import {openTabOf, tabToTell} from './tab-fact.js';
 import {drawnBoxes, TOLD_HATS, GHOST_ROW, attachOf, dropBox, focusGame, forwardedKey, gameHeard, gameKey, gameState, keyReadNow,
-    missingStep, passingBy, tidyStep, pointerPlace, pressingBroadcast, quietReports, ranUnder, ringAlone, ringInScreen, scriptInView,
-    scriptRan, scriptRing, mayRescroll, nextViewClock, viewSignature, softMarkColours, reserveOf, reserveMetrics, codeAreaMessage, tellsClick, typing, typingOf, keptTyping, endEdit}
+    missingStep, passingBy, tidyStep, pointerPlace, pressingBroadcast, quietReports, ranUnder, ringInScreen, scriptInView,
+    scriptRan, scriptRing, mayRescroll, nextViewClock, viewSignature, reserveOf, reserveMetrics, codeAreaMessage, typing, typingOf, keptTyping, endEdit}
     from './detect.js';
 import styles from './guide.css';
 import {watchPicks} from './picks.js';
@@ -465,13 +467,15 @@ const inView = (r, area) => area &&
 // Seen as the code area can show it - else the code scrolls to it: a block, all of it in view; a whole script, all
 // of it or, one longer than the view, half the view of it (detect.js scriptInView; review, 2026-11-08: a long
 // script was never in view, and every guide message for it scrolled the code under the child)
-const seenWell = (found, area) => (ringAlone(found.via) ? scriptInView(found.rect, area) : inView(found.rect, area));
+// where resolve reached a whole script (targets.js `script`): a place with a geometry of its own, not a rule of what to draw
+const isScript = via => via === 'script';
+const seenWell = (found, area) => (isScript(found.via) ? scriptInView(found.rect, area) : inView(found.rect, area));
 // A whole script (targets.js `script`) is where it is seen: the part of it in the code area (detect.js scriptRing),
 // in every marking - told so in guide-at, marked so (red or soft), and none of it there is as out of view. The cut
 // was the red ring's alone: a soft mark went round all of it, over the tabs, and quiet told all of it seen, even
 // under the palette (review, 2026-11-08). Any other target: as found.
 const seenPart = (found, area) => {
-    if (!ringAlone(found.via)) return found;
+    if (!isScript(found.via)) return found;
     const cut = scriptRing(found.rect, area, 4);
     return cut ? {...found, rect: cut.seen, cut} : {offscreen: true, block: found.block};
 };
@@ -904,14 +908,14 @@ const drawGuide = () => {
         hideGuide();
         missingSince = 0;
         reported = null;
-        shown = {rect: found.rect, via: found.via, input: Boolean(found.input)};
+        shown = {rect: found.rect, via: found.via, input: Boolean(found.input), way: Boolean(found.way)};
         tellAt(found.rect, found.via, null, found);
         return;
     }
     // a whole script seen well once - at the first look or after the one scroll - is the child's from then on: the
     // code is not scrolled to it again while this guide is on, though the child scrolls it away (it jumped back
     // while they searched; the manager, 2026-11-09)
-    if (ringAlone(whole.via) && found.block && seenWell(whole, area)) scrolled(found.block.id);
+    if (isScript(whole.via) && found.block && seenWell(whole, area)) scrolled(found.block.id);
     // a block of the code out of sight: the code area scrolls to it, once (the palette never does) - a whole script
     // when it is not seen as well as the area can show it (seenWell)
     // ...and again, whenever it leaves the view and the child has been still (bringBack), not only that once
@@ -958,18 +962,18 @@ const drawGuide = () => {
     missingSince = 0;
     reported = null;
     const r = found.rect;
-    shown = {rect: r, via: found.via, input: Boolean(found.input)};
+    shown = {rect: r, via: found.via, input: Boolean(found.input), way: Boolean(found.way)};
     // what to draw is the page's `draw`: `way` on the way to the target, else `at` (draw-mark.js)
     const mark = drawPlan(state.guide.draw, found.way || null).mark;
     if (mark.style !== 'ring') {
         // not a ring: where it is, and nothing drawn at it - or, for the thing a window talks about, the soft mark alone
         // (decision 32): no arrow, no bubble, no pulse
         hideGuide();
-        shown = {rect: r, via: found.via, input: Boolean(found.input)};
+        shown = {rect: r, via: found.via, input: Boolean(found.input), way: Boolean(found.way)};
         if (mark.style === 'soft') {
             placeRing(softFound(found)); // a pane's field with its name (targets.js softFound)
             ring.classList.add(styles.soft);
-            setSoftColour(softMarkColours(mark.colour));
+            setSoftColour(markColours(mark.colour));
             ring.classList.toggle(styles.point, found.via === 'stage-point');
             drawnNow = drawnOf(state.guide.draw, found.way || null);
         }
@@ -979,7 +983,7 @@ const drawGuide = () => {
     placeRing(found);
     // an action's ring after a window's soft mark (the sprite's tile right after the flag's window): the ring's own colour again
     ring.classList.remove(styles.soft);
-    setSoftColour(softMarkColours(mark.colour)); // the page's colour for this mark
+    setSoftColour(markColours(mark.colour)); // the page's colour for this mark
     drawnNow = drawnOf(state.guide.draw, found.way || null);
     // a point on the stage: a round mark with a white halo, seen on a dark stage too (targets.js stagePoint)
     ring.classList.toggle(styles.point, found.via === 'stage-point');
@@ -1047,7 +1051,7 @@ const softMark = (request, found, mark) => {
         layer.appendChild(el);
         softMarks.set(request, el);
     }
-    const colours = softMarkColours(mark && mark.colour); // the place's own colour (`want.draw.at`)
+    const colours = markColours(mark && mark.colour); // the place's own colour (`want.draw.at`)
     for (const [name, value] of [['--mark-line', colours && colours.line], ['--mark-glow', colours && colours.glow], ['--mark-glow-point', colours && colours.glowPoint], ['--mark-halo', colours && colours.halo]]) {
         if (value) el.style.setProperty(name, value);
         else el.style.removeProperty(name);
@@ -1062,7 +1066,7 @@ const lookOf = (target, found) => {
     if (found.offscreen) return {missing: 'offscreen'};
     if (found.missing) return {missing: found.missing, by: found.by, passing: passingBy(found.missing)};
     if (!found.rect) return {};
-    if (found.way) return {missing: 'on-the-way', via: found.via, way: found.way};
+    if (found.way) return {via: found.via, way: found.way};
     return {rect: frameOf(found.rect), via: found.via, drop: found.drop, scroller: found.scroller, scrolling: Boolean(found.scrolling), ...(stageFrame(found) ? {stage: stageFrame(found)} : {}), rects: readRects(document, found.scroller, viewBox())};
 };
 const drawLocates = () => {
@@ -1165,19 +1169,11 @@ const onPointer = e => {
         swallow(e);
         return;
     }
-    // a click on the target itself: a button, a sprite's tile, a library item (not a box to type in, a
-    // category or a search box - those lead on to the target, they do not end the step)
-    // pointerdown only: it covers mouse, touch and pen, and a tap is one of it (touchstart came as a second)
-    // ...and never on a located target (the thing a why window talks about): a press on the flag during the window
-    // passed the step (decision 32 fix)
-    if (shown && !state.frozen && e.type === 'pointerdown' && !shown.input && tellsClick(state.guide) &&
-        ['ui', 'sprite', 'library'].includes(shown.via)) {
-        const point = e.touches ? e.touches[0] : e;
-        const {rect} = shown;
-        if (point.clientX >= rect.left - 4 && point.clientX <= rect.right + 4 &&
-            point.clientY >= rect.top - 4 && point.clientY <= rect.bottom + 4) {
-            send(inSession({type: 'guide-clicked', id: state.guide ? state.guide.id : null, via: shown.via}, state.guide && state.guide.ask));
-        }
+    // a press on the element the page named, drawn or not, the target or the way to it: told with `way` (press-tell.js);
+    // whether it counts is the platform's. pointerdown only: it covers mouse, touch and pen (touchstart came as a second)
+    if (!state.frozen && e.type === 'pointerdown') {
+        const told = pressTold({shown, guide: state.guide, point: e.touches ? e.touches[0] : e});
+        if (told) send(inSession(told, state.guide.ask));
     }
     if (!state.picking) return;
     const block = blockAt(e.target);
@@ -1393,7 +1389,6 @@ const handleSaid = msg => {
             textSprite: msg.textSprite,
             grow: msg.grow,
             draw: msg.draw, // {at, way}: what to draw (draw-mark.js); the page's, never decided here
-            locate: Boolean(msg.locate), // read by tellsClick only (card KF2 removes it)
             clearOf: msg.clearOf || null,
             pointer: msg.pointer !== false
         };
@@ -1523,9 +1518,11 @@ export const handleGuide = (msg, say = send) => {
     if (document.body.hasAttribute('data-kishufiya-library-step')) {
         document.body.setAttribute('data-kishufiya-library-step', String(Date.now()));
     }
+    const sessionWas = state.contract.session;
     const said = hearWith(state.contract, msg, next => {
         state.contract = next;
     }, handleSaid, say);
+    if (state.contract.session !== sessionWas) tabTold = null; // a session that begins starts from nothing: the tab is told again
     if (msg.type === 'locate' || msg.type === 'locate-clear') wake(); // a place asked or gone: the loop draws it
     settleBusy(); // a clear that stops the last guide or locate ends busy at once, not on a frame that may never come
     return said;
@@ -1539,6 +1536,17 @@ const tellEditing = target => {
 };
 let editingTeller = null;
 let costumeUrl = null; // the editor's costume-to-URL (lib/get-costume-url), handed in by attachGuide: it is webpack-only, so this file does not import it
+
+// The open tab (code, costumes, sounds), told on load and when it changes (tab-fact.js; platform I-TAB). Read from the tab list's
+// selected tab, not from a press: a key or the program can switch it too.
+const TAB_EVERY_MS = 200;
+let tabTold = null;
+const tellTab = () => {
+    const items = document.querySelectorAll('[class*="gui_tab-list_"] > li');
+    const step = tabToTell(tabTold, openTabOf(Array.from(items, item => item.className)));
+    tabTold = step.last;
+    if (step.message) send(step.message);
+};
 
 // The code area's place, told when it changes: the page keeps ניצוצי off the sprite tiles and the zoom
 // buttons (2026-10-26).
@@ -1721,4 +1729,5 @@ export const attachGuide = (theVm, sender, costumeUrlOf = null) => {
     window.addEventListener('resize', wake);
     // the code area, for the page to put ניצוצי where it covers no button (its middle, at the bottom)
     setInterval(tellCodeArea, AREA_EVERY_MS);
+    setInterval(tellTab, TAB_EVERY_MS);
 };

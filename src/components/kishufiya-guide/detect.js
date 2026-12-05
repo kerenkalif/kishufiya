@@ -216,25 +216,7 @@ export const missingStep = ({reason, by, since, reported, now, after}) => {
     return {since: from, reported: tell ? why : reported, tell};
 };
 
-// What the guide draws at a target it found (guide.js drawGuide): 'ring' - the red ring, the arrow and the bubble,
-// "do this here" (an action); 'soft' - a soft mark in the buddy's colour and nothing else: the thing a window of the
-// lesson talks about, not a press (msg.highlight with msg.locate; platform decision 32, 2026-10-31: the flag over the
-// stage had a red ring and a red arrow while the why window said what it is, "confusing"); 'none' - nothing at all,
-// only told where it is (msg.locate alone: the bubble beside a palette block, K24). The way to a target (its category,
-// its sprite's tile) is always ringed.
-export const guideMarking = ({locate, highlight, onTheWay}) => {
-    if (onTheWay || !locate) return 'ring';
-    return highlight ? 'soft' : 'none';
-};
-
-// What comes with the red ring (guide.js drawGuide, marking 'ring'): at a target to press - "do this here" - the
-// arrow, the words and, not pressed for a while, a louder ring. A whole script (via 'script', targets.js) is where to
-// look, not what to press: the ring alone. An arrow there pointed at the script's top block, and the child took that
-// block for the answer (platform point-help, 2026-11-08); a louder ring, which grows, would spread over the scripts
-// beside it.
-export const ringAlone = via => via === 'script';
-
-// A whole script's ring on the screen (guide.js drawGuide, ringAlone): its box `pad` px out on every side, cut
+// A whole script's ring on the screen (guide.js drawGuide): its box `pad` px out on every side, cut
 // to the code area - a ring over the tabs or off the screen looked broken, and the child only needs to see which
 // script is meant (the manager for Keren, 2026-11-08). A script longer than the view is ringed where it is seen
 // (the guide scrolls the code to it only while it is not seen as well as the view can show it, scriptInView
@@ -296,26 +278,6 @@ export const scriptInView = (rect, area) => {
         return Math.min(to, end) - Math.max(from, start) >= (end - start) / 2;
     };
     return along(rect.top, rect.bottom, area.top, area.bottom) && along(rect.left, rect.right, area.left, area.right);
-};
-
-// Does a press on the target tell the lesson (guide-clicked)? Only on an action's target: a located one - the thing a
-// why window talks about, the block its bubble is beside - is not there to be pressed, and a press on the flag during
-// the window passed the step (platform decision 32 fix, 2026-10-31).
-export const tellsClick = guide => Boolean(guide) && !guide.locate;
-
-// Is `via` (where resolve reached the target) only on the way to it, not the target itself? The tile of the sprite
-// it belongs to, its category (a palette block in a closed one), the code tab, a library's search box. A guide that
-// locates without marking (msg.locate, platform K24 2026-10-29: a new block's "why" is said beside it, with no ring
-// and no arrow) still rings the way - the child has to open the category first - and draws nothing at the target.
-export const onTheWay = (target, via) => {
-    if (!target) return false;
-    switch (via) {
-    case 'sprite': return Boolean(target.block || target.blockId || target.category || target.ui);
-    case 'category': return !target.category;
-    case 'ui': return !target.ui;
-    case 'search': return true;
-    default: return false;
-    }
 };
 
 // Where on a sprite's rect to ask the renderer what is on top: its middle and four points around it.
@@ -455,17 +417,6 @@ export const ringInScreen = (rect, screen, pad) => {
     if (ring.left !== out.left) edge.push('left');
     if (ring.right !== out.right) edge.push('right');
     return {ring, edge};
-};
-
-// The soft mark's colour as the page sends it (guide message `markColour`, platform bubble-colours.ts: a hex
-// colour): the line and the two glows, or null when there is none or it is not a hex colour - then the mark keeps
-// guide.css's purple, as for a page that does not send it.
-export const softMarkColours = value => {
-    const hex = typeof value === 'string' && /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(value) ? value.slice(1) : null;
-    if (!hex) return null;
-    const full = hex.length === 3 ? hex.replace(/./g, '$&$&') : hex;
-    const [r, g, b] = [0, 2, 4].map(i => parseInt(full.slice(i, i + 2), 16));
-    return {line: `#${full}`, glow: `rgba(${r}, ${g}, ${b}, 0.65)`, glowPoint: `rgba(${r}, ${g}, ${b}, 0.8)`, halo: `rgba(${r}, ${g}, ${b}, 0.35)`};
 };
 
 // The pixels at an edge of the code area the base asks to keep free (guide message `reserve` {top, bottom}, SPEC-editor-base 15.1): a

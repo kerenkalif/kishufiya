@@ -1,10 +1,10 @@
 // A whole script as a target (platform point-help, 2026-11-08: a pointing question's help after the second different wrong
 // block is "the block is in this script"): resolve gives the box of the script's top block's SVG group - every block under it,
-// in its mouths and in its inputs - and the guide rings it alone (detect.js ringAlone). A stand-in workspace and document, as in
+// in its mouths and in its inputs - and the guide rings it alone (its `draw`'s arrow: false). A stand-in workspace and document, as in
 // first-script.test.js.
 //   npx jest test/unit/kishufiya-guide/script-ring
 import {resolve} from '../../../src/components/kishufiya-guide/targets.js';
-import {onTheWay, ringAlone, scriptInView, scriptRing} from '../../../src/components/kishufiya-guide/detect.js';
+import {scriptInView, scriptRing} from '../../../src/components/kishufiya-guide/detect.js';
 
 const box = (left, top, right, bottom) => ({left, top, right, bottom, width: right - left, height: bottom - top});
 const el = r => ({getBoundingClientRect: () => r});
@@ -106,24 +106,12 @@ describe('resolve: a whole script', () => {
         tiles = [{textContent: 'Cat', closest: () => el(tile)}];
         const target = {blockId: 'turn', in: 'code', sprite: 'Cat', script: true};
         expect(resolve(target, vm('Dog'))).toEqual({rect: tile, via: 'sprite', way: {kind: 'sprite', name: 'Cat'}});
-        expect(onTheWay(target, 'sprite')).toBe(true);
         tiles = [];
         expect(resolve(target, vm('Dog'))).toEqual({missing: 'sprite'});
     });
     test('no such block in the open sprite\'s code: not-in-code', () => {
         expect(resolve({blockId: 'gone', in: 'code', script: true}, vm('Cat'))).toEqual({missing: 'not-in-code'});
         expect(resolve({block: 'pen_clear', in: 'code', script: true}, vm('Cat'))).toEqual({missing: 'not-in-code'});
-    });
-});
-
-describe('what comes with the ring', () => {
-    test('a whole script: the ring alone - no arrow, no words, no louder ring', () => {
-        expect(ringAlone('script')).toBe(true);
-    });
-    test('every other target keeps its arrow and its words', () => {
-        const others = ['block', 'field', 'category', 'ui', 'sprite', 'library', 'library-tag', 'search', 'stage-sprite',
-            'stage-point', null, undefined];
-        for (const via of others) expect(ringAlone(via)).toBe(false);
     });
 });
 

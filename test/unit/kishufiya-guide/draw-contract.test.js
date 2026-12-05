@@ -145,8 +145,9 @@ describe('draw-contract (kishufiya)', () => {
         test('a located look on the way carries the way, and one in sight carries none', () => {
             const state = {...newContract(), session: 1, locates: [{request: 5, session: 1, key: 'k', target: {}, highlight: true, told: '', found: false, since: null}]};
             const way = {kind: 'category', name: 'looks'};
-            const onWay = looked(state, 5, {missing: 'on-the-way', via: 'category', way}, 0, 500);
-            expect(onWay.say[0]).toMatchObject({found: false, reason: 'on-the-way', way});
+            const onWay = looked(state, 5, {via: 'category', way}, 0, 500);
+            expect(onWay.say[0]).toMatchObject({found: false, way});
+            expect(onWay.say[0].reason).toBeUndefined();
             const inSight = looked(state, 5, {rect: {left: 0, top: 0, width: 1, height: 1}, via: 'block'}, 0, 500);
             expect(inSight.say[0].way).toBeUndefined();
         });

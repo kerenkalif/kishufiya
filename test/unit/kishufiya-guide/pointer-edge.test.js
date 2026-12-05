@@ -1,7 +1,8 @@
 // The guide's arrow and ring at a target on the screen's edge, and the soft mark's colour (detect.js pointerPlace,
-// ringInScreen, softMarkColours; pure, so tested here).
+// ringInScreen; pure, so tested here).
 //   npx jest test/unit/kishufiya-guide/pointer-edge
-import {pointerPlace, ringInScreen, softMarkColours} from '../../../src/components/kishufiya-guide/detect.js';
+import {pointerPlace, ringInScreen} from '../../../src/components/kishufiya-guide/detect.js';
+import {markColours} from '../../../src/components/kishufiya-guide/draw-mark.js';
 
 const screen = {width: 1000, height: 700};
 const box = (left, top, width, height) => ({left, top, right: left + width, bottom: top + height});
@@ -80,13 +81,13 @@ describe('the ring inside the screen', () => {
 
 describe('the soft mark\'s colour', () => {
     test('the platform\'s block colour: the line and its glows', () => {
-        expect(softMarkColours('#e0b100')).toEqual({line: '#e0b100', glow: 'rgba(224, 177, 0, 0.65)', glowPoint: 'rgba(224, 177, 0, 0.8)', halo: 'rgba(224, 177, 0, 0.35)'});
+        expect(markColours('#e0b100')).toEqual({line: '#e0b100', glow: 'rgba(224, 177, 0, 0.65)', glowPoint: 'rgba(224, 177, 0, 0.8)', halo: 'rgba(224, 177, 0, 0.35)'});
     });
     test('a short hex is read too', () => {
-        expect(softMarkColours('#fa0').line).toBe('#ffaa00');
+        expect(markColours('#fa0').line).toBe('#ffaa00');
     });
     test('none, or not a hex colour: null - the mark keeps guide.css\'s purple', () => {
-        for (const bad of [undefined, null, '', 'red', '#12', 'url(x)', '#e0b100; x', 5]) expect(softMarkColours(bad)).toBeNull();
+        for (const bad of [undefined, null, '', 'red', '#12', 'url(x)', '#e0b100; x', 5]) expect(markColours(bad)).toBeNull();
     });
 });
 
@@ -103,16 +104,15 @@ describe('reserve-top px', () => {
     });
 });
 
-// SPEC-editor-base 15.2: guide.css holds the fallback colours once; the message's colour is what guide.js sets
+// SPEC-editor-base 15.2, 3.2.1: the mark's colour is the page's `draw` colour; guide.css holds no fallback colour for a mark
 describe('mark colour for a ring', () => {
-    test('a red or purple markColour gives the line and the glows', () => {
-        expect(softMarkColours('#e53935').line).toBe('#e53935');
-        expect(softMarkColours('#6a1b9a').glow).toBe('rgba(106, 27, 154, 0.65)');
+    test('a red or purple colour gives the line and the glows', () => {
+        expect(markColours('#e53935').line).toBe('#e53935');
+        expect(markColours('#6a1b9a').glow).toBe('rgba(106, 27, 154, 0.65)');
     });
-    test('guide.css keeps each fallback in one place', () => {
+    test('guide.css holds no fallback colour of a mark', () => {
         const css = require('fs').readFileSync(require('path').join(__dirname, '../../../src/components/kishufiya-guide/guide.css'), 'utf8');
-        expect(css.match(/--mark-fallback: #e53935/g)).toHaveLength(1);
-        expect(css.match(/--mark-fallback: #6a1b9a/g)).toHaveLength(1);
+        expect(css).not.toMatch(/--mark-[a-z-]*fallback/);
         expect(css).not.toMatch(/border: [38]px solid #(e53935|6a1b9a)/);
     });
 });

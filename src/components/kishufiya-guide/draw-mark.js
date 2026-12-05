@@ -42,3 +42,13 @@ export const drawPlan = (draw, way) => {
 
 // Nothing is drawn at the target nor on the way to it (guide levels 2-3, a window's own words): a guide that only reports
 export const drawsNothing = draw => drawKnown(draw) && draw.at.style === 'none' && draw.way.style === 'none';
+
+// A mark's colour as the page sends it (a hex colour, `Mark.colour`): the line and the glows the ring draws with, or null when there is
+// none or it is not a hex colour - then no colour is set: the editor holds no colour of its own for a mark.
+export const markColours = value => {
+    const hex = typeof value === 'string' && /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(value) ? value.slice(1) : null;
+    if (!hex) return null;
+    const full = hex.length === 3 ? hex.replace(/./g, '$&$&') : hex;
+    const [r, g, b] = [0, 2, 4].map(i => parseInt(full.slice(i, i + 2), 16));
+    return {line: `#${full}`, glow: `rgba(${r}, ${g}, ${b}, 0.65)`, glowPoint: `rgba(${r}, ${g}, ${b}, 0.8)`, halo: `rgba(${r}, ${g}, ${b}, 0.35)`};
+};
