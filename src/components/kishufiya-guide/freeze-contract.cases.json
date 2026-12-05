@@ -1,0 +1,66 @@
+{
+  "contract": "freeze-contract cases v1 - what an editor does with its input while the base has frozen it (platform SPEC-editor-base section 3.2, the `freeze` and `pick` messages). The same file, byte for byte, in kishufiya, kishufonet and the platform: an editor's FROZEN_EVENTS, its moving events and its open-area rule are read from here, never listed a second time. A behaviour is changed in this file.",
+  "version": 1,
+  "frozen": [
+    "pointerdown", "pointermove", "pointerup", "pointercancel",
+    "mousedown", "mousemove", "mouseup", "click", "dblclick", "contextmenu",
+    "touchstart", "touchmove", "touchend", "touchcancel",
+    "wheel",
+    "keydown", "keypress", "keyup", "beforeinput", "input", "paste", "cut", "copy",
+    "dragstart", "drop"
+  ],
+  "pointer": [
+    "pointerdown", "pointermove", "pointerup", "pointercancel",
+    "mousedown", "mousemove", "mouseup", "click", "dblclick", "contextmenu",
+    "touchstart", "touchmove", "touchend", "touchcancel",
+    "wheel"
+  ],
+  "moving": ["pointermove", "mousemove", "touchmove", "dragstart"],
+  "holes": {
+    "question": "only the holes the base left open (the code area, and a sprite tile to look at another sprite's code); pointer events there pass, the keyboard never does",
+    "never": ["sprite delete", "the long-press that starts the delete", "paint editor", "add or delete of a sprite or a screen", "keyboard"]
+  },
+  "pick": {
+    "told": "on release",
+    "maxMovePx": 8,
+    "sameBlock": true,
+    "press": "a press alone tells nothing and starts nothing"
+  },
+  "scroll": {
+    "inQuestion": "the child may scroll the code area to reach a block: the wheel and the scroll bar (or arrows) pass in a hole; viewing only, it changes nothing",
+    "dragBlocks": "blocked",
+    "dragCodeBackground": "blocked"
+  },
+  "click": {
+    "runsScript": false,
+    "why": "a click on a block in any freeze, with a question or without, never runs the script"
+  },
+  "cases": [
+    { "name": "frozen, no question: a press on anything is stopped", "freeze": "frozen", "event": "mousedown", "where": "hole", "blocked": true },
+    { "name": "frozen, no question: the wheel is stopped", "freeze": "frozen", "event": "wheel", "where": "hole", "blocked": true },
+    { "name": "frozen, no question: a click is stopped", "freeze": "frozen", "event": "click", "where": "outside", "blocked": true },
+    { "name": "frozen: the keyboard is stopped", "freeze": "frozen", "event": "keydown", "where": "outside", "blocked": true },
+    { "name": "question: a press in a hole passes", "freeze": "question", "event": "mousedown", "where": "hole", "blocked": false },
+    { "name": "question: a release in a hole passes", "freeze": "question", "event": "mouseup", "where": "hole", "blocked": false },
+    { "name": "question: a touch in a hole passes", "freeze": "question", "event": "touchstart", "where": "hole", "blocked": false },
+    { "name": "question: a click in a hole passes", "freeze": "question", "event": "click", "where": "hole", "blocked": false },
+    { "name": "question: the wheel in a hole passes (scroll to a block)", "freeze": "question", "event": "wheel", "where": "hole", "blocked": false },
+    { "name": "question: a press outside the holes is stopped", "freeze": "question", "event": "mousedown", "where": "outside", "blocked": true },
+    { "name": "question: the wheel outside the holes is stopped", "freeze": "question", "event": "wheel", "where": "outside", "blocked": true },
+    { "name": "question: the pointer moving in a hole is stopped (no block is dragged)", "freeze": "question", "event": "mousemove", "where": "hole", "blocked": true },
+    { "name": "question: a touch moving in a hole is stopped", "freeze": "question", "event": "touchmove", "where": "hole", "blocked": true },
+    { "name": "question: dragstart in a hole is stopped", "freeze": "question", "event": "dragstart", "where": "hole", "blocked": true },
+    { "name": "question: the keyboard in a hole is stopped", "freeze": "question", "event": "keydown", "where": "hole", "blocked": true },
+    { "name": "question: a drop in a hole is stopped", "freeze": "question", "event": "drop", "where": "hole", "blocked": true },
+    { "name": "off: nothing is stopped", "freeze": "off", "event": "keydown", "where": "outside", "blocked": false },
+    { "name": "off: a drag goes on", "freeze": "off", "event": "mousemove", "where": "hole", "blocked": false }
+  ],
+  "pickCases": [
+    { "name": "released on the same block, not moved: picked", "down": "A", "up": "A", "movedPx": 0, "picked": true },
+    { "name": "released on the same block after 7 px: picked", "down": "A", "up": "A", "movedPx": 7, "picked": true },
+    { "name": "released on the same block after 8 px: not picked", "down": "A", "up": "A", "movedPx": 8, "picked": false },
+    { "name": "pressed on one block, released on another: not picked", "down": "A", "up": "B", "movedPx": 0, "picked": false },
+    { "name": "pressed on a block, released on the background: not picked", "down": "A", "up": null, "movedPx": 0, "picked": false },
+    { "name": "pressed on the background: not picked", "down": null, "up": null, "movedPx": 0, "picked": false }
+  ]
+}

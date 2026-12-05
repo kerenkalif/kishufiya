@@ -1,21 +1,18 @@
+import contract from './freeze-contract.cases.json';
+
 // While the editor is frozen (the page's `freeze` message) the child can do nothing in it: this is the one place that says which input
-// is stopped (guide.js installs it once, first, on the window in the capture phase, so no handler of the editor sees the event).
+// is stopped, and the lists of events are read from freeze-contract.cases.json (the same file, byte for byte, in the platform and in
+// kishufonet: no second list here). guide.js installs it once, first, on the window in the capture phase, so no handler of the
+// editor sees the event.
 // Pure, so jest tests it without a browser. The picture stays on the screen: only input is stopped. A bubble with a check mark at
 // guide level 1 is blocking: until it is pressed only the page's own messages reach the editor.
-export const FROZEN_EVENTS = Object.freeze([
-    'pointerdown', 'pointermove', 'pointerup', 'pointercancel',
-    'mousedown', 'mousemove', 'mouseup', 'click', 'dblclick', 'contextmenu',
-    'touchstart', 'touchmove', 'touchend', 'touchcancel',
-    'wheel',
-    'keydown', 'keypress', 'keyup', 'beforeinput', 'input', 'paste', 'cut', 'copy',
-    'dragstart', 'drop'
-]);
+export const FROZEN_EVENTS = Object.freeze([...contract.frozen]);
 
 // A spotlight (a question: pick a block) is a click, not a drag: the pointer going over the code moves nothing, so a press that
-// slides out carries no block and no scroll of the code area (Keren 05.12).
-const MOVING = new Set(['pointermove', 'mousemove', 'touchmove', 'dragstart']);
+// slides out carries no block and no scroll of the code area (Keren 05.12). The wheel is a pointer event: it passes in a hole.
+const MOVING = new Set(contract.moving);
 
-const POINTER = /^(pointer|mouse|touch|click|dblclick|contextmenu|wheel)/;
+const POINTER = new Set(contract.pointer);
 
 const inRect = (point, r) => point.x >= r.left && point.x <= r.right && point.y >= r.top && point.y <= r.bottom;
 
@@ -24,7 +21,7 @@ const inRect = (point, r) => point.x >= r.left && point.x <= r.right && point.y 
 export const blockedInFreeze = (frozen, type, where) => {
     if (!frozen || !FROZEN_EVENTS.includes(type)) return false;
     if (frozen.spotlight && MOVING.has(type)) return true;
-    if (frozen.spotlight && POINTER.test(type) && where && where.point && !where.inNotOpen) {
+    if (frozen.spotlight && POINTER.has(type) && where && where.point && !where.inNotOpen) {
         return !where.holes.some(r => inRect(where.point, r));
     }
     return true;
