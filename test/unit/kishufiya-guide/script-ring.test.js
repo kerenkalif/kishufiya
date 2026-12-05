@@ -105,7 +105,7 @@ describe('resolve: a whole script', () => {
     test('the way to it is as for a block: its sprite\'s tile while another sprite is open, ringed as on the way', () => {
         tiles = [{textContent: 'Cat', closest: () => el(tile)}];
         const target = {blockId: 'turn', in: 'code', sprite: 'Cat', script: true};
-        expect(resolve(target, vm('Dog'))).toEqual({rect: tile, via: 'sprite'});
+        expect(resolve(target, vm('Dog'))).toEqual({rect: tile, via: 'sprite', way: {kind: 'sprite', name: 'Cat'}});
         expect(onTheWay(target, 'sprite')).toBe(true);
         tiles = [];
         expect(resolve(target, vm('Dog'))).toEqual({missing: 'sprite'});

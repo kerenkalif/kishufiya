@@ -133,14 +133,14 @@ describe('draw-contract (kishufiya)', () => {
     });
 
     describe('way: resolve says it where it is known (guide-at way, I-AT)', () => {
-        test('a block of a closed category: the way is the category, and null once the block is in view', () => {
+        test('a block of a closed category: the way is the category, and none once the target itself is in view', () => {
             closedCategory();
             expect(resolve({block: 'looks_show', in: 'palette'}, null).way).toEqual({kind: 'category', name: 'looks'});
             const found = resolve({category: 'looks'}, null);
-            expect(found).toMatchObject({via: 'category', way: null});
+            expect(found.way).toBeUndefined();
         });
         test('a missing target says no way', () => {
-            expect(resolve(null, null)).toEqual({missing: 'no-target', way: null});
+            expect(resolve(null, null)).toEqual({missing: 'no-target'});
         });
         test('a located look on the way carries the way, and one in sight carries none', () => {
             const state = {...newContract(), session: 1, locates: [{request: 5, session: 1, key: 'k', target: {}, highlight: true, told: '', found: false, since: null}]};

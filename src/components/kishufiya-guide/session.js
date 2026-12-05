@@ -36,7 +36,8 @@ export const CONTRACT_VERSION = 4;
 // What this build knows of the protocol, said on 'editor-ready' {caps}. A page says a session and 'locate' only to an
 // editor that said so. 'reply': a `project` echoes the `nonce` of the 'project-please' it answers (project-reply.js),
 // and the library window says `settled` and `failed` (library-settled.js, library-load.js): the page may wait for them.
-export const CAPS = Object.freeze(['session', 'locate', 'reply', 'costume-picked']);
+// 'draw': this build draws what the page's `draw` says (draw-mark.js) and reports `way` and `drawn` (SPEC-editor-base 3.2.1).
+export const CAPS = Object.freeze(['session', 'locate', 'reply', 'costume-picked', 'draw']);
 
 const numbered = value => typeof value === 'number' && Number.isFinite(value);
 const PLACES = ['locate', 'locate-clear'];
@@ -141,7 +142,7 @@ export const locateOf = (state, request) => state.locates.find(one => one.reques
 // Every place is told anew at the next look (the editor moved everything: a tidy)
 export const toldAnew = state => ({...state, locates: state.locates.map(one => ({...one, told: ''}))});
 
-const noWait = reason => reason === 'on-the-way' || reason === 'no-game' || reason.indexOf('unsupported:') === 0;
+const noWait = reason => reason === 'on-the-way' || reason === 'no-game' || reason === 'unsupported' || reason.indexOf('unsupported:') === 0;
 
 // One look at the place of `request`, at `now` ms. `look`, as the editor sees the target:
 //   {rect, via, drop?, scroller?, scrolling?, stage?, rects?} - the target itself (scrolling: out of its scrolling box's view), or
@@ -171,7 +172,8 @@ export const looked = (state, request, look, now, after) => {
             drop: null,
             scroller: null,
             reason,
-            ...(see.by ? {by: see.by} : {})
+            ...(see.by ? {by: see.by} : {}),
+            ...(see.way ? {way: see.way} : {}) // what is in the way, when only the way is on screen (SPEC-editor-base 3.2.1)
         };
         next = {...one, found: false, since};
     }

@@ -466,7 +466,7 @@ const ownerTile = (target, vm) => {
     if (!target.sprite || !open || open.getName() === target.sprite) return null;
     const tile = tileOf(vm, target.sprite);
     const rect = rectOf(tile);
-    return rect ? {rect, via: 'sprite', ...spriteScroller(tile)} : {missing: 'sprite'};
+    return rect ? {rect, via: 'sprite', way: {kind: 'sprite', name: target.sprite}, ...spriteScroller(tile)} : {missing: 'sprite'};
 };
 
 // `exclude`: a block that is not it (the block being moved is not its own anchor)
@@ -576,9 +576,12 @@ const fieldOf = (block, name) => {
     };
 };
 
-// → {rect, via} where via says what is pointed at: 'block', 'category', 'ui', 'sprite', 'field', 'script';
+// → {rect, via, way?} where via says what is pointed at: 'block', 'category', 'ui', 'sprite', 'field', 'script';
 // {offscreen: true, block} for a block of the code out of the code area's view;
 // or {missing: reason} when it is nowhere on the screen.
+// `way` (guide-at, SPEC-editor-base 3.2.1): absent when the target itself is in sight (guide.js tells it as null); else what is in
+// the way and shown instead, {kind: 'category' | 'sprite' | 'tab' | 'search', name} - said where it is known (the places below that
+// set it), never derived from `via`.
 export const resolve = (target, vm) => {
     if (!target) return {missing: 'no-target'};
     // a key to press, while the focus is in a box of the editor: the key would go there (any target - an older
@@ -596,7 +599,7 @@ export const resolve = (target, vm) => {
         target.ui === 'tidy-blocks') {
         const tab = uiElement('code-tab');
         const rect = tab && !/is-selected/.test(tab.className) && rectOf(tab);
-        if (rect && !document.querySelector(NAME_BOX)) return {rect, via: 'ui'};
+        if (rect && !document.querySelector(NAME_BOX)) return {rect, via: 'ui', way: {kind: 'tab', name: 'code'}};
     }
     if (target.ui === 'variable-name') {
         // the name box of the "new variable" (or new message) window while it is open; until then, the
@@ -617,7 +620,7 @@ export const resolve = (target, vm) => {
         const area = rectOf(flyoutSvg(ws));
         if (rect && area && rect.top >= area.top && rect.bottom <= area.bottom) return {rect, via: 'ui'};
         const item = rectOf(document.querySelector('.scratchCategoryId-variables'));
-        return item ? {rect: item, via: 'category', category: 'variables'} : {missing: 'ui'};
+        return item ? {rect: item, via: 'category', category: 'variables', way: {kind: 'category', name: 'variables'}} : {missing: 'ui'};
     }
     if (target.stageSprite) {
         const sprite = vm && vm.runtime.getSpriteTargetByName(target.stageSprite);
@@ -657,7 +660,7 @@ export const resolve = (target, vm) => {
     if (TAB_OF_LIST[target.ui]) {
         const tab = uiElement(TAB_OF_LIST[target.ui]);
         const rect = tab && !/is-selected/.test(tab.className) && rectOf(tab);
-        if (rect) return {rect, via: 'ui'};
+        if (rect) return {rect, via: 'ui', way: {kind: 'tab', name: TAB_OF_LIST[target.ui].replace(/-tab$/, '')}};
     }
     // ONE costume's tile of the open costumes list, by its place in the list (copies share names; the costumes tab was
     // pointed at above while another tab is open): no such place in the list is missing, never another tile
@@ -706,7 +709,7 @@ export const resolve = (target, vm) => {
             searched: box && box.value,
             name: target.library
         });
-        return why ? {missing: why} : {rect: search, via: 'search'};
+        return why ? {missing: why} : {rect: search, via: 'search', way: {kind: 'search', name: 'library'}};
     }
     // a sprite alone: its tile (with a category it is only the sprite the category is opened in)
     if (target.sprite && !target.block && !target.blockId && !target.category) {
@@ -755,7 +758,7 @@ export const resolve = (target, vm) => {
         const inIt = Boolean(block && selected && selected.id_ === category);
         if (inIt && rect && scroller) return {rect, via: 'block', scroller, scrolling: true};
         const item = category && rectOf(document.querySelector(`.scratchCategoryId-${category}`));
-        return item ? {rect: item, via: 'category', category} : {missing: block ? 'palette' : 'not-in-palette'};
+        return item ? {rect: item, via: 'category', category, way: {kind: 'category', name: category}} : {missing: block ? 'palette' : 'not-in-palette'};
     }
     // in the code (of the sprite open: ownerTile above)
     const block = codeBlock(ws, target);
