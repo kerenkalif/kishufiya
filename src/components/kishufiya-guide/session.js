@@ -27,7 +27,8 @@
 //   'guide-scroll' {id: request}); said when found and on every change.
 //   found false - with `reason`: said at once when a found one is lost and for a reason that is no wait ('no-game',
 //   'unsupported:...'), else once the target stays missing for `after` ms; again when the reason changes.
-//   Only the way to the target is on screen (a closed category, another sprite's tile): found false, `way` {kind, name}, no
+//   Only the way to the target is on screen (a closed category, another sprite's tile): found false, `way` {kind,
+//   name}, no
 //   `reason` (the way is the fact), `via` the way's kind, no rect.
 // - The soft mark (`highlight`) is drawn at a found target only: never on the way, never while it is out of its box's view.
 
@@ -36,7 +37,8 @@ export const CONTRACT_VERSION = 4;
 // What this build knows of the protocol, said on 'editor-ready' {caps}. A page says a session and 'locate' only to an
 // editor that said so. 'reply': a `project` echoes the `nonce` of the 'project-please' it answers (project-reply.js),
 // and the library window says `settled` and `failed` (library-settled.js, library-load.js): the page may wait for them.
-// 'draw': this build draws what the page's `draw` says (draw-mark.js) and reports `way`, `drawn` and every press (press-tell.js).
+// 'draw': this build draws what the page's `draw` says (draw-mark.js) and reports `way`, `drawn` and every press
+// (press-tell.js).
 // 'tab': this build tells the open tab, on load and on change (tab-fact.js, SPEC-editor-base 3.2.1).
 export const CAPS = Object.freeze(['session', 'locate', 'reply', 'costume-picked', 'draw', 'tab']);
 
@@ -83,7 +85,8 @@ const asked = (locates, msg) => {
         key: typeof want.key === 'string' ? want.key : null,
         target: want.point,
         highlight: Boolean(want.highlight), // read by `looked` below only (its `soft`); what is drawn is `draw`
-        draw: want.draw && typeof want.draw === 'object' ? want.draw : null, // {at, way}: draw-mark.js, the page's word on what to draw
+        // {at, way}: draw-mark.js, the page's word on what to draw
+        draw: want.draw && typeof want.draw === 'object' ? want.draw : null,
         told: '', // the last 'located' said of it, to say only a change
         found: false,
         since: null // when it was first seen missing
@@ -166,7 +169,9 @@ export const looked = (state, request, look, now, after) => {
         const reason = see.missing || 'offscreen';
         if (see.passing && !one.found) return {state: keep({...one, since: null}), say: [], soft: false};
         const since = one.since === null ? now : one.since;
-        if (!one.found && !onWay && !noWait(reason) && now - since < after) return {state: keep({...one, since}), say: [], soft: false};
+        if (!one.found && !onWay && !noWait(reason) && now - since < after) {
+            return {state: keep({...one, since}), say: [], soft: false};
+        }
         fields = {
             found: false,
             via: onWay ? see.via || null : null,

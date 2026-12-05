@@ -21,7 +21,7 @@
     "start": "webpack-dev-server",
     "test": "npm run test:lint && npm run test:no-scratch && npm run test:unit && npm run build && npm run test:integration",
     "test:integration": "jest --maxWorkers=4 test[\\\\/]integration",
-    "test:lint": "eslint . --ext .js,.jsx",
+    "test:lint": "node scripts/check-editor-rules.js && eslint . --ext .js,.jsx",
     "test:no-scratch": "node scripts/no-scratch-hosts.js",
     "test:bundle-versions": "node scripts/check-bundle-versions.js",
     "test:unit": "jest test[\\\\/]unit[\\\\/]addons",

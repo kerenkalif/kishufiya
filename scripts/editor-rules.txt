@@ -1,0 +1,32 @@
+# What the editor still decides on its own (platform SPEC-editor-base 3.2.1, card KF2): timings, geometry and the fixed reds of
+# its own parts. It holds NO rule of which mark to draw, which press counts or where a way leads: those are the page's `draw`,
+# the press's `way` and the platform's `clickCounts`. This list only gets shorter (scripts/check-editor-rules.js, `npm run test:lint`):
+# a name that is gone is taken off; a new name that fits the families below is refused until it is argued here.
+#
+# <file> <name>                      a top-level constant of src/components/kishufiya-guide/<file>
+# <file> <colour> <most lines>       the lines of a style file holding that colour
+detect.js QUIET_REPORTS
+detect.js FIRST_SCRIPT_PX
+detect.js VIEW_IDLE_MS
+guide.js SPOTLIGHT
+guide.js NOT_IN_SPOTLIGHT
+guide.js GAP
+guide.js MISSING_AFTER_MS
+guide.js DROP_MARGIN
+guide.js ARROW
+guide.js GROW_DEFAULT
+guide.js LOUDER_AFTER_MS
+guide.js EVERY_MS
+guide.js TAB_EVERY_MS
+guide.js AREA_EVERY_MS
+guide.js RUN_LOOK_MS
+child-hand.js DRAG_THRESHOLD_PX
+costume-watch.js COSTUME_SEND_MS
+keep-visible.js RETRY_MS
+keep-visible.js WATCH_MS
+picks.js LABEL_TTL_MS
+project-reply.js ADD_DEADLINE_MS
+restore.js RESTORE_TIMEOUT_MS
+restore.js RESTORE_LOAD_MS
+sprite-thumb.js SPRITE_THUMB_PX
+guide.css #e53935 7

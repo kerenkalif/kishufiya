@@ -1,9 +1,11 @@
 // What the editor draws, as the page says it (platform SPEC-editor-base 3.2.1, decision 0124).
-// The page sends `draw` {at, way}, each a Mark {style: 'ring' | 'soft' | 'none', colour: '#rrggbb' | null, arrow: boolean}:
+// The page sends `draw` {at, way}, each a Mark {style: 'ring' | 'soft' | 'none', colour: '#rrggbb' | null, arrow:
+// boolean}:
 // `at` is drawn when the target itself is in sight, `way` on the thing in the way (a closed category, another sprite's
 // tile, another tab, the search box; only 'ring' or 'none'). The editor decides nothing of it - not the style, not the
 // colour, not whether to draw: it chooses between the two by the `way` it found (targets.js resolve) and draws that.
-// Pure: no DOM. The cases are draw-contract.cases.json, the same file byte for byte in the platform and in both editors.
+// Pure: no DOM. The cases are draw-contract.cases.json, the same file byte for byte in the platform and in both
+// editors.
 
 const STYLES = ['ring', 'soft', 'none'];
 const WAY_STYLES = ['ring', 'none'];
@@ -23,7 +25,8 @@ export const drawKnown = draw => Boolean(draw) && typeof draw === 'object' &&
 // else `draw.at`
 export const markFor = (draw, way) => (way ? draw.way : draw.at);
 
-// A located ask (`locate`, want.draw) draws the place alone: on the way nothing is drawn (the way is reported, never marked)
+// A located ask (`locate`, want.draw) draws the place alone: on the way nothing is drawn (the way is reported, never
+// marked)
 export const locateMarkFor = (draw, way) => (way ? NO_MARK : draw.at);
 
 // What guide-at says was drawn: the style and the colour of the mark chosen
@@ -40,15 +43,18 @@ export const drawPlan = (draw, way) => {
     return {draws: mark.style !== 'none', mark};
 };
 
-// Nothing is drawn at the target nor on the way to it (guide levels 2-3, a window's own words): a guide that only reports
+// Nothing is drawn at the target nor on the way to it (guide levels 2-3, a window's own words): a guide that only
+// reports
 export const drawsNothing = draw => drawKnown(draw) && draw.at.style === 'none' && draw.way.style === 'none';
 
-// A mark's colour as the page sends it (a hex colour, `Mark.colour`): the line and the glows the ring draws with, or null when there is
+// A mark's colour as the page sends it (a hex colour, `Mark.colour`): the line and the glows the ring draws with, or
+// null when there is
 // none or it is not a hex colour - then no colour is set: the editor holds no colour of its own for a mark.
 export const markColours = value => {
     const hex = typeof value === 'string' && /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(value) ? value.slice(1) : null;
     if (!hex) return null;
     const full = hex.length === 3 ? hex.replace(/./g, '$&$&') : hex;
     const [r, g, b] = [0, 2, 4].map(i => parseInt(full.slice(i, i + 2), 16));
-    return {line: `#${full}`, glow: `rgba(${r}, ${g}, ${b}, 0.65)`, glowPoint: `rgba(${r}, ${g}, ${b}, 0.8)`, halo: `rgba(${r}, ${g}, ${b}, 0.35)`};
+    const rgba = alpha => `rgba(${r}, ${g}, ${b}, ${alpha})`;
+    return {line: `#${full}`, glow: rgba(0.65), glowPoint: rgba(0.8), halo: rgba(0.35)};
 };

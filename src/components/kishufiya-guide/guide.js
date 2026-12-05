@@ -13,12 +13,18 @@
 //   guide-show {id, container, show}    the base's answer on whether the target is shown (platform scroll-target.ts, guide-at-answer.ts): nothing is drawn at a
 //                                      target in a scrolling box until `show: true` for that box, and none at a target the base said `show: false` with no `container`
 //   guide        {target, draw, text?, textCategory?, textSprite?}
-//                                      draw: {at, way}, each {style: 'ring' | 'soft' | 'none', colour: '#rrggbb' | null, arrow: boolean}
-//                                      (platform SPEC-editor-base 3.2.1, draw-mark.js): what to draw at the target in sight (`at`) and
-//                                      at the thing in the way - its category, its sprite's tile, another tab, the library's search box
-//                                      (`way`, 'ring' or 'none'). The editor draws exactly that, and says in 'guide-at' the `way` it found
-//                                      and the mark it `drawn`. A `draw` it does not know (or none): nothing drawn, 'guide-missing'
-//                                      with the reason 'unsupported'. The older fields quiet, locate, highlight and markColour below
+//                                      draw: {at, way}, each {style: 'ring' | 'soft' | 'none', colour: '#rrggbb' |
+//                                      null, arrow: boolean}
+//                                      (platform SPEC-editor-base 3.2.1, draw-mark.js): what to draw at the target in
+//                                      sight (`at`) and
+//                                      at the thing in the way - its category, its sprite's tile, another tab, the
+//                                      library's search box
+//                                      (`way`, 'ring' or 'none'). The editor draws exactly that, and says in 'guide-at'
+//                                      the `way` it found
+//                                      and the mark it `drawn`. A `draw` it does not know (or none): nothing drawn,
+//                                      'guide-missing'
+//                                      with the reason 'unsupported'. The older fields quiet, locate, highlight and
+//                                      markColour
 //                                      are no longer read: the page's `draw` says what they said
 //                                      ring the target (targets.js) and bounce an arrow at it; with a
 //                                      text, also a speech bubble beside it (the page may draw its own
@@ -28,34 +34,30 @@
 //                                      A whole script (a code target with `script: true`, targets.js) is ringed
 //                                      alone: no arrow, no bubble, never the louder ring, cut to the code area -
 //                                      'guide-at' says via 'script', arrow null and the rect of the part seen
-//                                      (platform point-help, 2026-11-08) - in every marking below too (quiet,
-//                                      locate; with highlight its soft mark is cut so). The code scrolls to it,
+//                                      (platform point-help, 2026-11-08) - in every mark of `draw` too (a soft mark
+//                                      is cut so). The code scrolls to it,
 //                                      as to a block, when it is not seen as well as the area can show it: all
 //                                      of it, or half the view of one longer than the view - and not once it
 //                                      was seen so: the child's own scrolling after that is left alone
-//                                      quiet: nothing drawn, nothing scrolled - only told where it is and
-//                                      when it is clicked (a guide level that marks nothing, K12 2026-10-28)
-//                                      locate: found as a guide is - the code and the palette scroll to it
-//                                      (its category's own scroll too), missing told as usual - but the target
-//                                      itself has no ring, arrow or outline; only the way to it (its category,
-//                                      its sprite's tile) is ringed. For the page's bubble beside a new block
-//                                      (platform K24, 2026-10-29). Not `quiet`: that one scrolls nothing,
-//                                      marks no way either, and keeps most missing to itself (guide levels 2-3)
-//                                      highlight (with locate): a soft mark at the target itself - an outline
-//                                      and a glow in ניצוצי's purple, no arrow, no pulse, nothing that asks for
-//                                      a press; a point on the stage stays round. The thing a window of the
-//                                      lesson talks about (the flag, the stage, a sprite, a point; platform
-//                                      decision 32, 2026-10-31): the red ring and arrow mean "do this here" and
-//                                      are kept for actions. An editor from before 2026-10-31 knows `locate`
-//                                      and draws nothing at it (no red); one from before 2026-10-29 rings it.
-//                                      A located target never says guide-clicked (detect.js tellsClick)
+//                                      A `draw` all none (a guide level that marks nothing, K12 2026-10-28; a window's
+//                                      own words): nothing
+//                                      drawn, nothing scrolled - only told where it is, and the reports of
+//                                      QUIET_REPORTS when it is missing.
+//                                      A `locate` message (below) is a separate message and says every missing reason:
+//                                      the two are told
+//                                      apart by the message, never by `draw` (platform K24, 2026-10-29: the bubble
+//                                      beside a new block)
+//                                      Every press on the target the page named - drawn or not, the target or the way
+//                                      to it - is told
+//                                      (guide-clicked {id, via, way}, press-tell.js); whether it counts is the
+//                                      platform's
 //                                      clearOf: a block of the code (a target {blockId | block, in: 'code', sprite?})
 //                                      whose whole script the page's window keeps off while it points at THIS target:
 //                                      for a target that is no block (the stage), where 'guide-at' would say no `clear`
 //                                      of its own (platform decision 44, 2026-11-01). Said as `clear` in 'guide-at';
 //                                      none when that block is not in the open sprite's code. Older editors ignore it
 //                                      A target {libraryTag: label} rings a category button of the open library
-//                                      (platform decision 46); pressing it is never guide-clicked
+//                                      (platform decision 46)
 //                                      While a guide's target is in a library ({library} or {libraryTag}) the editor picks
 //                                      one item per click: marking several at once (Ctrl+click, a long press) is off,
 //                                      so a one-sprite step behaves as ever (multi-pick, 2026-11-02)
@@ -96,8 +98,9 @@
 //                                      found true when the target itself is there, and on every change; found false with
 //                                      a reason at once when a found one is lost, else once it stays missing. Only the
 //                                      way to it on screen (a closed category, its sprite's tile): found false, `way`
-//                                      {kind, name} and no reason, `via` the way. It never touches the mark: nothing is ringed, no
-//                                      arrow, the code is not scrolled, a press on it is never guide-clicked; with
+//                                      {kind, name} and no reason, `via` the way. It never touches the mark: nothing is
+//                                      ringed, no
+//                                      arrow, the code is not scrolled, with
 //                                      highlight, the soft mark at the target itself (never on the way; in a scrolling
 //                                      box out of its view: told with its `scroller`, no mark, and the base's
 //                                      'guide-scroll' {id: request} is done as for the guide's)
@@ -150,8 +153,10 @@
 //   guide-busy {on: boolean} (a busy phase starts or ends: a block in flight, a dialog opening or moving, a library not loaded yet)
 //   guide-at {typing?: {text, fresh, pad: false}} (a box being typed in: its text now, and whether nothing was typed since it took the focus)
 //   guide-at {stage?: {left, top, width, height}} (the stage's box, same pixels as rect, for a target inside it)
-//   guide-at {way: null | {kind: 'category' | 'sprite' | 'tab' | 'search', name}, drawn: {style, colour}} (what is in the way when only the
-//                                                   way to the target is on screen - null: the target itself -, and the mark really drawn)
+//   guide-at {way: null | {kind: 'category' | 'sprite' | 'tab' | 'search', name}, drawn: {style, colour}} (what is in
+//   the way when only the
+//                                                   way to the target is on screen - null: the target itself -, and the
+//                                                   mark really drawn)
 //   guide-at {rect: {left, top, width, height} | null, via, arrow: 'above' | 'below', value?, raw?, drop?, dropRect?, accept?, dropKind?, label?, keepOff?: [{left, top, width, height}, ...]}
 //                                                   where the guided target is now, in this frame's pixels,
 //                                                   and on which side of it the arrow is; a field's value as
@@ -188,8 +193,14 @@
 //                                                   running "switch costume" block, an add, an undo or a restore. cap 'costume-picked'
 //   sprite-clicked {sprite}                         a sprite (or the stage) clicked on the stage, as its
 //                                                   "when this sprite clicked" scripts start
-//   guide-clicked {via}                             the child clicked the guided target itself (a button, a
-//                                                   sprite's tile, a library item) - for the lesson, a step done
+//   guide-clicked {id, via, way}                    the child pressed the element the guide names - every press, drawn
+//   or
+//                                                   not (press-tell.js); way true: on the thing in the way. The lesson
+//                                                   decides
+//                                                   whether it counts
+//   tab {open}                                      the open tab ('code', 'costumes', 'sounds'), on load and on every
+//   change
+//                                                   (tab-fact.js; cap 'tab')
 //   found {id, sprites: [name]}                     the answer to 'find' ('Stage' is the stage)
 //   window {open, naming, tag}                      a window of the editor is open over it (a library, a
 //                                                   prompt); naming: the box to name a new message or variable
@@ -467,7 +478,8 @@ const inView = (r, area) => area &&
 // Seen as the code area can show it - else the code scrolls to it: a block, all of it in view; a whole script, all
 // of it or, one longer than the view, half the view of it (detect.js scriptInView; review, 2026-11-08: a long
 // script was never in view, and every guide message for it scrolled the code under the child)
-// where resolve reached a whole script (targets.js `script`): a place with a geometry of its own, not a rule of what to draw
+// where resolve reached a whole script (targets.js `script`): a place with a geometry of its own, not a rule of what to
+// draw
 const isScript = via => via === 'script';
 const seenWell = (found, area) => (isScript(found.via) ? scriptInView(found.rect, area) : inView(found.rect, area));
 // A whole script (targets.js `script`) is where it is seen: the part of it in the code area (detect.js scriptRing),
@@ -516,7 +528,8 @@ const UNSUPPORTED = 'unsupported';
 
 // Where the page is told the target is: sent only when it changes.
 let lastAt = '';
-// The mark really drawn for the guide now (guide-at `drawn`): set by drawGuide at each branch, 'none' while nothing is drawn
+// The mark really drawn for the guide now (guide-at `drawn`): set by drawGuide at each branch, 'none' while nothing is
+// drawn
 let drawnNow = {style: 'none', colour: null};
 let typedText = null; // the text the child's last key left in the focused box; kept only while the box still holds it (detect.js keptTyping)
 const tellAt = (rect, via, arrow, extra) => {
@@ -572,12 +585,15 @@ const tellAt = (rect, via, arrow, extra) => {
         label: lab
     });
     const rects = readRects(document, scroller, viewBox()); // dialog, next, clip, carried (rects.js): reported, never decided here
-    const way = more.way || null; // what is in the way when only the way to the target is on screen (targets.js resolve)
-    const key = JSON.stringify([at, via, arrow, value, raw, typed, drop, clear, lab, scroller, dropRect, accept, dropScroller, free, dropAttach, keepOff, stage, rects, way, drawnNow]);
+    // what is in the way when only the way to the target is on screen (targets.js resolve)
+    const way = more.way || null;
+    const key = JSON.stringify([at, via, arrow, value, raw, typed, drop, clear, lab, scroller, dropRect, accept,
+        dropScroller, free, dropAttach, keepOff, stage, rects, way, drawnNow]);
     if (key === lastAt) return;
     lastAt = key;
     const id = state.guide ? state.guide.id : null;
-    send(inSession({type: 'guide-at', id, rect: at, via: via || null, way, drawn: drawnNow, arrow: arrow || null, value, raw, ...(typed ? {typing: typed} : {}), drop, clear, label: lab, scroller, ...(stage ? {stage} : {}), ...(keepOff.length ? {keepOff} : {}), ...rects,
+    send(inSession({type: 'guide-at', id, rect: at, via: via || null, way, drawn: drawnNow,
+        arrow: arrow || null, value, raw, ...(typed ? {typing: typed} : {}), drop, clear, label: lab, scroller, ...(stage ? {stage} : {}), ...(keepOff.length ? {keepOff} : {}), ...rects,
         ...(dropRect ? {dropRect, accept, dropKind: tile ? 'clip' : free ? 'free' : 'dock', dropScroller, ...(dropAttach ? {dropAttach} : {})} : {})}, state.guide && state.guide.ask, {found: Boolean(at)}));
 };
 
@@ -716,7 +732,8 @@ const closeFieldEditors = () => {
     } catch (e) { /* the blocks are not loaded yet */ }
 };
 
-// A mark's colour from the guide message (`markColour`, softMarkColours in detect.js; SPEC-editor-base 15.2), as the variables
+// A mark's colour from the guide message (`draw` mark `colour`, markColours in draw-mark.js; SPEC-editor-base 3.2.1),
+// as the variables
 // guide.css reads for the ring and the soft mark alike; none (null): the fallback in guide.css (red ring, purple soft)
 let softColoured = false; // the variables are on the ring now
 const setSoftColour = colours => {
@@ -966,7 +983,8 @@ const drawGuide = () => {
     // what to draw is the page's `draw`: `way` on the way to the target, else `at` (draw-mark.js)
     const mark = drawPlan(state.guide.draw, found.way || null).mark;
     if (mark.style !== 'ring') {
-        // not a ring: where it is, and nothing drawn at it - or, for the thing a window talks about, the soft mark alone
+        // not a ring: where it is, and nothing drawn at it - or, for the thing a window talks about, the soft mark
+        // alone
         // (decision 32): no arrow, no bubble, no pulse
         hideGuide();
         shown = {rect: r, via: found.via, input: Boolean(found.input), way: Boolean(found.way)};
@@ -981,15 +999,18 @@ const drawGuide = () => {
         return;
     }
     placeRing(found);
-    // an action's ring after a window's soft mark (the sprite's tile right after the flag's window): the ring's own colour again
+    // an action's ring after a window's soft mark (the sprite's tile right after the flag's window): the ring's own
+    // colour again
     ring.classList.remove(styles.soft);
     setSoftColour(markColours(mark.colour)); // the page's colour for this mark
     drawnNow = drawnOf(state.guide.draw, found.way || null);
     // a point on the stage: a round mark with a white halo, seen on a dark stage too (targets.js stagePoint)
     ring.classList.toggle(styles.point, found.via === 'stage-point');
-    // a ring with `arrow: false` (a whole script, targets.js `script`; the way to a target): the ring alone - no arrow, no words,
+    // a ring with `arrow: false` (a whole script, targets.js `script`; the way to a target): the ring alone - no arrow,
+    // no words,
     // no louder ring. Its count starts again when the guide goes on to a target to press (the script's sprite's tile).
-    // A script is cut to the code area, the sides it goes on past open, and the part seen told, as in every marking (seenPart)
+    // A script is cut to the code area, the sides it goes on past open, and the part seen told, as in every marking
+    // (seenPart)
     if (!mark.arrow) {
         louderKey = '';
         louder(false);
@@ -1081,7 +1102,8 @@ const drawLocates = () => {
         const step = looked(state.contract, request, look, now, MISSING_AFTER_MS);
         state.contract = step.state;
         for (const msg of step.say) send(msg);
-        // the place alone is drawn, at the target itself (never on the way, never out of its box's view): `want.draw.at`
+        // the place alone is drawn, at the target itself (never on the way, never out of its box's view):
+        // `want.draw.at`
         const mark = look.rect && !look.scrolling ? locateMarkFor(draw, found.way || null) : NO_MARK;
         softMark(request, mark.style !== 'none' && locateDrawnBy(locateTold.get(request)) ? found : null, mark);
     }
@@ -1169,8 +1191,10 @@ const onPointer = e => {
         swallow(e);
         return;
     }
-    // a press on the element the page named, drawn or not, the target or the way to it: told with `way` (press-tell.js);
-    // whether it counts is the platform's. pointerdown only: it covers mouse, touch and pen (touchstart came as a second)
+    // a press on the element the page named, drawn or not, the target or the way to it: told with `way`
+    // (press-tell.js);
+    // whether it counts is the platform's. pointerdown only: it covers mouse, touch and pen (touchstart came as a
+    // second)
     if (!state.frozen && e.type === 'pointerdown') {
         const told = pressTold({shown, guide: state.guide, point: e.touches ? e.touches[0] : e});
         if (told) send(inSession(told, state.guide.ask));
@@ -1522,7 +1546,8 @@ export const handleGuide = (msg, say = send) => {
     const said = hearWith(state.contract, msg, next => {
         state.contract = next;
     }, handleSaid, say);
-    if (state.contract.session !== sessionWas) tabTold = null; // a session that begins starts from nothing: the tab is told again
+    // a session that begins starts from nothing: the tab is told again
+    if (state.contract.session !== sessionWas) tabTold = null;
     if (msg.type === 'locate' || msg.type === 'locate-clear') wake(); // a place asked or gone: the loop draws it
     settleBusy(); // a clear that stops the last guide or locate ends busy at once, not on a frame that may never come
     return said;
@@ -1537,7 +1562,8 @@ const tellEditing = target => {
 let editingTeller = null;
 let costumeUrl = null; // the editor's costume-to-URL (lib/get-costume-url), handed in by attachGuide: it is webpack-only, so this file does not import it
 
-// The open tab (code, costumes, sounds), told on load and when it changes (tab-fact.js; platform I-TAB). Read from the tab list's
+// The open tab (code, costumes, sounds), told on load and when it changes (tab-fact.js; platform I-TAB). Read from the
+// tab list's
 // selected tab, not from a press: a key or the program can switch it too.
 const TAB_EVERY_MS = 200;
 let tabTold = null;
