@@ -4,17 +4,18 @@
 // cases, never here.
 //   npx jest test/unit/kishufiya-guide/draw-contract
 //
-// The kinds of the file this build runs: draw, locate, unsupported, drawn. The kinds `press` and `tab` are the editor's reports of a
-// press and of the open tab: card KF2, skipped here by name (SKIPPED_KINDS), and the test fails on a kind that is neither.
+// Every kind of the file runs: draw, locate, unsupported, drawn, and press and tab (the editor's reports of a press and of the open
+// tab, built from the editor's real press-tell.js and tab-fact.js; whether a press counts is the platform's).
 import {readFileSync} from 'fs';
 import {join} from 'path';
 import {drawnOf, drawPlan, locateMarkFor, markFor, NO_MARK} from '../../../src/components/kishufiya-guide/draw-mark.js';
 import {CAPS, heard, looked, newContract} from '../../../src/components/kishufiya-guide/session.js';
 import {resolve} from '../../../src/components/kishufiya-guide/targets.js';
+import {pressTold} from '../../../src/components/kishufiya-guide/press-tell.js';
+import {openTabOf, TABS, tabToTell} from '../../../src/components/kishufiya-guide/tab-fact.js';
 
 const contract = JSON.parse(readFileSync(join(__dirname, 'draw-contract.cases.json'), 'utf8'));
-const RUN_KINDS = ['draw', 'locate', 'unsupported', 'drawn'];
-const SKIPPED_KINDS = ['press', 'tab'];
+const RUN_KINDS = ['draw', 'locate', 'unsupported', 'drawn', 'press', 'tab'];
 const of = kind => contract.cases.filter(one => one.kind === kind);
 
 // The cases of kind `draw` name the marking, not the message the editor hears: the message is `draw`, which the platform's drawOrder
@@ -76,9 +77,9 @@ describe('draw-contract (kishufiya)', () => {
         expect(heard(newContract(), {type: 'engine-hello'}).say[0].caps).toContain('draw');
     });
 
-    test('every kind of the cases file is run here or skipped by name', () => {
+    test('every kind of the cases file is run here', () => {
         const kinds = [...new Set(contract.cases.map(one => one.kind))].sort();
-        expect(kinds).toEqual([...RUN_KINDS, ...SKIPPED_KINDS].sort());
+        expect(kinds).toEqual([...RUN_KINDS].sort());
         expect(Object.keys(contract.kinds).sort()).toEqual(kinds);
     });
 
@@ -132,6 +133,33 @@ describe('draw-contract (kishufiya)', () => {
         }
     });
 
+    // A row of kind press names what is on show and the press event; the editor tells EVERY press on the named target, with `way`, and
+    // never decides whether it counts (the platform's `clickCounts`). The helper only turns the row into what the editor is given.
+    describe('press: the editor tells every press on the target, with the way, whatever is drawn', () => {
+        const rect = {left: 100, right: 200, top: 100, bottom: 160};
+        for (const one of of('press')) {
+            test(one.name, () => {
+                const told = pressTold({
+                    shown: {rect, via: 'ui', input: false, way: one.event.way},
+                    guide: {id: one.event.id, ask: null, locate: false, draw: null},
+                    point: {clientX: 150, clientY: 130}
+                });
+                expect(told).toEqual({type: 'guide-clicked', id: one.event.id, via: 'ui', way: one.event.way});
+            });
+        }
+    });
+
+    // A row of kind tab: the editor says the message of the open tab it reads from the tab list (tab-fact.js). An accepted message is
+    // one it says; a refused one is a message no tab list of the editor can make.
+    describe('tab: the editor says the open tab as the platform accepts it', () => {
+        const made = TABS.map((_, open) => tabToTell(null, openTabOf([0, 1, 2].map(i => (i === open ? 'is-selected' : 'x')))).message);
+        for (const one of of('tab')) {
+            test(one.name, () => {
+                expect(made.some(message => JSON.stringify(message) === JSON.stringify(one.message))).toBe(one.expect);
+            });
+        }
+    });
+
     describe('way: resolve says it where it is known (guide-at way, I-AT)', () => {
         test('a block of a closed category: the way is the category, and none once the target itself is in view', () => {
             closedCategory();
@@ -146,7 +174,7 @@ describe('draw-contract (kishufiya)', () => {
             const state = {...newContract(), session: 1, locates: [{request: 5, session: 1, key: 'k', target: {}, highlight: true, told: '', found: false, since: null}]};
             const way = {kind: 'category', name: 'looks'};
             const onWay = looked(state, 5, {via: 'category', way}, 0, 500);
-            expect(onWay.say[0]).toMatchObject({found: false, way});
+            expect(onWay.say[0]).toMatchObject({found: true, way});
             expect(onWay.say[0].reason).toBeUndefined();
             const inSight = looked(state, 5, {rect: {left: 0, top: 0, width: 1, height: 1}, via: 'block'}, 0, 500);
             expect(inSight.say[0].way).toBeUndefined();

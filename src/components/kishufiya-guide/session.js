@@ -27,7 +27,7 @@
 //   'guide-scroll' {id: request}); said when found and on every change.
 //   found false - with `reason`: said at once when a found one is lost and for a reason that is no wait ('no-game',
 //   'unsupported:...'), else once the target stays missing for `after` ms; again when the reason changes.
-//   Only the way to the target is on screen (a closed category, another sprite's tile): found false, `way` {kind,
+//   Only the way to the target is on screen (a closed category, another sprite's tile): found true, `way` {kind,
 //   name}, no
 //   `reason` (the way is the fact), `via` the way's kind, no rect.
 // - The soft mark (`highlight`) is drawn at a found target only: never on the way, never while it is out of its box's view.
@@ -173,7 +173,7 @@ export const looked = (state, request, look, now, after) => {
             return {state: keep({...one, since}), say: [], soft: false};
         }
         fields = {
-            found: false,
+            found: onWay, // the way located is a found fact (the platform's cases): found true, the `way`, no reason
             via: onWay ? see.via || null : null,
             rect: null,
             drop: null,

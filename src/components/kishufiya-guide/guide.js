@@ -97,7 +97,7 @@
 //                                      'located' {id: request, key, session, request, found, via, rect, drop, scroller, stage?, reason?, by?}:
 //                                      found true when the target itself is there, and on every change; found false with
 //                                      a reason at once when a found one is lost, else once it stays missing. Only the
-//                                      way to it on screen (a closed category, its sprite's tile): found false, `way`
+//                                      way to it on screen (a closed category, its sprite's tile): found true, `way`
 //                                      {kind, name} and no reason, `via` the way. It never touches the mark: nothing is
 //                                      ringed, no
 //                                      arrow, the code is not scrolled, with
@@ -278,6 +278,7 @@ export const tellCostumePicked = (target, index) => {
     if (msg) send(msg);
 };
 
+let tabTold = null; // the open tab told last (tab-fact.js); declared here, used by the message handler and tellTab
 const state = {
     guide: null, // {target, text}
     contract: newContract(), // the page's session and the places it asks for, apart from the guide (session.js)
@@ -592,9 +593,26 @@ const tellAt = (rect, via, arrow, extra) => {
     if (key === lastAt) return;
     lastAt = key;
     const id = state.guide ? state.guide.id : null;
-    send(inSession({type: 'guide-at', id, rect: at, via: via || null, way, drawn: drawnNow,
-        arrow: arrow || null, value, raw, ...(typed ? {typing: typed} : {}), drop, clear, label: lab, scroller, ...(stage ? {stage} : {}), ...(keepOff.length ? {keepOff} : {}), ...rects,
-        ...(dropRect ? {dropRect, accept, dropKind: tile ? 'clip' : free ? 'free' : 'dock', dropScroller, ...(dropAttach ? {dropAttach} : {})} : {})}, state.guide && state.guide.ask, {found: Boolean(at)}));
+    send(inSession({
+        type: 'guide-at',
+        id,
+        rect: at,
+        via: via || null,
+        way,
+        drawn: drawnNow,
+        arrow: arrow || null,
+        value,
+        raw,
+        ...(typed ? {typing: typed} : {}),
+        drop,
+        clear,
+        label: lab,
+        scroller,
+        ...(stage ? {stage} : {}),
+        ...(keepOff.length ? {keepOff} : {}),
+        ...rects,
+        ...(dropRect ? {dropRect, accept, dropKind: tile ? 'clip' : free ? 'free' : 'dock', dropScroller, ...(dropAttach ? {dropAttach} : {})} : {})
+    }, state.guide && state.guide.ask, {found: Boolean(at)}));
 };
 
 // Where a dragged block goes: an outline of its first row, still, at its drop point, softly pulsing (Keren,
@@ -1566,7 +1584,6 @@ let costumeUrl = null; // the editor's costume-to-URL (lib/get-costume-url), han
 // tab list's
 // selected tab, not from a press: a key or the program can switch it too.
 const TAB_EVERY_MS = 200;
-let tabTold = null;
 const tellTab = () => {
     const items = document.querySelectorAll('[class*="gui_tab-list_"] > li');
     const step = tabToTell(tabTold, openTabOf(Array.from(items, item => item.className)));

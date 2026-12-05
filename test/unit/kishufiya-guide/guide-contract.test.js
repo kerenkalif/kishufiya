@@ -16,12 +16,8 @@ import {watchCostume, COSTUME_SEND_MS} from '../../../src/components/kishufiya-g
 
 const contract = JSON.parse(readFileSync(join(__dirname, 'guide-contract.cases.json'), 'utf8'));
 
-// The caps of the draw contract (draw-contract.cases.json, SPEC-editor-base 3.2.1) are not in this file's `caps` yet: this build says
-// them, the welcome cases below do not list them, so what is said beyond the cases' own caps is left out of the comparison here
-// (draw-contract.test.js runs the cap itself). Once the cases list a cap, it is compared like the others.
-const DRAW_CAPS = ['draw', 'tab'];
-const ofContract = say => say.map(one => (one.type === 'engine-welcome' ?
-    {...one, caps: one.caps.filter(cap => contract.caps.includes(cap) || !DRAW_CAPS.includes(cap))} : one));
+// The caps of the draw contract (SPEC-editor-base 3.2.1) are in the cases' own `caps` now: the welcome cases are compared whole.
+const ofContract = say => say;
 
 // The costume case: the editor's costume-watch.js run on a fake vm with its timers held by hand. `changes`: the costume the editing
 // sprite shows at each update of the targets and whether scripts run then; `runningAtEnd`: whether scripts run when the window ends.
@@ -82,7 +78,7 @@ describe('the guide contract, the same cases in both editors', () => {
             tab: typeof tabToTell === 'function'
         };
         for (const cap of CAPS) {
-            expect([...contract.caps, ...DRAW_CAPS]).toContain(cap);
+            expect(contract.caps).toContain(cap);
             expect([cap, implemented[cap]]).toEqual([cap, true]);
         }
     });
@@ -90,11 +86,8 @@ describe('the guide contract, the same cases in both editors', () => {
     test('every case that needs a cap needs one this build says', () => {
         contract.cases.filter(one => one.needs).forEach(one => expect(CAPS).toContain(one.needs));
     });
-    // The located case of a way on screen says `reason: 'on-the-way'` in this (older) file; the editor says `way` and no reason (platform
-    // I-AT, SPEC-editor-base 3.2.1), run by draw-contract.test.js and located-reasons.test.js. The case goes when the platform's file
-    // (R3B) is copied over this one.
-    const REPLACED_BY_I_AT = ['located: only the way is on screen - found false, on-the-way, via set, no rect, no soft mark'];
-    for (const one of contract.cases.filter(each => !REPLACED_BY_I_AT.includes(each.name))) {
+    // every case runs: the located case of a way on screen says `way` (see.way), read by looked() from the editor's own code
+    for (const one of contract.cases) {
         test(one.name, () => {
             let state = newContract();
             one.steps.forEach((step, at) => {

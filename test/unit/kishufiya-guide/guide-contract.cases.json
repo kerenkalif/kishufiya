@@ -5,12 +5,14 @@
     "session",
     "locate",
     "reply",
-    "costume-picked"
+    "costume-picked",
+    "draw",
+    "tab"
   ],
   "after": 500,
   "reasons": {
     "offscreen": "the target is not on the screen (also a block of the code outside the code area's view)",
-    "on-the-way": "only the way to it is on screen (a closed category, another sprite's tile); `via` says which",
+    "on-the-way": "OLD SHAPE, read only for an editor built before I-AT (removed in R9P); no case fixes it. The way to a target is said by `way` (I-AT), never by a reason",
     "no-game": "no game is open",
     "unsupported:<what>": "this editor has no such thing",
     "scrolling": "a found target went out of view while the editor itself scrolls to it",
@@ -45,7 +47,9 @@
                   "session",
                   "locate",
                   "reply",
-                  "costume-picked"
+                  "costume-picked",
+                  "draw",
+                  "tab"
                 ],
                 "session": 0
               }
@@ -149,7 +153,9 @@
                   "session",
                   "locate",
                   "reply",
-                  "costume-picked"
+                  "costume-picked",
+                  "draw",
+                  "tab"
                 ],
                 "session": 3
               }
@@ -219,7 +225,9 @@
                   "session",
                   "locate",
                   "reply",
-                  "costume-picked"
+                  "costume-picked",
+                  "draw",
+                  "tab"
                 ],
                 "session": 4
               }
@@ -275,7 +283,9 @@
                   "session",
                   "locate",
                   "reply",
-                  "costume-picked"
+                  "costume-picked",
+                  "draw",
+                  "tab"
                 ],
                 "session": 0
               }
@@ -371,7 +381,9 @@
                   "session",
                   "locate",
                   "reply",
-                  "costume-picked"
+                  "costume-picked",
+                  "draw",
+                  "tab"
                 ],
                 "session": 900
               }
@@ -1998,7 +2010,7 @@
       ]
     },
     {
-      "name": "located: only the way is on screen - found false, on-the-way, via set, no rect, no soft mark",
+      "name": "located: only the way is on screen - found, way set, via set, no rect, no soft mark",
       "steps": [
         {
           "hear": {
@@ -2048,7 +2060,10 @@
             "request": 5,
             "at": 0,
             "see": {
-              "missing": "on-the-way",
+              "way": {
+                "kind": "category",
+                "name": "Motion"
+              },
               "via": "category"
             }
           },
@@ -2060,12 +2075,15 @@
                 "key": "k5",
                 "session": 3,
                 "request": 5,
-                "found": false,
+                "found": true,
                 "via": "category",
                 "rect": null,
                 "drop": null,
                 "scroller": null,
-                "reason": "on-the-way"
+                "way": {
+                  "kind": "category",
+                  "name": "Motion"
+                }
               }
             ],
             "soft": false
@@ -2076,7 +2094,10 @@
             "request": 5,
             "at": 100,
             "see": {
-              "missing": "on-the-way",
+              "way": {
+                "kind": "category",
+                "name": "Motion"
+              },
               "via": "category"
             }
           },
@@ -2090,7 +2111,10 @@
             "request": 5,
             "at": 200,
             "see": {
-              "missing": "on-the-way",
+              "way": {
+                "kind": "sprite",
+                "name": "Sprite2"
+              },
               "via": "sprite"
             }
           },
@@ -2102,12 +2126,15 @@
                 "key": "k5",
                 "session": 3,
                 "request": 5,
-                "found": false,
+                "found": true,
                 "via": "sprite",
                 "rect": null,
                 "drop": null,
                 "scroller": null,
-                "reason": "on-the-way"
+                "way": {
+                  "kind": "sprite",
+                  "name": "Sprite2"
+                }
               }
             ],
             "soft": false

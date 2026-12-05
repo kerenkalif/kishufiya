@@ -22,7 +22,7 @@ describe('locate: a located marking keeps every missing reason (K24)', () => {
         const way = {kind: 'category', name: 'looks'};
         const step = looked(state(), 5, {way, via: 'category'}, 0, 500);
         expect(step.say).toHaveLength(1);
-        expect(step.say[0]).toMatchObject({type: 'located', found: false, way});
+        expect(step.say[0]).toMatchObject({type: 'located', found: true, way});
         expect(step.say[0].reason).toBeUndefined();
         expect(step.say[0].reason).not.toBe('on-the-way');
     });

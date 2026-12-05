@@ -50,7 +50,7 @@
       "expect": {
         "style": "ring",
         "colour": "#e53935",
-        "arrow": false
+        "arrow": true
       }
     },
     {
@@ -69,7 +69,7 @@
       "expect": {
         "style": "ring",
         "colour": "#e53935",
-        "arrow": false
+        "arrow": true
       }
     },
     {
@@ -88,7 +88,7 @@
       "expect": {
         "style": "ring",
         "colour": "#e53935",
-        "arrow": false
+        "arrow": true
       }
     },
     {
@@ -107,7 +107,7 @@
       "expect": {
         "style": "ring",
         "colour": "#e53935",
-        "arrow": false
+        "arrow": true
       }
     },
     {
@@ -234,7 +234,7 @@
       "expect": {
         "style": "ring",
         "colour": "#e53935",
-        "arrow": false
+        "arrow": true
       }
     },
     {
@@ -253,7 +253,7 @@
       "expect": {
         "style": "ring",
         "colour": "#e53935",
-        "arrow": false
+        "arrow": true
       }
     },
     {
@@ -272,7 +272,7 @@
       "expect": {
         "style": "ring",
         "colour": "#e53935",
-        "arrow": false
+        "arrow": true
       }
     },
     {
@@ -291,7 +291,7 @@
       "expect": {
         "style": "ring",
         "colour": "#e53935",
-        "arrow": false
+        "arrow": true
       }
     },
     {
@@ -418,7 +418,7 @@
       "expect": {
         "style": "ring",
         "colour": "#e53935",
-        "arrow": false
+        "arrow": true
       }
     },
     {
@@ -437,7 +437,7 @@
       "expect": {
         "style": "ring",
         "colour": "#e53935",
-        "arrow": false
+        "arrow": true
       }
     },
     {
@@ -456,7 +456,7 @@
       "expect": {
         "style": "ring",
         "colour": "#e53935",
-        "arrow": false
+        "arrow": true
       }
     },
     {
@@ -475,7 +475,7 @@
       "expect": {
         "style": "ring",
         "colour": "#e53935",
-        "arrow": false
+        "arrow": true
       }
     },
     {
@@ -602,7 +602,7 @@
       "expect": {
         "style": "ring",
         "colour": "#e53935",
-        "arrow": false
+        "arrow": true
       }
     },
     {
@@ -621,7 +621,7 @@
       "expect": {
         "style": "ring",
         "colour": "#e53935",
-        "arrow": false
+        "arrow": true
       }
     },
     {
@@ -640,7 +640,7 @@
       "expect": {
         "style": "ring",
         "colour": "#e53935",
-        "arrow": false
+        "arrow": true
       }
     },
     {
@@ -659,7 +659,7 @@
       "expect": {
         "style": "ring",
         "colour": "#e53935",
-        "arrow": false
+        "arrow": true
       }
     },
     {
@@ -786,7 +786,7 @@
       "expect": {
         "style": "ring",
         "colour": "#e53935",
-        "arrow": false
+        "arrow": true
       }
     },
     {
@@ -805,7 +805,7 @@
       "expect": {
         "style": "ring",
         "colour": "#e53935",
-        "arrow": false
+        "arrow": true
       }
     },
     {
@@ -824,7 +824,7 @@
       "expect": {
         "style": "ring",
         "colour": "#e53935",
-        "arrow": false
+        "arrow": true
       }
     },
     {
@@ -843,7 +843,7 @@
       "expect": {
         "style": "ring",
         "colour": "#e53935",
-        "arrow": false
+        "arrow": true
       }
     },
     {
@@ -3362,7 +3362,7 @@
       "expect": {
         "style": "ring",
         "colour": "#e53935",
-        "arrow": false
+        "arrow": true
       }
     },
     {
@@ -3381,7 +3381,7 @@
       "expect": {
         "style": "ring",
         "colour": "#e53935",
-        "arrow": false
+        "arrow": true
       }
     },
     {
@@ -3400,7 +3400,7 @@
       "expect": {
         "style": "ring",
         "colour": "#e53935",
-        "arrow": false
+        "arrow": true
       }
     },
     {
@@ -3419,7 +3419,7 @@
       "expect": {
         "style": "ring",
         "colour": "#e53935",
-        "arrow": false
+        "arrow": true
       }
     },
     {
@@ -3546,7 +3546,7 @@
       "expect": {
         "style": "ring",
         "colour": "#e53935",
-        "arrow": false
+        "arrow": true
       }
     },
     {
@@ -3565,7 +3565,7 @@
       "expect": {
         "style": "ring",
         "colour": "#e53935",
-        "arrow": false
+        "arrow": true
       }
     },
     {
@@ -3584,7 +3584,7 @@
       "expect": {
         "style": "ring",
         "colour": "#e53935",
-        "arrow": false
+        "arrow": true
       }
     },
     {
@@ -3603,7 +3603,7 @@
       "expect": {
         "style": "ring",
         "colour": "#e53935",
-        "arrow": false
+        "arrow": true
       }
     },
     {
@@ -3730,7 +3730,7 @@
       "expect": {
         "style": "ring",
         "colour": "#e53935",
-        "arrow": false
+        "arrow": true
       }
     },
     {
@@ -3749,7 +3749,7 @@
       "expect": {
         "style": "ring",
         "colour": "#e53935",
-        "arrow": false
+        "arrow": true
       }
     },
     {
@@ -3768,7 +3768,7 @@
       "expect": {
         "style": "ring",
         "colour": "#e53935",
-        "arrow": false
+        "arrow": true
       }
     },
     {
@@ -3787,7 +3787,7 @@
       "expect": {
         "style": "ring",
         "colour": "#e53935",
-        "arrow": false
+        "arrow": true
       }
     },
     {
@@ -3914,7 +3914,7 @@
       "expect": {
         "style": "ring",
         "colour": "#e53935",
-        "arrow": false
+        "arrow": true
       }
     },
     {
@@ -3933,7 +3933,7 @@
       "expect": {
         "style": "ring",
         "colour": "#e53935",
-        "arrow": false
+        "arrow": true
       }
     },
     {
@@ -3952,7 +3952,7 @@
       "expect": {
         "style": "ring",
         "colour": "#e53935",
-        "arrow": false
+        "arrow": true
       }
     },
     {
@@ -3971,7 +3971,7 @@
       "expect": {
         "style": "ring",
         "colour": "#e53935",
-        "arrow": false
+        "arrow": true
       }
     },
     {
@@ -4098,7 +4098,7 @@
       "expect": {
         "style": "ring",
         "colour": "#e53935",
-        "arrow": false
+        "arrow": true
       }
     },
     {
@@ -4117,7 +4117,7 @@
       "expect": {
         "style": "ring",
         "colour": "#e53935",
-        "arrow": false
+        "arrow": true
       }
     },
     {
@@ -4136,7 +4136,7 @@
       "expect": {
         "style": "ring",
         "colour": "#e53935",
-        "arrow": false
+        "arrow": true
       }
     },
     {
@@ -4155,7 +4155,7 @@
       "expect": {
         "style": "ring",
         "colour": "#e53935",
-        "arrow": false
+        "arrow": true
       }
     },
     {
@@ -4466,7 +4466,7 @@
       "expect": {
         "style": "ring",
         "colour": "#e53935",
-        "arrow": false
+        "arrow": true
       }
     },
     {
@@ -4588,7 +4588,7 @@
     },
     {
       "kind": "press",
-      "name": "a soft mark is no press",
+      "name": "a press on the named target counts when only a soft mark is drawn",
       "shown": {
         "marking": "highlight",
         "bare": false
@@ -4599,11 +4599,11 @@
       },
       "request": 7,
       "session": true,
-      "expect": false
+      "expect": true
     },
     {
       "kind": "press",
-      "name": "a mark that draws nothing is no press",
+      "name": "a press on the named target counts when no mark is drawn",
       "shown": {
         "marking": "quiet",
         "bare": false
@@ -4614,11 +4614,11 @@
       },
       "request": 7,
       "session": true,
-      "expect": false
+      "expect": true
     },
     {
       "kind": "press",
-      "name": "a ring that is only a place (bare) is no press",
+      "name": "a press on the named target counts when its ring is only a place (bare)",
       "shown": {
         "marking": "ring",
         "bare": true
@@ -4626,6 +4626,36 @@
       "event": {
         "id": 7,
         "way": false
+      },
+      "request": 7,
+      "session": true,
+      "expect": true
+    },
+    {
+      "kind": "press",
+      "name": "a press on a soft-marked block that is not the target does not count",
+      "shown": {
+        "marking": "highlight",
+        "bare": false
+      },
+      "event": {
+        "id": 6,
+        "way": false
+      },
+      "request": 7,
+      "session": true,
+      "expect": false
+    },
+    {
+      "kind": "press",
+      "name": "a press on the way does not count when no mark is drawn",
+      "shown": {
+        "marking": "quiet",
+        "bare": false
+      },
+      "event": {
+        "id": 7,
+        "way": true
       },
       "request": 7,
       "session": true,
@@ -4756,7 +4786,7 @@
         "way": {
           "style": "ring",
           "colour": "#e53935",
-          "arrow": false
+          "arrow": true
         }
       },
       "way": null,
@@ -4783,7 +4813,7 @@
         "way": {
           "style": "ring",
           "colour": "#e53935",
-          "arrow": false
+          "arrow": true
         }
       },
       "way": {
@@ -4813,7 +4843,7 @@
         "way": {
           "style": "ring",
           "colour": "#e53935",
-          "arrow": false
+          "arrow": true
         }
       },
       "way": null,
@@ -4840,7 +4870,7 @@
         "way": {
           "style": "ring",
           "colour": "#e53935",
-          "arrow": false
+          "arrow": true
         }
       },
       "way": {
