@@ -169,6 +169,20 @@ describe('freeze', () => {
         }
     });
 
+    test('freeze: a drawer template is never disposed', () => {
+        // the gesture of the palette still holds the drawer's own block (the drag has not made a copy in the code area yet)
+        const d = blockDrag('palette');
+        rememberDrag(() => d.ws);
+        d.start();
+        expect(d.block.workspace.isFlyout).toBe(true);
+        dragHand(() => d.ws).putBack();
+        expect(d.log).toEqual(['cancel']);
+        expect(d.block.workspace).not.toBe(null);
+        // the guard is in settle itself: any path that settles a template leaves it alone
+        const source = fs.readFileSync(path.join(__dirname, '../../../src/components/kishufiya-guide/drag-hand.js'), 'utf8');
+        expect(source).toMatch(/if (block.workspace.isFlyout) return;/);
+    });
+
     test('freeze: a cut block drag is back on its connection', () => {
         // out of a stack, dropped on another connection: off it, onto its own
         let d = blockDrag('stack', 'elsewhere');

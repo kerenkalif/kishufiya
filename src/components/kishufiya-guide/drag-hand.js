@@ -60,6 +60,7 @@ const startOfDragged = (gesture, block) => {
 // The block is where the drag found it: on its connection, or loose at its place. Through the block's own calls (connect, unplug, moveBy).
 const settle = (block, origin) => {
     if (!alive(block)) return;
+    if (block.workspace.isFlyout) return; // a drawer's template is never disposed or moved: it is the palette's own
     if (origin.palette) {
         block.dispose(true);
         return;
