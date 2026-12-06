@@ -5,7 +5,7 @@
 import {readFileSync} from 'fs';
 import {createHash} from 'crypto';
 import {join} from 'path';
-import {FROZEN_EVENTS, blockedInFreeze, pressKindOf} from '../../../src/components/kishufiya-guide/freeze-gate.js';
+import {FROZEN_EVENTS, blockedInFreeze, lockCueAt, pressKindOf} from '../../../src/components/kishufiya-guide/freeze-gate.js';
 import {isPick, pressOn} from '../../../src/components/kishufiya-guide/pick-press.js';
 import {DRAG_THRESHOLD_PX} from '../../../src/components/kishufiya-guide/child-hand.js';
 
@@ -17,7 +17,7 @@ const OUTSIDE = {x: 700, y: 50};
 const HOLES = [{left: 100, top: 100, right: 400, bottom: 400}];
 
 // the platform's expected hash of the shared file (platform src/lib/lesson/conductor/freeze-contract.test.ts holds the same string)
-const FREEZE_CASES_SHA256 = '83da87fa094ec3be15eb9c7f16403fb221344ab32842fe98d77136f20e89bb34';
+const FREEZE_CASES_SHA256 = '16c4d4f46f271debf92144d61639385d628655bc79515ae2eaf4778928e97a33';
 
 describe('freeze contract', () => {
     test('this copy of the cases file is the platform\'s (sha256 of its LF bytes)', () => {
@@ -39,6 +39,23 @@ describe('freeze contract', () => {
             const where = {point: one.where === 'hole' ? HOLE : OUTSIDE, holes: HOLES, inNotOpen: false, panning: one.pressOn === 'background'};
             expect([one.name, blockedInFreeze(frozen, one.event, where)]).toEqual([one.name, one.blocked]);
         }
+    });
+
+    test('every lock cue case is what the gate gives, and the veil and the cue are drawn as the file says', () => {
+        expect(contract.lockCueCases.length).toBeGreaterThanOrEqual(8);
+        for (const one of contract.lockCueCases) {
+            const frozen = one.freeze === 'off' ? null : {spotlight: one.freeze === 'question'};
+            const where = {point: one.where === 'hole' ? HOLE : OUTSIDE, holes: HOLES, inNotOpen: false, panning: false};
+            expect([one.name, lockCueAt(frozen, one.event, where)]).toEqual([one.name, one.cue]);
+        }
+        const dir = join(__dirname, '../../../src/components/kishufiya-guide/');
+        const css = readFileSync(`${dir}guide.css`, 'utf8');
+        const guide = readFileSync(`${dir}guide.js`, 'utf8');
+        expect(css).toMatch(/\.veil \{[^}]*cursor: not-allowed/);
+        expect(contract.lockCue.cursor).toBe('not-allowed');
+        expect(css).toMatch(/\.lockCue \{/);
+        expect(guide).toContain('installFreezeGate(window');
+        expect(guide).toMatch(/letGoOfLift, showLockCue\)/);
     });
 
     test('the pan events come from the file, and pressKindOf tells a block, the background and the rest', () => {

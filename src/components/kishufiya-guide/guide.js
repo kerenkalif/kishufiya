@@ -299,6 +299,7 @@ let bubble = null;
 let bubbleText = null;
 let note = null;
 let flash = null;
+let lockCue = null; // the lock where a press on the frozen editor was stopped (freeze-gate.js lockCueAt)
 let pointer = null; // the bouncing arrow
 let ghost = null; // a dragged block's way to where it goes
 let valueTag = null; // the value to type, by the ringed field (value-mark.js)
@@ -317,6 +318,7 @@ const build = () => {
     note = div(styles.note);
     ring = div(styles.ring);
     flash = div(styles.flash);
+    lockCue = div(styles.lockCue);
     bubble = div(styles.bubble);
     bubble.setAttribute('dir', 'rtl');
     bubble.setAttribute('role', 'status');
@@ -327,11 +329,21 @@ const build = () => {
     ghost = div(styles.ghost);
     valueTag = div(styles.valueTag);
     choiceRing = div(styles.choice);
-    for (const el of [note, ring, flash, ghost, pointer, valueTag, bubble]) layer.appendChild(el);
+    for (const el of [note, ring, flash, lockCue, ghost, pointer, valueTag, bubble]) layer.appendChild(el);
     document.body.appendChild(layer);
     // a field's menu is drawn over the guide's layer (the editor's own order), so the ring of its choice is its
     // own, over the menu
     document.body.appendChild(choiceRing);
+};
+
+// The lock where a press on the frozen editor was stopped, for a moment, then it fades (the cue is the CSS animation; no words).
+const showLockCue = point => {
+    if (!lockCue || !point) return;
+    lockCue.style.left = `${Math.round(point.x)}px`;
+    lockCue.style.top = `${Math.round(point.y)}px`;
+    lockCue.classList.remove(styles.lockShown);
+    void lockCue.offsetWidth; // a second press starts the fade again
+    lockCue.classList.add(styles.lockShown);
 };
 
 const place = (el, r) => {
@@ -1472,6 +1484,7 @@ const handleSaid = msg => {
         // browser does not draw (behind another window, a slow PC) gets no frame, and the veil left over a
         // question just answered ate the child's presses of the green flag (donuts 6.9/9.13, 2026-10-25)
         drawVeil();
+        if (!msg.on && lockCue) lockCue.classList.remove(styles.lockShown);
         break;
     case 'pick':
         state.picking = Boolean(msg.on);
@@ -1713,7 +1726,7 @@ export const attachGuide = (theVm, sender, costumeUrlOf = null) => {
                 pressOn: pressKindOf(e.target, Boolean(point && code && point.x >= code.left && point.x <= code.right &&
                     point.y >= code.top && point.y <= code.bottom))
             };
-        }, letGoOfLift);
+        }, letGoOfLift, showLockCue);
         // the start of a drag, written down before the editor sees the first move (drag-hand.js rememberDrag)
         for (const type of ['pointermove', 'mousemove', 'touchmove']) {
             window.addEventListener(type, () => { if (!state.frozen) rememberDrag(workspace); }, {capture: true, passive: true});

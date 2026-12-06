@@ -37,6 +37,14 @@
     "runsScript": false,
     "why": "a click on a block in any freeze, with a question or without, never runs the script"
   },
+  "lockCue": {
+    "rule": "a frozen editor shows that it is locked: the not-allowed cursor over it, and a small lock icon where the child presses it (briefly, then it fades). No words: the freeze's own note, if it carries one, stays as it is",
+    "cursor": "not-allowed",
+    "icon": "lock",
+    "shownOn": "a press (pointerdown, mousedown, touchstart) that the gate stops",
+    "notOn": "a hole of a question (the press passes there and the cursor there is the editor's own)",
+    "showMs": 900
+  },
   "cases": [
     { "name": "frozen, no question: a press on anything is stopped", "freeze": "frozen", "event": "mousedown", "where": "hole", "blocked": true },
     { "name": "frozen, no question: a pan of the code background is stopped", "freeze": "frozen", "event": "mousemove", "where": "hole", "pressOn": "background", "blocked": true },
@@ -64,6 +72,17 @@
     { "name": "question: a drop in a hole is stopped", "freeze": "question", "event": "drop", "where": "hole", "blocked": true },
     { "name": "off: nothing is stopped", "freeze": "off", "event": "keydown", "where": "outside", "blocked": false },
     { "name": "off: a drag goes on", "freeze": "off", "event": "mousemove", "where": "hole", "blocked": false }
+  ],
+  "lockCueCases": [
+    { "name": "frozen, no question: a mouse press shows the lock", "freeze": "frozen", "event": "mousedown", "where": "outside", "cue": true },
+    { "name": "frozen, no question: a touch press shows the lock", "freeze": "frozen", "event": "touchstart", "where": "outside", "cue": true },
+    { "name": "frozen, no question: a pointer press shows the lock", "freeze": "frozen", "event": "pointerdown", "where": "hole", "cue": true },
+    { "name": "question: a press outside the holes shows the lock", "freeze": "question", "event": "mousedown", "where": "outside", "cue": true },
+    { "name": "question: a press in a hole passes and shows no lock", "freeze": "question", "event": "mousedown", "where": "hole", "cue": false },
+    { "name": "frozen: a move shows no lock", "freeze": "frozen", "event": "mousemove", "where": "outside", "cue": false },
+    { "name": "frozen: a lift shows no lock", "freeze": "frozen", "event": "mouseup", "where": "outside", "cue": false },
+    { "name": "frozen: the keyboard shows no lock", "freeze": "frozen", "event": "keydown", "where": "outside", "cue": false },
+    { "name": "off: a press shows no lock", "freeze": "off", "event": "mousedown", "where": "outside", "cue": false }
   ],
   "pickCases": [
     { "name": "released on the same block, not moved: picked", "down": "A", "up": "A", "movedPx": 0, "picked": true },
