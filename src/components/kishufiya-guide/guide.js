@@ -105,6 +105,9 @@
 //                                      arrow and 'guide-at' follow the blocks, and the code scrolls to the target
 //                                      once more if the tidy left it out of view
 //   focus-game   {}   blur what has the focus, so the keys reach the game (detect.js focusGame)
+//   place-sprite {session, sprite, spriteKey?, x, y}
+//                                      a drop the lesson counted, moved to the lesson's exact place (place-sprite.js;
+//                                      platform SPEC-editor-base 3.9); the usual 'project' follows
 //   key-press    {key, code, keyCode, down}
 //                                      a key the child pressed while the focus was in the lesson, not here:
 //                                      given to the game, and told back as 'key' like one pressed here (K12)
