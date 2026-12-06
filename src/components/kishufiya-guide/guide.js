@@ -1390,6 +1390,10 @@ const handleSaid = msg => {
     case 'restore':
         onRestore(msg);
         return true;
+    case 'place-sprite':
+        // a drop the lesson counted, moved to the lesson's exact place (place-sprite.js)
+        placeSprite(vm, msg);
+        return true;
     case 'guide': {
         const id = answerId(msg);
         if (!state.guide || state.guide.id !== id) closeFieldEditors();
