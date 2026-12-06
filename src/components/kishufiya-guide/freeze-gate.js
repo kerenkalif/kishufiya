@@ -32,6 +32,10 @@ export const blockedInFreeze = (frozen, type, where) => {
     return true;
 };
 
+// The lock cue (freeze-contract.cases.json lockCue): a press that the gate stops shows the lock, a press that passes in a hole does not. One
+// decision, read by the gate below and by the contract test; the drawing is guide.js showLockCue.
+export const lockCueAt = (frozen, type, where) => PRESSES.has(type) && blockedInFreeze(frozen, type, where);
+
 // A finger lifted is in changedTouches (touches no longer holds it, and with two fingers holds the other one).
 export const pointOf = e => {
     const lifted = e.type === 'touchend' || e.type === 'touchcancel';
@@ -52,7 +56,8 @@ export const pressKindOf = (target, inCode) => {
 // → the handler. `getFrozen`, `whereOf(e)` are read at every event, so `freeze off` takes nothing off. `whereOf(e).pressOn` is read at a
 // press only: a move passes in a question only when the press that is held began on the background. `onLift(e)`: a lift the gate
 // stopped (the pointer-hold and hand watchers sit behind the gate, so they never see it): told, so nothing is left held.
-export const installFreezeGate = (win, getFrozen, whereOf, onLift = null) => {
+// `onCue(point)`: a press the gate stopped, told with where it was, so the editor shows the lock there.
+export const installFreezeGate = (win, getFrozen, whereOf, onLift = null, onCue = null) => {
     let panning = false; // the press held now began on the code background or its scroll bar
     const gate = e => {
         const frozen = getFrozen();
@@ -62,6 +67,7 @@ export const installFreezeGate = (win, getFrozen, whereOf, onLift = null) => {
         const stopped = frozen && blockedInFreeze(frozen, e.type, where && {...where, panning});
         if (LIFTS.has(e.type)) panning = false; // a lift ends the press, stopped or not
         if (!stopped) return;
+        if (onCue && PRESSES.has(e.type)) onCue(pointOf(e));
         e.preventDefault();
         e.stopImmediatePropagation();
         if (onLift && LIFTS.has(e.type)) onLift(e);

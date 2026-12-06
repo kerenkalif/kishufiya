@@ -407,7 +407,7 @@ describe('freeze', () => {
         letGoOfAll();
         expect([pointerHeld(), handHeld()]).toEqual([false, false]);
         const source = fs.readFileSync(path.join(__dirname, '../../../src/components/kishufiya-guide/guide.js'), 'utf8');
-        expect(source).toContain('}, letGoOfLift);');
+        expect(source).toContain('}, letGoOfLift, showLockCue);');
         expect((source.match(/letGoOfAll\(\);/g) || []).length).toBe(2); // on and off
     });
 
