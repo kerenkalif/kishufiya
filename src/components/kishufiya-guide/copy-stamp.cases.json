@@ -1,65 +1,31 @@
 {
-  "about": "The copy stamp (platform plan f2-stamp): what `copiedFrom` of each live sprite says after a list of the child's actions. ONE file, byte for byte the same in the platform (src/lib/lesson/step-check/), kishufiya (src/components/kishufiya-guide/) and kishufonet (src/editor/): each editor plays these cases in its own test and writes the file's hash to BUILD.txt. Sprites are named; `is` maps each live sprite to the name of the live sprite it was duplicated from, or null (not a copy). A deleted source makes its copies plain sprites (Keren, 07.12); `restore` (an undo of the last delete) may bring it back. Change it in the platform first, then copy it to both editors.",
+  "contract": "copy stamp cases v2 - the editor half of the copy stamp (platform SPEC-editor-base, Keren 07.12). ONE file, byte for byte the same in the platform (src/lib/lesson/step-check/), kishufiya (src/components/kishufiya-guide/) and kishufonet (src/editor/); each editor plays every case on its own real code and writes the file's hash to BUILD.txt. Change it in the platform first, then copy it.",
+  "version": 2,
+  "about": "A sprite is named here by its label, which is its identity for the whole case: a rename changes only what the child sees, the label stays. `start` lists plain sprites (not copies) on screen 1. Operations: `add X [on N]` a plain sprite (library pick or drawing: no stamp); `dup A B [on N]` the child duplicates A, the new sprite is B (on screen N, default 1; an editor with one screen ignores `on`); `rename A Z`; `repaint A` changes the picture (kishufonet records it as a modify, undo/redo recreates the sprite); `delete A`; `undo` takes back the last undoable operation (a delete: the sprite comes back, kishufiya by Edit > Restore too; a repaint: the picture returns). `after` is the whole truth about the live sprites: each live label maps to the label of the sprite it was made from by duplicating, or to null; a label not in `after` is not live. Rules: a duplicate says the sprite it was duplicated from (a copy of a copy names the immediate one); rename and repaint change nothing; a deleted sprite's direct copies become plain (null), never re-parented, also for the middle of a chain; undoing that delete gives the copies their stamp back and the sprite its own; a sprite that is not a copy says nothing (no field).",
   "cases": [
-    {
-      "name": "a duplicate says what it was made from; the source says nothing",
-      "steps": [
-        { "do": "duplicate", "of": "A", "as": "B" },
-        { "do": "is", "is": { "A": null, "B": "A" } }
-      ]
-    },
-    {
-      "name": "a copy of a copy names the copy the child duplicated",
-      "steps": [
-        { "do": "duplicate", "of": "A", "as": "B" },
-        { "do": "duplicate", "of": "B", "as": "C" },
-        { "do": "is", "is": { "A": null, "B": "A", "C": "B" } }
-      ]
-    },
-    {
-      "name": "renaming the source or the copy changes nothing",
-      "steps": [
-        { "do": "duplicate", "of": "A", "as": "B" },
-        { "do": "rename", "name": "A", "to": "A2" },
-        { "do": "rename", "name": "B", "to": "B2" },
-        { "do": "is", "is": { "A2": null, "B2": "A2" } }
-      ]
-    },
-    {
-      "name": "the source deleted: its copies are plain sprites",
-      "steps": [
-        { "do": "duplicate", "of": "A", "as": "B" },
-        { "do": "duplicate", "of": "A", "as": "C" },
-        { "do": "delete", "name": "A" },
-        { "do": "is", "is": { "B": null, "C": null } }
-      ]
-    },
-    {
-      "name": "the source deleted and put back by an undo: its copies are copies again",
-      "steps": [
-        { "do": "duplicate", "of": "A", "as": "B" },
-        { "do": "delete", "name": "A" },
-        { "do": "restore" },
-        { "do": "is", "is": { "A": null, "B": "A" } }
-      ]
-    },
-    {
-      "name": "a copy deleted and put back is still the copy",
-      "steps": [
-        { "do": "duplicate", "of": "A", "as": "B" },
-        { "do": "delete", "name": "B" },
-        { "do": "restore" },
-        { "do": "is", "is": { "A": null, "B": "A" } }
-      ]
-    },
-    {
-      "name": "the middle of a chain deleted: the last one is a plain sprite",
-      "steps": [
-        { "do": "duplicate", "of": "A", "as": "B" },
-        { "do": "duplicate", "of": "B", "as": "C" },
-        { "do": "delete", "name": "B" },
-        { "do": "is", "is": { "A": null, "C": null } }
-      ]
-    }
+    { "name": "a duplicate says what it was made from; the source says nothing", "start": ["A"], "ops": ["dup A B"], "after": { "A": null, "B": "A" } },
+    { "name": "a copy of a copy names the copy the child duplicated", "start": ["A"], "ops": ["dup A B", "dup B C"], "after": { "A": null, "B": "A", "C": "B" } },
+    { "name": "two copies of one source", "start": ["A"], "ops": ["dup A B", "dup A C"], "after": { "A": null, "B": "A", "C": "A" } },
+    { "name": "renaming the source changes nothing", "start": ["A"], "ops": ["dup A B", "rename A Z"], "after": { "A": null, "B": "A" } },
+    { "name": "renaming the copy changes nothing", "start": ["A"], "ops": ["dup A B", "rename B Z"], "after": { "A": null, "B": "A" } },
+    { "name": "repainting the source changes nothing", "start": ["A"], "ops": ["dup A B", "repaint A"], "after": { "A": null, "B": "A" } },
+    { "name": "repainting the copy changes nothing", "start": ["A"], "ops": ["dup A B", "repaint B"], "after": { "A": null, "B": "A" } },
+    { "name": "undoing a repaint or a rename of the source does not wipe its copies", "start": ["A"], "ops": ["dup A B", "repaint A", "undo", "rename A Z", "undo"], "after": { "A": null, "B": "A" } },
+    { "name": "a sprite never duplicated says nothing", "start": ["A", "D"], "ops": ["dup A B"], "after": { "A": null, "B": "A", "D": null } },
+    { "name": "a sprite added from the library or drawn is not a copy", "start": ["A"], "ops": ["add L", "dup A B"], "after": { "A": null, "L": null, "B": "A" } },
+    { "name": "a copy of a library sprite names it", "start": ["A"], "ops": ["add L", "dup L M"], "after": { "A": null, "L": null, "M": "L" } },
+    { "name": "a copy on another screen says it too", "start": ["A"], "ops": ["dup A B on 2"], "after": { "A": null, "B": "A" } },
+    { "name": "the source deleted: the copy is no longer a copy", "start": ["A"], "ops": ["dup A B", "delete A"], "after": { "B": null } },
+    { "name": "the source deleted on another screen than its copy", "start": ["A"], "ops": ["dup A B on 2", "delete A"], "after": { "B": null } },
+    { "name": "the middle of a chain deleted: its copy is plain, not moved to the first", "start": ["A"], "ops": ["dup A B", "dup B C", "delete B"], "after": { "A": null, "C": null } },
+    { "name": "the first of a chain deleted: the others keep their own stamps", "start": ["A"], "ops": ["dup A B", "dup B C", "delete A"], "after": { "B": null, "C": "B" } },
+    { "name": "a copy deleted leaves the source and the other copies as they were", "start": ["A"], "ops": ["dup A B", "dup A C", "delete B"], "after": { "A": null, "C": "A" } },
+    { "name": "a plain sprite deleted changes no one", "start": ["A", "D"], "ops": ["dup A B", "delete D"], "after": { "A": null, "B": "A" } },
+    { "name": "a deleted copy put back", "start": ["A"], "ops": ["dup A B", "delete B", "undo"], "after": { "A": null, "B": "A" } },
+    { "name": "undo of the source's delete gives its copies their stamp back", "start": ["A"], "ops": ["dup A B", "delete A", "undo"], "after": { "A": null, "B": "A" } },
+    { "name": "undo of the delete of a sprite that is itself a copy gives it its own stamp and its copies theirs", "start": ["A"], "ops": ["dup A B", "dup B C", "delete B", "undo"], "after": { "A": null, "B": "A", "C": "B" } },
+    { "name": "after the source is deleted a copy can be duplicated and says the copy", "start": ["A"], "ops": ["dup A B", "delete A", "dup B C"], "after": { "B": null, "C": "B" } },
+    { "name": "a copy made after an undo is a copy of the one that came back", "start": ["A"], "ops": ["dup A B", "delete A", "undo", "dup A C"], "after": { "A": null, "B": "A", "C": "A" } },
+    { "name": "a copy duplicated, deleted and the source deleted: nothing is left pointing", "start": ["A"], "ops": ["dup A B", "dup B C", "delete C", "delete A"], "after": { "B": null } }
   ]
 }

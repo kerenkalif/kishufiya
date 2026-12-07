@@ -10,7 +10,8 @@
 // - scratch-vm loads `extensionStorage` as it is but saves only the keys of the extensions in use, so a whole-game
 //   `vm.toJSON` is wrapped to put the stamps in. One sprite exported (`toJSON(id)`: another game) carries none.
 // - The shared cases (copy-stamp.cases.json, byte for byte the same in the platform and in both editors) are
-//   played by test/unit/kishufiya-guide/copy-stamp.test.js.
+//   played by test/unit/kishufiya-guide/copy-stamp.test.js on the real vm and the editor's own delete path
+//   (lib/kishufiya-deletions.js: the history's undo and the Edit menu's restore bring a sprite back through one function).
 export const KEY = 'kishufiya';
 
 const randomId = () => {
@@ -44,7 +45,8 @@ export const stampDuplicate = (source, copy, makeId = randomId) => {
 };
 
 // A whole game's JSON text with the stamps of the sprites in it. The sprites are found by name (one serialization:
-// names are unique in it). A game with no stamp is returned as it is, the same text.
+// names are unique in it). A game with no stamp is returned as it is, the same text. Note: a game with a stamp is parsed and written
+// again on every save (the VM's toJSON gives text only); a save is rare and the game small, so it is left so.
 export const injectStamps = (jsonText, targets) => {
     const stamps = new Map();
     targets.forEach(t => {

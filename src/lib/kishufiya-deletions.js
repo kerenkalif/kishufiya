@@ -6,7 +6,7 @@
 // sound pictures and names, the rule the platform pairs sprites by), a costume or sound by the object itself. A restore that did nothing throws, it is never counted as done.
 import {currentMenuRules} from './kishufiya-menus.js';
 import {history} from './kishufiya-history.js';
-import {applyStamp, detachCopies} from '../components/kishufiya-guide/copy-stamp.js';
+import {applyStamp, detachCopies, stampOf} from '../components/kishufiya-guide/copy-stamp.js';
 
 export const TABS = {blocks: 'blocks', costumes: 'costumes', sounds: 'sounds'};
 
@@ -42,6 +42,20 @@ export const forgetMenuSprite = () => {
     menuSprite = null;
 };
 
+// The one way a deleted sprite comes back (the history's undo and redo, the Edit menu's "restore"): the VM restores it,
+// and the sprite that came in gets its own stamp and its copies theirs again (the same sprite as before, Keren 07.12).
+// Returns the new target, or null.
+const bringBack = async (vm, vmRestore, stamp, reattach) => {
+    const before = new Set(vm.runtime.targets.map(t => t.id));
+    await vmRestore();
+    const target = vm.runtime.targets.find(t => t.isOriginal && !before.has(t.id)) || null;
+    if (target) {
+        applyStamp(target, stamp);
+        reattach();
+    }
+    return target;
+};
+
 // The lesson put a sprite back (restore request): the deleted sprite that came back (the same looks) loses its own ways
 // back, so a second copy never comes: the Edit menu's restore only if it still holds that sprite, and the history's
 // entry (one). Then the restore itself is recorded, so an undo takes out only the sprite that came in.
@@ -60,19 +74,20 @@ export const recordSpriteRestored = (vm, {id, name}, clearMenu) => {
         name,
         spriteKey: id,
         vmRestore: null,
-        // undo: the sprite goes out
+        // undo: the sprite goes out; like every delete, its copies stop being copies
+        // (a no-op for a start sprite, which has no copyId)
         restore: self => {
             const target = vm.runtime.getTargetById(self.spriteKey);
             if (!target || !target.isOriginal) throw new Error(`sprite ${self.name} is not there`);
+            self.stamp = stampOf(target);
+            self.reattach = detachCopies(vm, self.stamp && self.stamp.copyId);
             self.vmRestore = vm.deleteSprite(target.id);
             if (typeof self.vmRestore !== 'function') throw new Error(`sprite ${self.name} could not be taken out`);
             return Promise.resolve();
         },
         // redo: it comes in again, under the id the VM gives it now
         deleteAgain: async self => {
-            const before = new Set(vm.runtime.targets.map(t => t.id));
-            await self.vmRestore();
-            const target = vm.runtime.targets.find(t => t.isOriginal && !before.has(t.id));
+            const target = await bringBack(vm, self.vmRestore, self.stamp, () => self.reattach && self.reattach());
             if (!target) throw new Error(`sprite ${self.name} did not come back`);
             self.spriteKey = target.id; // eslint-disable-line require-atomic-updates
         }
@@ -87,7 +102,12 @@ export const recordSpriteDeletion = (vm, id, name, restoreSprite, activateBlocks
     menuSprite = looks; // the Edit menu's restore holds this one, with the undo bar on or off
     // its copies stop being copies (Keren, 07.12); a restore of it makes them copies again
     let reattach = detachCopies(vm, stamp && stamp.copyId);
-    if (!restoreSprite || !currentMenuRules().undoBar) return;
+    // returned for the Edit menu's "restore": the same path as the history's, never the VM's bare function
+    const restoreFromMenu = restoreSprite && (async () => {
+        const target = await bringBack(vm, restoreSprite, stamp, () => reattach());
+        return target ? {targetId: target.id} : null;
+    });
+    if (!restoreSprite || !currentMenuRules().undoBar) return restoreFromMenu;
     const entry = {
         item: 'Sprite',
         name,
@@ -95,12 +115,8 @@ export const recordSpriteDeletion = (vm, id, name, restoreSprite, activateBlocks
         spriteKey: id,
         vmRestore: restoreSprite,
         restore: async self => {
-            const before = new Set(vm.runtime.targets.map(t => t.id));
-            await self.vmRestore();
-            const target = vm.runtime.targets.find(t => t.isOriginal && !before.has(t.id));
+            const target = await bringBack(vm, self.vmRestore, stamp, () => reattach());
             if (!target) throw new Error(`sprite ${self.name} did not come back`);
-            applyStamp(target, stamp);
-            reattach();
             if (activateBlocks) activateBlocks();
             const shown = fingerprint(target);
             self.stale = () => {
@@ -119,6 +135,20 @@ export const recordSpriteDeletion = (vm, id, name, restoreSprite, activateBlocks
         }
     };
     history.recordDeletion(entry);
+    return restoreFromMenu;
+};
+
+// What the editor's page does when the child deletes a sprite (containers/target-pane.jsx): the VM deletes it, the
+// history records it with its looks and stamp, and the Edit menu gets its restore (which brings the sprite back with
+// its stamp, like the history's). Returns that restore.
+export const deleteSprite = (vm, id, activateBlocks) => {
+    const deleted = vm.runtime.getTargetById(id);
+    const name = deleted ? deleted.getName() : '';
+    const looks = looksOf(deleted);
+    const stamp = stampOf(deleted);
+    const restoreSprite = vm.deleteSprite(id);
+    const restoreStamped = recordSpriteDeletion(vm, id, name, restoreSprite, activateBlocks, looks, stamp);
+    return () => (restoreStamped || restoreSprite)().then(activateBlocks);
 };
 
 // target: the editing target the item belonged to; object: the costume or sound itself (the one that was in the list)
