@@ -79,6 +79,7 @@ import {setChrome, setChromeSender} from '../components/kishufiya-chrome/chrome.
 import {Theme} from '../lib/themes';
 import {attachGuide, handleGuide, setPickedHandler, setRestoreHandler} from '../components/kishufiya-guide/guide.js';
 import {watchCostume} from '../components/kishufiya-guide/costume-watch.js';
+import {watchCopies} from '../components/kishufiya-guide/copy-stamp.js';
 import getCostumeUrl from '../lib/get-costume-url';
 import {CAPS, opens} from '../components/kishufiya-guide/session.js';
 import {stageModeMessage} from '../components/kishufiya-guide/detect.js';
@@ -424,6 +425,8 @@ window.addEventListener('message', e => {
 
 const onVmInit = _vm => {
     vm = _vm;
+    // a duplicate is stamped with what it was made from, and the stamps are saved (copy-stamp.js)
+    watchCopies(vm);
     // the lesson points into the editor and hears what the child does (kishufiya-guide)
     attachGuide(vm, msg => post({kishufiya: 'to-lesson', msg}), getCostumeUrl);
     cloud = attachCloud(vm, values => post({kishufiya: 'cloud', values}));

@@ -13,6 +13,7 @@ import {setReceivedBlocks} from '../reducers/hovered-target';
 import {showStandardAlert, closeAlertWithId} from '../reducers/alerts';
 import {setRestore} from '../reducers/restore-deletion';
 import {recordSpriteDeletion, looksOf} from '../lib/kishufiya-deletions.js';
+import {stampOf} from '../components/kishufiya-guide/copy-stamp.js';
 import DragConstants from '../lib/drag-constants';
 import TargetPaneComponent from '../components/target-pane/target-pane.jsx';
 import {getSpriteLibrary} from '../lib/libraries/tw-async-libraries';
@@ -84,9 +85,10 @@ class TargetPane extends React.Component {
         const deleted = this.props.vm.runtime.getTargetById(id);
         const name = deleted ? deleted.getName() : '';
         const looks = looksOf(deleted);
+        const stamp = stampOf(deleted);
         const restoreSprite = this.props.vm.deleteSprite(id);
         const restoreFun = () => restoreSprite().then(this.handleActivateBlocksTab);
-        recordSpriteDeletion(this.props.vm, id, name, restoreSprite, this.handleActivateBlocksTab, looks);
+        recordSpriteDeletion(this.props.vm, id, name, restoreSprite, this.handleActivateBlocksTab, looks, stamp);
 
         this.props.dispatchUpdateRestore({
             restoreFun: restoreFun,

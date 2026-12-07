@@ -1,0 +1,65 @@
+{
+  "about": "The copy stamp (platform plan f2-stamp): what `copiedFrom` of each live sprite says after a list of the child's actions. ONE file, byte for byte the same in the platform (src/lib/lesson/step-check/), kishufiya (src/components/kishufiya-guide/) and kishufonet (src/editor/): each editor plays these cases in its own test and writes the file's hash to BUILD.txt. Sprites are named; `is` maps each live sprite to the name of the live sprite it was duplicated from, or null (not a copy). A deleted source makes its copies plain sprites (Keren, 07.12); `restore` (an undo of the last delete) may bring it back. Change it in the platform first, then copy it to both editors.",
+  "cases": [
+    {
+      "name": "a duplicate says what it was made from; the source says nothing",
+      "steps": [
+        { "do": "duplicate", "of": "A", "as": "B" },
+        { "do": "is", "is": { "A": null, "B": "A" } }
+      ]
+    },
+    {
+      "name": "a copy of a copy names the copy the child duplicated",
+      "steps": [
+        { "do": "duplicate", "of": "A", "as": "B" },
+        { "do": "duplicate", "of": "B", "as": "C" },
+        { "do": "is", "is": { "A": null, "B": "A", "C": "B" } }
+      ]
+    },
+    {
+      "name": "renaming the source or the copy changes nothing",
+      "steps": [
+        { "do": "duplicate", "of": "A", "as": "B" },
+        { "do": "rename", "name": "A", "to": "A2" },
+        { "do": "rename", "name": "B", "to": "B2" },
+        { "do": "is", "is": { "A2": null, "B2": "A2" } }
+      ]
+    },
+    {
+      "name": "the source deleted: its copies are plain sprites",
+      "steps": [
+        { "do": "duplicate", "of": "A", "as": "B" },
+        { "do": "duplicate", "of": "A", "as": "C" },
+        { "do": "delete", "name": "A" },
+        { "do": "is", "is": { "B": null, "C": null } }
+      ]
+    },
+    {
+      "name": "the source deleted and put back by an undo: its copies are copies again",
+      "steps": [
+        { "do": "duplicate", "of": "A", "as": "B" },
+        { "do": "delete", "name": "A" },
+        { "do": "restore" },
+        { "do": "is", "is": { "A": null, "B": "A" } }
+      ]
+    },
+    {
+      "name": "a copy deleted and put back is still the copy",
+      "steps": [
+        { "do": "duplicate", "of": "A", "as": "B" },
+        { "do": "delete", "name": "B" },
+        { "do": "restore" },
+        { "do": "is", "is": { "A": null, "B": "A" } }
+      ]
+    },
+    {
+      "name": "the middle of a chain deleted: the last one is a plain sprite",
+      "steps": [
+        { "do": "duplicate", "of": "A", "as": "B" },
+        { "do": "duplicate", "of": "B", "as": "C" },
+        { "do": "delete", "name": "B" },
+        { "do": "is", "is": { "A": null, "C": null } }
+      ]
+    }
+  ]
+}

@@ -6,6 +6,7 @@
 // sound pictures and names, the rule the platform pairs sprites by), a costume or sound by the object itself. A restore that did nothing throws, it is never counted as done.
 import {currentMenuRules} from './kishufiya-menus.js';
 import {history} from './kishufiya-history.js';
+import {applyStamp, detachCopies} from '../components/kishufiya-guide/copy-stamp.js';
 
 export const TABS = {blocks: 'blocks', costumes: 'costumes', sounds: 'sounds'};
 
@@ -80,9 +81,12 @@ export const recordSpriteRestored = (vm, {id, name}, clearMenu) => {
 
 // restoreSprite: the function the VM returned; activateBlocks: what the restore does after (back to the code tab);
 // looks: `looksOf(target)` taken before the deletion (what a restore by the lesson is matched by; without it nothing
-// is matched)
-export const recordSpriteDeletion = (vm, id, name, restoreSprite, activateBlocks, looks = null) => {
+// is matched); stamp: `stampOf(target)` taken before it too (copy-stamp.js): the sprite that comes back is the same
+// sprite, so it is still the copy of what it was a copy of, and its own copies still point at it
+export const recordSpriteDeletion = (vm, id, name, restoreSprite, activateBlocks, looks = null, stamp = null) => {
     menuSprite = looks; // the Edit menu's restore holds this one, with the undo bar on or off
+    // its copies stop being copies (Keren, 07.12); a restore of it makes them copies again
+    let reattach = detachCopies(vm, stamp && stamp.copyId);
     if (!restoreSprite || !currentMenuRules().undoBar) return;
     const entry = {
         item: 'Sprite',
@@ -95,6 +99,8 @@ export const recordSpriteDeletion = (vm, id, name, restoreSprite, activateBlocks
             await self.vmRestore();
             const target = vm.runtime.targets.find(t => t.isOriginal && !before.has(t.id));
             if (!target) throw new Error(`sprite ${self.name} did not come back`);
+            applyStamp(target, stamp);
+            reattach();
             if (activateBlocks) activateBlocks();
             const shown = fingerprint(target);
             self.stale = () => {
@@ -108,6 +114,7 @@ export const recordSpriteDeletion = (vm, id, name, restoreSprite, activateBlocks
             const target = vm.runtime.getTargetById(self.spriteKey);
             if (!target || !target.isOriginal) throw new Error(`sprite ${self.name} is not there`);
             self.vmRestore = vm.deleteSprite(target.id);
+            reattach = detachCopies(vm, stamp && stamp.copyId);
             self.stale = null;
         }
     };
