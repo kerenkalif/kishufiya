@@ -7,6 +7,8 @@
 //             platform's editor-platform test holds it to its own copy: one reply rule in both editors).
 //             Written only after test/unit/kishufiya-guide/project-reply.test.js passed here: the rule of this
 //             build plays those cases.
+//   then:     `# copy-stamp: <hash>` - the same for copy-stamp.cases.json (the copy stamp), played by
+//             test/unit/kishufiya-guide/copy-stamp.test.js before it is written.
 //   then:     `# guide-contract: <hash>` - the same for guide-contract.cases.json (the session / request / locate
 //             protocol), played by test/unit/kishufiya-guide/guide-contract.test.js before it is written. The
 //             platform's editor-platform test holds it to its own copy: one contract file, byte for byte, in the
@@ -34,11 +36,12 @@ const hashOf = text => crypto.createHash('sha256').update(text.replace(/\r/g, ''
     .digest('hex')
     .slice(0, 12);
 
-const buildTxt = (commit, date, draws, replyCases, contractCases) => {
+const buildTxt = (commit, date, draws, replyCases, contractCases, copyCases) => {
     const lines = [`kishufiya ${commit}, built ${stamp(date)}`];
     if (draws.length) lines.push(`# draws: ${draws.join(', ')}`);
     if (replyCases) lines.push(`# project-reply: ${replyCases}`);
     if (contractCases) lines.push(`# guide-contract: ${contractCases}`);
+    if (copyCases) lines.push(`# copy-stamp: ${copyCases}`);
     return `${lines.join('\n')}\n`;
 };
 
@@ -52,7 +55,8 @@ const casesPass = (root, run = execFileSync) => {
             path.join(root, 'node_modules', 'jest', 'bin', 'jest.js'),
             '--rootDir', root,
             'test/unit/kishufiya-guide/project-reply.test.js',
-            'test/unit/kishufiya-guide/guide-contract.test.js'
+            'test/unit/kishufiya-guide/guide-contract.test.js',
+            'test/unit/kishufiya-guide/copy-stamp.test.js'
         ], {cwd: root, stdio: 'inherit'});
         return true;
     } catch (e) {
@@ -79,6 +83,9 @@ if (require.main === module) {
         )),
         hashOf(fs.readFileSync(
             path.join(root, 'test', 'unit', 'kishufiya-guide', 'guide-contract.cases.json'), 'utf8'
+        )),
+        hashOf(fs.readFileSync(
+            path.join(root, 'src', 'components', 'kishufiya-guide', 'copy-stamp.cases.json'), 'utf8'
         )));
     const target = process.argv[2];
     if (target) {
