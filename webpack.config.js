@@ -153,7 +153,6 @@ module.exports = [
             'fullscreen': './src/playground/fullscreen.jsx',
             'embed': './src/playground/embed.jsx',
             'addon-settings': './src/playground/addon-settings.jsx',
-            'credits': './src/playground/credits/credits.jsx',
             'block-render': './src/playground/block-render.jsx'
         },
         output: {
@@ -244,13 +243,6 @@ module.exports = [
                 template: 'src/playground/block-render.ejs',
                 filename: 'block-render.html',
                 title: 'כישופייה - ציור בלוק',
-                ...htmlWebpackPluginCommon
-            }),
-            new HtmlWebpackPlugin({
-                chunks: ['credits'],
-                template: 'src/playground/simple.ejs',
-                filename: 'credits.html',
-                title: `${APP_NAME} Credits`,
                 ...htmlWebpackPluginCommon
             }),
             new CopyWebpackPlugin({
