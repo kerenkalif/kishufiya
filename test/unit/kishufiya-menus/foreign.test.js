@@ -1,5 +1,6 @@
 //   npx jest kishufiya-menus/foreign
-import {loadIsForeign, projectLoaded, noteOwnTitle, forgetOwnTitles, restoreIsOwn, beginRestoreLoad, cancelRestoreLoad, ownNow} from '../../../src/lib/kishufiya-showing.js';
+import {loadIsForeign, projectLoaded, noteOwnTitle, forgetOwnTitles, restoreIsOwn, beginRestoreLoad, cancelRestoreLoad, ownNow, withOwn} from '../../../src/lib/kishufiya-showing.js';
+import {handleGuide} from '../../../src/components/kishufiya-guide/guide.js';
 
 beforeEach(() => {
     forgetOwnTitles();
@@ -74,5 +75,29 @@ describe('titles belong to the game on show', () => {
         expect(projectLoaded({byPage: false})).toBe(true);
         beginRestoreLoad('B');
         expect(projectLoaded({byPage: false})).toBe(false);
+    });
+});
+
+describe('the opening\'s answer says own (SPEC-editor-base 16), as the kishufonet editor does', () => {
+    const welcome = {type: 'engine-welcome', caps: ['a'], session: 0};
+    test('withOwn adds own to the welcome only, and only when it is known', () => {
+        expect(withOwn(welcome, false)).toEqual({...welcome, own: false});
+        expect(withOwn(welcome, true)).toEqual({...welcome, own: true});
+        expect(withOwn(welcome, undefined)).toBe(welcome);
+        const other = {type: 'engine-welcome-not', caps: []};
+        expect(withOwn(other, false)).toBe(other);
+        expect(withOwn(null, false)).toBe(null);
+    });
+    test('the editor answers a hello with its own word: the lesson\'s game, and another game', () => {
+        global.document = {body: {hasAttribute: () => false, setAttribute: () => undefined}}; // Node has no DOM (jsdom is not a dependency): the one place handleGuide reads before it answers
+        const said = [];
+        handleGuide({type: 'engine-hello'}, answer => said.push(answer));
+        expect(said.length).toBe(1);
+        expect(said[0].type).toBe('engine-welcome');
+        expect(said[0].own).toBe(true);
+        projectLoaded({byPage: false}); // a file from the computer: another game
+        const again = [];
+        handleGuide({type: 'engine-hello'}, answer => again.push(answer));
+        expect(again[0].own).toBe(false);
     });
 });

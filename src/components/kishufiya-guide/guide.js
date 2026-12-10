@@ -250,7 +250,7 @@ import tidyBlocks from '../../lib/kishufiya-tidy.js';
 import {setNameAsk} from './name-ask.js';
 import {answerId, asking, guideOf, hearWith, heard, inSession, opens, locateOf, looked, newContract, reasonSaid, toldAnew} from './session.js';
 import {openMenuRects} from './open-menus.js';
-import {ownNow} from '../../lib/kishufiya-showing.js';
+import {ownNow, withOwn} from '../../lib/kishufiya-showing.js';
 import {scriptBoxes, topBlocksOf} from './script-boxes.js';
 import {signTagOf, signShownAt, tagPlace, choiceOf, choiceIndex, openMenuItems} from './value-mark.js';
 
@@ -1549,7 +1549,7 @@ export const handleGuide = (msg, say = send) => {
     const sessionWas = state.contract.session;
     const said = hearWith(state.contract, msg, next => {
         state.contract = next;
-    }, handleSaid, say);
+    }, handleSaid, answer => say(withOwn(answer, ownNow()))); // the welcome says whether the editor shows the lesson's game (kishufiya-showing.js withOwn)
     // a session that begins starts from nothing: the tab is told again
     if (state.contract.session !== sessionWas) tabTold = null;
     if (msg.type === 'locate' || msg.type === 'locate-clear') wake(); // a place asked or gone: the loop draws it
