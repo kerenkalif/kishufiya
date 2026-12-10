@@ -80,6 +80,11 @@ describe('titles belong to the game on show', () => {
 
 describe('the opening\'s answer says own (SPEC-editor-base 16), as the kishufonet editor does', () => {
     const welcome = {type: 'engine-welcome', caps: ['a'], session: 0};
+    const documentBefore = global.document; // the test below fakes the DOM: put back whatever it was, even when it fails
+    afterAll(() => {
+        if (documentBefore === undefined) delete global.document;
+        else global.document = documentBefore;
+    });
     test('withOwn adds own to the welcome only, and only when it is known', () => {
         expect(withOwn(welcome, false)).toEqual({...welcome, own: false});
         expect(withOwn(welcome, true)).toEqual({...welcome, own: true});
@@ -89,6 +94,7 @@ describe('the opening\'s answer says own (SPEC-editor-base 16), as the kishufone
         expect(withOwn(null, false)).toBe(null);
     });
     test('the editor answers a hello with its own word: the lesson\'s game, and another game', () => {
+        const documentBefore = global.document; // put back at the end: a later test must not find this fake
         global.document = {body: {hasAttribute: () => false, setAttribute: () => undefined}}; // Node has no DOM (jsdom is not a dependency): the one place handleGuide reads before it answers
         const said = [];
         handleGuide({type: 'engine-hello'}, answer => said.push(answer));
