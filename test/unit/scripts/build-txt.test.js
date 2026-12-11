@@ -21,6 +21,10 @@ describe('build-txt', () => {
         expect(buildTxt('87e13ec', date, ['value'], 'abc123abc123'))
             .toBe('kishufiya 87e13ec, built 2026-11-19 07:05\n# draws: value\n# project-reply: abc123abc123\n');
     });
+    test('the draw-contract hash is written as its own note', () => {
+        expect(buildTxt('87e13ec', new Date(2026, 10, 19, 7, 5), [], null, null, null, 'abc123abc123'))
+            .toContain('# draw-contract: abc123abc123');
+    });
     test('a build that draws no sign says none', () => {
         expect(buildTxt('87e13ec', new Date(2026, 10, 19, 7, 5), [])).toBe('kishufiya 87e13ec, built 2026-11-19 07:05\n');
     });
