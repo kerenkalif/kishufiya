@@ -40,7 +40,9 @@ describe('the editor calls the history at the right places (wiring)', () => {
     test('the three delete handlers record the object (never a name) and the sprite id', () => {
         expect(read('containers/costume-tab.jsx')).toMatch(/recordItemDeletion\(this\.props\.vm, 'Costume', costume, target,/);
         expect(read('containers/sound-tab.jsx')).toMatch(/recordItemDeletion\(this\.props\.vm, 'Sound', sound, target,/);
-        expect(read('containers/target-pane.jsx')).toMatch(/recordSpriteDeletion\(this\.props\.vm, id, name,/);
+        expect(read('containers/target-pane.jsx')).toMatch(/deleteSprite\(this\.props\.vm, id,/);
+        // the recording moved into deleteSprite (lib/kishufiya-deletions.js): it records the id, the name and the restore
+        expect(read('lib/kishufiya-deletions.js')).toMatch(/recordSpriteDeletion\(vm, id, name, restoreSprite,/);
     });
     test('no Hebrew string is hard-coded in the history modules (words come from kishufiyaMessages)', () => {
         for (const f of ['lib/kishufiya-history.js', 'lib/kishufiya-deletions.js', 'lib/kishufiya-undo.js']) {
