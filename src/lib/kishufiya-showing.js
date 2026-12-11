@@ -56,6 +56,10 @@ export const ownNow = () => isOwn({foreignProject: foreign, replacedByLayer: lay
 // What the editor says when it is up: `own` is in it, so a page that hears it never starts from a guess.
 export const editorReadyMessage = caps => ({type: 'editor-ready', runs: true, caps, own: ownNow()});
 
+// The opening's answer carries the editor's word on what it shows too ('engine-welcome' {caps, session, own}), as 'editor-ready' and every 'code-area' do, so a lesson page that loads again
+// beside an editor that already shows another game (the editor does not change, so it says nothing more) is told at once; any other answer is left as it is. Same as the kishufonet editor's withOwn.
+export const withOwn = (answer, own) => (!answer || answer.type !== 'engine-welcome' || typeof own !== 'boolean' ? answer : {...answer, own});
+
 // Layers that replace the editor, registered while mounted. registerLayer returns the way to unregister.
 const layers = new Set();
 const layerListeners = new Set();
