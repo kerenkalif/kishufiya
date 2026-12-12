@@ -133,8 +133,7 @@ const PromptComponent = props => (
                 said here */}
             {props.cloudSelected && props.canAddCloudVariable && (
                 <Box className={styles.infoMessage}>
-                    {'הערך יישאר גם אחרי שיוצאים מהמשחק ונכנסים שוב - למשל שיא, שם או שלב. ' +
-                        'ערך ארוך מ-10,000 תווים לא נשמר.'}
+                    {'הערך יישאר גם אחרי שיוצאים מהמשחק ונכנסים שוב - למשל שיא, שם או שלב.'}
                 </Box>
             )}
 
