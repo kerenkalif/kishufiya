@@ -179,6 +179,19 @@ const rewriteAssetImports = contents => {
     return contents;
 };
 
+// kishufiya: a wrapper of VerticalFlyout.position that sizes the palette from the reserved metrics cuts its
+// last blocks
+// (issue #54). The columns addon is one: its height comes from src/lib/kishufiya-flyout.js (the one owner).
+// Fails loudly when
+// upstream changed the line, so the next pull cannot silently bring the bug back.
+const rewriteFlyoutHeight = (id, contents) => {
+    if (id !== 'columns') return contents;
+    const from = 'this.height_ = Math.max(0, targetWorkspaceMetrics.viewHeight - y);';
+    if (!contents.includes(from)) throw new Error('pull.js: columns no longer sets the flyout height as expected (#54)');
+    const importLine = 'import { flyoutHeight } from "../../../lib/kishufiya-flyout.js"; // kishufiya (pull.js)\n\n';
+    return importLine + contents.replace(from, 'this.height_ = flyoutHeight(this.targetWorkspace_, y);');
+};
+
 const normalizeManifest = (id, manifest) => {
     const KEEP_TAGS = [
         'recommended',
@@ -320,6 +333,7 @@ const processAddon = (id, oldDirectory, newDirectory) => {
                 includeImportedLibraries(contents);
                 contents = includePolyfills(contents, newPath);
                 contents = rewriteAssetImports(contents);
+                contents = rewriteFlyoutHeight(id, contents);
             }
 
             detectUnimplementedAPIs(id, contents);

@@ -1,3 +1,5 @@
+import { flyoutHeight } from "../../../lib/kishufiya-flyout.js"; // kishufiya: the one owner of the palette height (pull.js keeps this)
+
 export default async function ({ addon, msg, console }) {
   const Blockly = await addon.tab.traps.getBlockly();
 
@@ -35,7 +37,7 @@ export default async function ({ addon, msg, console }) {
 
     // Addon sets the width of the flyout to the width of the toolbox.
     this.width_ = this.parentToolbox_.getWidth();
-    this.height_ = Math.max(0, targetWorkspaceMetrics.viewHeight - y);
+    this.height_ = flyoutHeight(this.targetWorkspace_, y);
 
     this.setBackgroundPath_(this.width_, this.height_);
 

@@ -1,5 +1,3 @@
-import {viewInsets, clipPathOf} from "./geometry.js";
-
 export default async function ({ addon, console, msg }) {
   let placeHolderDiv = null;
   let lockObject = null;
@@ -42,17 +40,6 @@ export default async function ({ addon, console, msg }) {
     }
   }
 
-  // While the palette is open, only the code area is drawn: scripts scrolled out of its view must not show through the palette
-  // (issue #54). The cut is the workspace's view inside the editor's svg; nothing moves, so no script jumps or loses its scroll.
-  function updateClip() {
-    const svg = document.querySelector(".injectionDiv > svg.blocklySvg");
-    const ws = addon.tab.traps.getWorkspace();
-    if (!svg || !ws) return;
-    const open = !addon.self.disabled && !!flyOut && !flyOut.classList.contains("sa-flyoutClose");
-    const metrics = ws.kishufiyaOwnMetrics ? ws.kishufiyaOwnMetrics.call(ws) : ws.getMetrics();
-    svg.style.clipPath = open ? clipPathOf(viewInsets(metrics, svg.getBoundingClientRect().width)) : "";
-  }
-
   function updateLockDisplay() {
     lockObject.classList.toggle("locked", flyoutLock);
     lockButton.title = flyoutLock ? msg("unlock") : msg("lock");
@@ -70,7 +57,6 @@ export default async function ({ addon, console, msg }) {
       }
       flyOut.classList.remove("sa-flyoutClose");
       scrollBar.classList.remove("sa-flyoutClose");
-      updateClip();
     }
   }
 
@@ -85,7 +71,6 @@ export default async function ({ addon, console, msg }) {
       setTransition(speed);
       flyOut.classList.remove("sa-flyoutClose");
       scrollBar.classList.remove("sa-flyoutClose");
-      updateClip();
       setTimeout(() => {
         addon.tab.traps.getWorkspace()?.recordCachedAreas();
         removeTransition();
@@ -104,7 +89,6 @@ export default async function ({ addon, console, msg }) {
     setTransition(speed);
     flyOut.classList.add("sa-flyoutClose");
     scrollBar.classList.add("sa-flyoutClose");
-    updateClip();
     setTimeout(() => {
       addon.tab.traps.getWorkspace()?.recordCachedAreas();
       removeTransition();
@@ -290,7 +274,6 @@ export default async function ({ addon, console, msg }) {
 
     onmouseleave(null, 0);
     toggle = false;
-    new ResizeObserver(updateClip).observe(injectionDiv);
 
     const toolbox = document.querySelector(".blocklyToolboxDiv");
     const addExtensionButton = document.querySelector("[class^=gui_extension-button-container_]");

@@ -1,47 +1,68 @@
-import {viewInsets, clipPathOf, rectsOverlap} from '../../../src/addons/addons/hide-flyout/geometry.js';
+import fs from 'fs';
+import path from 'path';
 import {flyoutHeight, installFlyoutPolicy} from '../../../src/lib/kishufiya-flyout.js';
 import {reserveMetrics} from '../../../src/components/kishufiya-guide/detect.js';
+import columns from '../../../src/addons/addons/columns/userscript.js';
 
-// #54: the open palette and the code area never share area, and the palette is as tall as the editor
-const SVG = {width: 1000, height: 600};
-const frames = rtl => {
-    const own = {absoluteLeft: rtl ? 0 : 310, absoluteTop: 0, viewWidth: SVG.width - 310, viewHeight: SVG.height};
-    const insets = viewInsets(own, SVG.width);
-    const view = {left: insets.left, right: SVG.width - insets.right, top: 0, bottom: SVG.height};
-    const flyout = rtl ? {left: view.right, right: SVG.width, top: 0, bottom: SVG.height} : {left: 0, right: 310, top: 0, bottom: SVG.height};
-    return {insets, view, flyout};
+// #54: the palette keeps its full height while the guide's strips are reserved. Every test goes through production code
+// (flyoutHeight, installFlyoutPolicy, the columns addon's wrapper); on 6c44ed4 (height from the reserved metrics) each fails.
+const OWN = {viewHeight: 600, viewWidth: 700, absoluteTop: 0};
+const reservedWs = (top = 90, bottom = 40) => {
+    const ws = {kishufiyaOwnMetrics: function () { return OWN; }};
+    ws.getMetrics = function () { return reserveMetrics(OWN, top, bottom); };
+    return ws;
 };
 
-describe('palette and code area (#54)', () => {
-    test.each([false, true])('the drawn code area does not overlap the palette (rtl %s)', rtl => {
-        const {view, flyout} = frames(rtl);
-        expect(rectsOverlap(view, flyout)).toBe(false);
+describe('palette keeps its full height under reserve (#54)', () => {
+    test('the reserved metrics are shorter, the palette height is not', () => {
+        const ws = reservedWs();
+        expect(ws.getMetrics().viewHeight).toBe(470);
+        expect(flyoutHeight(ws)).toBe(600);
+        expect(flyoutHeight(ws, 50)).toBe(550);
     });
-    test('the cut is on the palette side only', () => {
-        expect(clipPathOf(viewInsets({absoluteLeft: 310, viewWidth: 690}, 1000))).toBe('inset(0 0px 0 310px)');
-        expect(clipPathOf(viewInsets({absoluteLeft: 0, viewWidth: 690}, 1000))).toBe('inset(0 310px 0 0px)');
-        expect(clipPathOf(viewInsets({absoluteLeft: 0, viewWidth: 1000}, 1000))).toBe('');
-        expect(viewInsets(null, 1000)).toBe(null);
-    });
-    test('the palette keeps the full height with strips reserved at the top and the bottom', () => {
-        const own = {absoluteTop: 0, viewHeight: 600};
-        const reserved = reserveMetrics(own, 90, 40);
-        expect(reserved.viewHeight).toBe(470);
-        expect(flyoutHeight(own)).toBe(600);
-        expect(flyoutHeight(own)).toBeLessThanOrEqual(own.viewHeight);
+    test('no guide wrapper: the workspace metrics are used; no workspace: 0', () => {
+        expect(flyoutHeight({getMetrics: () => ({viewHeight: 300})}, 20)).toBe(280);
+        expect(flyoutHeight(null)).toBe(0);
+        expect(flyoutHeight({getMetrics: () => null})).toBe(0);
     });
     test('position() lays the palette out from the unreserved metrics and gives the reserved ones back', () => {
         const seen = [];
-        const SB = {VerticalFlyout: {prototype: {position() { seen.push(this.targetWorkspace_.getMetrics().viewHeight); }}}};
+        const SB = {VerticalFlyout: {prototype: {position () { seen.push(this.targetWorkspace_.getMetrics().viewHeight); }}}};
         installFlyoutPolicy(SB);
         installFlyoutPolicy(SB);
-        const own = function () { return {viewHeight: 600}; };
-        const reservedFn = () => reserveMetrics({viewHeight: 600, absoluteTop: 0}, 90, 40);
-        const ws = {kishufiyaOwnMetrics: own, getMetrics: reservedFn};
+        const ws = reservedWs();
+        const reserved = ws.getMetrics;
         SB.VerticalFlyout.prototype.position.call({targetWorkspace_: ws});
         expect(seen).toEqual([600]);
-        expect(ws.getMetrics).toBe(reservedFn);
-        SB.VerticalFlyout.prototype.position.call({targetWorkspace_: {getMetrics: reservedFn}});
-        expect(seen).toEqual([600, 470]);
+        expect(ws.getMetrics).toBe(reserved);
+    });
+    test('the columns addon, a second wrapper of position(), sizes the palette through flyoutHeight', async () => {
+        const proto = {position () {}, getWidth () { return 100; }, isVisible: () => true};
+        const Blockly = {
+            VerticalFlyout: {prototype: proto},
+            Toolbox: {prototype: {position () {}}, CategoryMenu: {prototype: {createDom () {}, populate () {}, dispose () {}}}},
+            TOOLBOX_AT_RIGHT: 1, utils: {setCssTransform () {}}, getMainWorkspace: () => ({getToolbox: () => null})
+        };
+        const noop = () => {};
+        global.document = {body: {classList: {add: noop, remove: noop}}};
+        const attrs = {};
+        const el = {setAttribute: (k, v) => { attrs[k] = v; }, closest: () => ({style: {setProperty: noop}, parentElement: {style: {setProperty: noop}}})};
+        const addon = {
+            self: {disabled: false, addEventListener: noop},
+            tab: {traps: {getBlockly: async () => Blockly}, waitForElement: () => new Promise(noop)}
+        };
+        columns({addon, msg: noop, console}); // ends in a wait that never returns; everything before it has run after one tick
+        await new Promise(resolve => setImmediate(resolve));
+        const ws = reservedWs();
+        proto.position.call({
+            targetWorkspace_: ws, parentToolbox_: {HtmlDiv: {offsetHeight: 50}, getWidth: () => 310}, toolboxPosition_: 0,
+            isVisible: () => true, setBackgroundPath_: noop, svgGroup_: el, scrollbar_: null, getWidth: () => 310
+        });
+        expect(attrs.height).toBe(550);
+    });
+    test('the columns addon keeps no copy of the height rule, and pull.js re-applies the rewrite', () => {
+        const src = rel => fs.readFileSync(path.join(__dirname, '../../../src', rel), 'utf8');
+        expect(src('addons/addons/columns/userscript.js')).not.toMatch(/viewHeight\s*-/);
+        expect(src('addons/pull.js')).toContain('rewriteFlyoutHeight(id, contents)');
     });
 });
