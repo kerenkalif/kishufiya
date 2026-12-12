@@ -187,7 +187,7 @@ const rewriteAssetImports = contents => {
 const rewriteFlyoutHeight = (id, contents) => {
     if (id !== 'columns') return contents;
     const from = 'this.height_ = Math.max(0, targetWorkspaceMetrics.viewHeight - y);';
-    if (!contents.includes(from)) throw new Error('pull.js: columns no longer sets the flyout height as expected (#54)');
+    if (!contents.includes(from)) throw new Error('pull.js: columns no longer sets the flyout height (#54)');
     const importLine = 'import { flyoutHeight } from "../../../lib/kishufiya-flyout.js"; // kishufiya (pull.js)\n\n';
     return importLine + contents.replace(from, 'this.height_ = flyoutHeight(this.targetWorkspace_, y);');
 };

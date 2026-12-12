@@ -8,7 +8,7 @@
 // The workspace's metrics with no strip taken off (the reserved ones when the guide has not wrapped it).
 export const ownMetricsOf = ws => {
     if (!ws) return null;
-    return ws.kishufiyaOwnMetrics ? ws.kishufiyaOwnMetrics.call(ws) : ws.getMetrics();
+    return ws.kishufiyaOwnMetrics ? ws.kishufiyaOwnMetrics() : ws.getMetrics();
 };
 
 // The height the palette gets: the view's height with no strip taken off, less `y` (the category strip above it).
