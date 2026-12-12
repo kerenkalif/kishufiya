@@ -46,6 +46,7 @@ import {findTopBlock} from '../lib/backpack/code-payload.js';
 import {gentlyRequestPersistentStorage} from '../lib/tw-persistent-storage.js';
 import {showRemembered} from '../lib/kishufiya-cloud.js';
 import {installScrollPolicy} from '../lib/kishufiya-scroll.js';
+import {installFlyoutPolicy} from '../lib/kishufiya-flyout.js';
 import {installTidyMenu} from '../lib/kishufiya-tidy.js';
 import {
     keepScriptsVisible, cancelKeepVisible
@@ -98,6 +99,7 @@ class Blocks extends React.Component {
         super(props);
         this.ScratchBlocks = VMScratchBlocks(props.vm, false);
         installScrollPolicy(this.ScratchBlocks);
+        installFlyoutPolicy(this.ScratchBlocks);
         installTidyMenu(this.ScratchBlocks);
 
         window.ScratchBlocks = this.ScratchBlocks;
