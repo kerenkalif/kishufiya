@@ -51,6 +51,9 @@
 //                                      for a target that is no block (the stage), where 'guide-at' would say no `clear`
 //                                      of its own (platform decision 44, 2026-11-01). Said as `clear` in 'guide-at';
 //                                      none when that block is not in the open sprite's code. Older editors ignore it
+//   library-opens {tag} | {clear: true}  the category the library opens on (platform issue 63): 'הכל' (or 'all') or a category button's label; the library
+//                                      opens on it when it has it, else on its own (`initialTag`). A child's own choice of a category wins. Held while the
+//                                      mark is on show; {clear: true} and 'guide-clear' end it. An older page never says it
 //                                      A target {libraryTag: label} rings a category button of the open library
 //                                      (platform decision 46)
 //                                      While a guide's target is in a library ({library} or {libraryTag}) the editor picks
@@ -1183,6 +1186,7 @@ const setLibraryStep = on => {
     else document.body.removeAttribute('data-kishufiya-library-step');
 };
 
+const LIBRARY_OPENS = 'data-kishufiya-library-opens'; // read by library.jsx (wantedTag)
 const PRESS = new Set(['pointerdown', 'mousedown', 'touchstart']);
 const RELEASE = new Set(['pointerup', 'mouseup', 'touchend']);
 let pickPress = null; // the press on a block that a pick waits to see let go (pick-press.js)
@@ -1456,12 +1460,18 @@ const handleSaid = msg => {
         if (state.guide && answerId(msg) === state.guide.id) shownTold = toldOf(msg);
         else if (locateOf(state.contract, answerId(msg))) locateTold.set(answerId(msg), toldOf(msg));
         break;
+    case 'library-opens':
+        // the category the next library opens on (platform issue 63): read by library.jsx at mount; held while the mark is on show
+        if (msg.tag) document.body.setAttribute(LIBRARY_OPENS, String(msg.tag));
+        else document.body.removeAttribute(LIBRARY_OPENS);
+        break;
     case 'guide-clear':
         toldFrame = null;
         shownTold = null;
         setNameAsk({clear: true});
         state.guide = null;
         setLibraryStep(false);
+        document.body.removeAttribute(LIBRARY_OPENS);
         break;
     case 'freeze':
         if (msg.on) {

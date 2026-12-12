@@ -87,6 +87,14 @@ describe('the library has settled', () => {
         expect(at({initialTag: 'Space', selectedTag: 'space'})).toBe(true);
         expect(at({initialTag: 'Space', tagChosen: true, selectedTag: 'animals'})).toBe(true);
     });
+    test('the platform asks for a category to open on (issue 63): "all" or a category the library has; else the lesson\'s own', () => {
+        expect(openingTag('Space', 'all', 'הכל', ['space'])).toBe('all');
+        expect(openingTag('Space', 'all', 'all', null)).toBe('all');
+        expect(openingTag('Space', 'all', 'Animals', ['space', 'animals'])).toBe('animals');
+        expect(openingTag('Space', 'all', 'Gone', ['space'])).toBe('space');
+        expect(openingTag('Space', 'all', null, ['space'])).toBe('space');
+        expect(openingTag(null, 'all', undefined, null)).toBe('all');
+    });
     test('a second open, the tag already there at mount: it opens on it and is settled once drawn', () => {
         const selectedTag = openingTag('Space', 'all');
         expect(selectedTag).toBe('space');

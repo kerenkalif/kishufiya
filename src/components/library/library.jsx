@@ -70,7 +70,7 @@ class LibraryComponent extends React.Component {
         this.state = {
             playingItem: null,
             filterQuery: '',
-            selectedTag: openingTag(props.initialTag, ALL_TAG.tag), // כישופייה: a cached library has its tag at mount
+            selectedTag: this.wantedTag(props), // כישופייה: a cached library has its tag at mount
             openTag: null, // the tag whose children the row shows (כישופייה)
             tagChosen: false,
             canDisplay: false,
@@ -96,10 +96,11 @@ class LibraryComponent extends React.Component {
     }
     componentDidUpdate (prevProps, prevState) {
         // כישופייה: open on the lesson's characters, once they arrive, unless the child already chose.
-        if (this.props.initialTag && this.props.initialTag !== prevProps.initialTag && !this.state.tagChosen) {
+        const arrived = (this.props.initialTag && this.props.initialTag !== prevProps.initialTag) || (this.props.tags && !prevProps.tags);
+        if (arrived && !this.state.tagChosen && this.wantedTag(this.props) !== this.state.selectedTag) {
             // the tag arrives with the data, after mount; guarded, so it runs once
             // eslint-disable-next-line react/no-did-update-set-state
-            this.setState({selectedTag: this.props.initialTag.toLowerCase()});
+            this.setState({selectedTag: this.wantedTag(this.props)});
         }
         if (prevState.filterQuery !== this.state.filterQuery ||
             prevState.selectedTag !== this.state.selectedTag) {
@@ -122,6 +123,11 @@ class LibraryComponent extends React.Component {
     // ---- kishufiya multi-pick. The one condition that turns it off: a lesson's one-sprite step waiting for a library
     // pick (guide.js sets the body's data-kishufiya-library-step while its target is in a library). To allow marking
     // there too, change this function. Follow-up: lessons that guide several sprites at once.
+    // The category this library opens on: what the platform asked for this step (guide.js 'library-opens'), else the lesson's own (initialTag), else all
+    wantedTag (props) {
+        const names = props.tags ? props.tags.flatMap(t => [t.tag, ...(t.children || []).map(c => c.tag)]).map(n => String(n).toLowerCase()) : null;
+        return openingTag(props.initialTag, ALL_TAG.tag, document.body.getAttribute('data-kishufiya-library-opens'), names);
+    }
     multiAllowed () {
         if (!this.props.onItemsSelected) return false;
         const since = document.body.getAttribute('data-kishufiya-library-step');
@@ -352,7 +358,7 @@ class LibraryComponent extends React.Component {
         return librarySettled({
             canDisplay: this.state.canDisplay,
             hasData: Boolean(this.props.data),
-            initialTag: this.props.initialTag,
+            initialTag: this.wantedTag(this.props) === ALL_TAG.tag ? null : this.wantedTag(this.props),
             tagChosen: this.state.tagChosen,
             selectedTag: this.state.selectedTag
         });
