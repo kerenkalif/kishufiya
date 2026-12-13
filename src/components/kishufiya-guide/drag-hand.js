@@ -12,6 +12,9 @@ const gesturesOf = ws => {
     return [ws, flyoutWs].map(w => w && w.currentGesture_).filter(Boolean);
 };
 
+// Is this block dragger the palette's (a new block, made from a drawer)? The gesture that owns it says so (snap-only.js asks).
+export const isPaletteDragger = (ws, dragger) => gesturesOf(ws).some(g => g.blockDragger_ === dragger && Boolean(g.flyout_));
+
 const gestureOf = ws => gesturesOf(ws).find(g => g.isDragging && g.isDragging()) || null;
 
 // gesture -> what its block started from: {palette: true} (a new block, nothing to go back to) or {slot, xy}: the connection it hung

@@ -88,6 +88,7 @@ import {projectReplies, ADD_DEADLINE_MS} from '../components/kishufiya-guide/pro
 import {
     runRestore, changeHold, withRestoreCap, RESTORE_CAPS
 } from '../components/kishufiya-guide/restore.js';
+import {withSnapOnlyCap, SNAP_ONLY_CAPS} from '../components/kishufiya-guide/snap-only.js';
 import {carriedNow, dialogBox} from '../components/kishufiya-guide/rects-dom.js';
 import {attachCloud, readCloud} from '../lib/kishufiya-cloud.js';
 import {setMenus} from '../lib/kishufiya-menus.js';
@@ -267,7 +268,7 @@ const fromLesson = msg => {
     if (msg.type === 'project-please') {
         replies.asked(msg.nonce);
         sendProject(true, typeof msg.nonce === 'undefined' || msg.nonce === null);
-    } else handleGuide(msg, answer => post({kishufiya: 'to-lesson', msg: withRestoreCap(answer)}));
+    } else handleGuide(msg, answer => post({kishufiya: 'to-lesson', msg: withSnapOnlyCap(withRestoreCap(answer))}));
 };
 
 // The sprites' stage order as the last load or save had it: a click on "העבר לשכבה ה" changes it without the VM
@@ -290,7 +291,7 @@ markedChanged = markChanged;
 let loading = false;
 loadingNow = () => loading;
 
-const READY_CAPS = [...CAPS, ...RESTORE_CAPS];
+const READY_CAPS = [...CAPS, ...RESTORE_CAPS, ...SNAP_ONLY_CAPS];
 const load = async (url, title, lesson, id, menus, undoBar) => {
     setLibraryLesson(lesson);
     setMenus(menus, Boolean(lesson), undoBar);

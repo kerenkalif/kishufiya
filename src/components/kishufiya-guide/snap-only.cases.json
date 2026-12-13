@@ -1,0 +1,32 @@
+{
+  "about": "SNAP-ONLY-TARGET (decision 0154): the same file, byte for byte, in the platform (src/lib/lesson/conductor), kishufiya (src/components/kishufiya-guide) and kishufonet (src/editor). The editor runs lockOf, isLocked and refuses against it. Change it in the platform first, then copy, then the hash in snap-only-cases.test.ts. A block of the guide connects only so that it hangs exactly where the guide's drop is: judged by the RESULT (hang), not by which two connections meet. where: next | substack | substack2 | input:NAME.",
+  "lockOf": [
+    { "name": "flag off, drop resolved: no lock", "guide": {}, "drop": { "anchor": "b1", "where": "next" }, "lock": null },
+    { "name": "flag false, drop resolved: no lock", "guide": { "snapOnly": false }, "drop": { "anchor": "b1", "where": "next" }, "lock": null },
+    { "name": "flag on, no drop (not resolved): no lock", "guide": { "snapOnly": true }, "drop": null, "lock": null },
+    { "name": "flag on, drop resolved: the anchor and where", "guide": { "snapOnly": true }, "drop": { "anchor": "b1", "where": "next" }, "lock": { "anchor": "b1", "where": "next" } },
+    { "name": "flag on, drop into a mouth", "guide": { "snapOnly": true }, "drop": { "anchor": "r1", "where": "substack" }, "lock": { "anchor": "r1", "where": "substack" } }
+  ],
+  "isLocked": [
+    { "name": "palette form, same kind from the palette", "guide": { "block": "move" }, "dragged": { "kind": "move", "fromPalette": true }, "locked": true },
+    { "name": "palette form, other kind from the palette", "guide": { "block": "move" }, "dragged": { "kind": "turn", "fromPalette": true }, "locked": false },
+    { "name": "palette form, same kind not from the palette", "guide": { "block": "move" }, "dragged": { "kind": "move", "id": "b9", "fromPalette": false }, "locked": false },
+    { "name": "code form, same id", "guide": { "blockId": "b2" }, "dragged": { "kind": "move", "id": "b2" }, "locked": true },
+    { "name": "code form, other id of the same kind", "guide": { "blockId": "b2" }, "dragged": { "kind": "move", "id": "b3" }, "locked": false },
+    { "name": "code form, a palette block of the same kind", "guide": { "blockId": "b2" }, "dragged": { "kind": "move", "fromPalette": true }, "locked": false },
+    { "name": "no block in the guide", "guide": {}, "dragged": { "kind": "move", "id": "b2", "fromPalette": true }, "locked": false }
+  ],
+  "refuses": [
+    { "name": "no lock: nothing refused", "lock": null, "attempt": { "locked": true, "hang": { "anchor": "b5", "where": "next" } }, "refused": false },
+    { "name": "not the locked block: free", "lock": { "anchor": "b1", "where": "next" }, "attempt": { "locked": false, "hang": { "anchor": "b5", "where": "next" } }, "refused": false },
+    { "name": "right hang: accepted", "lock": { "anchor": "b1", "where": "next" }, "attempt": { "locked": true, "hang": { "anchor": "b1", "where": "next" } }, "refused": false },
+    { "name": "other anchor: refused", "lock": { "anchor": "b1", "where": "next" }, "attempt": { "locked": true, "hang": { "anchor": "b5", "where": "next" } }, "refused": true },
+    { "name": "right anchor, other where: refused", "lock": { "anchor": "r1", "where": "substack" }, "attempt": { "locked": true, "hang": { "anchor": "r1", "where": "next" } }, "refused": true },
+    { "name": "hang null (it would head a script): refused", "lock": { "anchor": "b1", "where": "next" }, "attempt": { "locked": true, "hang": null }, "refused": true },
+    { "name": "a wrap around a stack that ends hanging at the right place: accepted", "lock": { "anchor": "b1", "where": "next" }, "attempt": { "locked": true, "hang": { "anchor": "b1", "where": "next" } }, "refused": false },
+    { "name": "an insert before a block whose previous is the anchor: accepted", "lock": { "anchor": "b1", "where": "next" }, "attempt": { "locked": true, "hang": { "anchor": "b1", "where": "next" } }, "refused": false },
+    { "name": "an insert before a block that hangs elsewhere: refused", "lock": { "anchor": "b1", "where": "next" }, "attempt": { "locked": true, "hang": { "anchor": "b4", "where": "next" } }, "refused": true },
+    { "name": "an input place: right input accepted", "lock": { "anchor": "b1", "where": "input:NUM" }, "attempt": { "locked": true, "hang": { "anchor": "b1", "where": "input:NUM" } }, "refused": false },
+    { "name": "an input place: other input refused", "lock": { "anchor": "b1", "where": "input:NUM" }, "attempt": { "locked": true, "hang": { "anchor": "b1", "where": "input:OTHER" } }, "refused": true }
+  ]
+}

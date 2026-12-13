@@ -138,7 +138,8 @@
 //                                                   library's multi-pick): on at the start, off at the end, also when
 //                                                   one failed; the lesson keeps its guide quiet meanwhile (platform
 //                                                   decision 55)
-//   block-drag {on}                                 a block is being dragged (a palette block or one of the code): on
+//   block-drag {on, refused?: true}                 (refused: the guide said snapOnly and this release was refused - snap-only.js)
+//                                                   a block is being dragged (a palette block or one of the code): on
 //                                                   when the drag starts, off when it ends wherever it is let go (a
 //                                                   drop, or an abandoned one) - the page keeps its bubble off a block
 //                                                   that is being dragged (platform decision 38, 2026-11-01)
@@ -240,7 +241,8 @@ import {openTabOf, tabToTell} from './tab-fact.js';
 import {installFreezeGate, pointOf, endDragForFreeze, pressKindOf, isViewControl} from './freeze-gate.js';
 import {letGoOfLift, letGoOfAll} from './freeze-release.js';
 import {dragSurfaceHeld, putDragSurfacesBack} from './drag-surface.js';
-import {dragHand, rememberDrag} from './drag-hand.js';
+import {dragHand, rememberDrag, isPaletteDragger} from './drag-hand.js';
+import {lockOf, startDrag, vetoes, refusedAtEnd} from './snap-only.js';
 import {drawnBoxes, TOLD_HATS, GHOST_ROW, attachOf, dropBox, focusGame, forwardedKey, gameHeard, gameKey, gameState, keyReadNow,
     missingStep, passingBy, tidyStep, pointerPlace, pressingBroadcast, ranUnder, ringInScreen, scriptInView,
     scriptRan, scriptRing, mayRescroll, nextViewClock, viewSignature, reserveOf, reserveMetrics, codeAreaMessage, typing, typingOf, keptTyping, endEdit}
@@ -289,6 +291,7 @@ let tabTold = null; // the open tab told last (tab-fact.js); declared here, used
 const state = {
     guide: null, // {target, text}
     contract: newContract(), // the page's session and the places it asks for, apart from the guide (session.js)
+    snapOnlyGuide: null, // the id of the guide that said snapOnly (snap-only.js); the lock is read from it at each drag
     frozen: null, // the freeze message while on
     picking: false
 };
@@ -1318,21 +1321,61 @@ const watchDrags = () => {
     const SB = window.ScratchBlocks;
     const proto = SB && SB.BlockDragger && SB.BlockDragger.prototype;
     if (!proto || proto.kishufiyaGuide) return;
-    const {startBlockDrag, endBlockDrag} = proto;
+    const {startBlockDrag, endBlockDrag, dragBlock} = proto;
     proto.startBlockDrag = function (...args) {
         // 'on' goes BEFORE the dragger starts: a palette block is created and moved at the start, and the game those changes
         // make must find the page already knowing a block is in the hand (platform decision 0109)
         send({type: 'block-drag', on: true});
+        snapDrag = snapDragOf(this);
         startBlockDrag.apply(this, args);
     };
+    proto.dragBlock = function (...args) {
+        if (snapDrag) snapDrag.vetoed = false; // only the last search of the drag (the release) says whether it was refused
+        return dragBlock.apply(this, args);
+    };
     proto.endBlockDrag = function (...args) {
+        let refused = false;
         try {
             endBlockDrag.apply(this, args);
+            refused = refusedAtEnd(snapDrag);
         } finally {
-            send({type: 'block-drag', on: false}); // a drop that failed is still over
+            snapDrag = null;
+            send(refused ? {type: 'block-drag', on: false, refused: true} : {type: 'block-drag', on: false}); // a drop that failed is still over
         }
     };
+    watchSnapOnly(SB);
     proto.kishufiyaGuide = true;
+};
+
+// SNAP-ONLY-TARGET (snap-only.js). The lock of the drag in the hand: the guide said snapOnly, and the guide's own resolver (targets.js
+// resolve, the one that draws the red outline) found the block it marks and the block it is to hang on. Read once, when the drag
+// starts, and asked again at each search whether it is still that guide's. null: nothing is refused (fail open).
+let snapDrag = null;
+const snapDragOf = dragger => {
+    const guide = state.guide;
+    const target = guide && guide.target;
+    if (!guide || state.snapOnlyGuide !== guide.id || !target || !target.to || !target.to.blockId) return null;
+    const found = resolve(target, vm);
+    if (!found || !found.drop || !found.anchor) return null;
+    const palette = target.in === 'palette';
+    const marked = palette ? {block: target.block} : {blockId: found.block && found.block.id};
+    const lock = lockOf({snapOnly: true}, {anchor: found.anchor.id, where: target.to.where || 'next'});
+    return startDrag(dragger.draggingBlock_, {snapOnly: true, ...marked}, lock, isPaletteDragger(workspace(), dragger), guide.id);
+};
+
+// The veto: scratch-blocks asks every candidate connection through isConnectionAllowed; the original answers first, and only an
+// allowed one can be refused here, before anything is connected (the block is never connected and taken back).
+const watchSnapOnly = SB => {
+    const proto = SB.RenderedConnection && SB.RenderedConnection.prototype;
+    if (!proto || proto.kishufiyaSnapOnly) return;
+    const isConnectionAllowed = proto.isConnectionAllowed;
+    proto.isConnectionAllowed = function (...args) {
+        const allowed = isConnectionAllowed.apply(this, args);
+        if (!allowed || !snapDrag) return allowed;
+        const same = Boolean(state.guide) && state.guide.id === snapDrag.guideId && state.snapOnlyGuide === snapDrag.guideId;
+        return !vetoes(snapDrag, this, args[0], same);
+    };
+    proto.kishufiyaSnapOnly = true;
 };
 
 // Is there a block of this kind in a sprite's code (anywhere, not only the open sprite's)? From the
@@ -1426,6 +1469,7 @@ const handleSaid = msg => {
         const id = answerId(msg);
         if (!state.guide || state.guide.id !== id) closeFieldEditors();
         state.guide = guideOf(msg, asking(msg));
+        state.snapOnlyGuide = msg.snapOnly === true ? state.guide.id : null;
         // a guide whose target is in a library waits for one pick: the library marks no several then (library.jsx multiAllowed) -
         // unless the step says `multi` (platform decision 55: a set of sprites added together); an older page never says it
         setLibraryStep(Boolean(msg.target && (msg.target.library || msg.target.libraryTag) && !msg.target.multi));
@@ -1479,6 +1523,7 @@ const handleSaid = msg => {
         shownTold = null;
         setNameAsk({clear: true});
         state.guide = null;
+        state.snapOnlyGuide = null;
         setLibraryStep(false);
         document.body.removeAttribute(LIBRARY_OPENS);
         break;
