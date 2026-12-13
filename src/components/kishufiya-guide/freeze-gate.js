@@ -27,6 +27,7 @@ const inRect = (point, r) => point.x >= r.left && point.x <= r.right && point.y 
 export const isViewControl = (target, cleanUpText) => {
     if (!target || !target.closest) return false;
     if (target.closest('.blocklyZoom')) return true;
+    if (target.closest('[data-guide="tidy-blocks"]')) return true; // the menu bar's own clean-up button (menu-bar.jsx data-guide)
     const item = target.closest('.blocklyContextMenu .goog-menuitem');
     return Boolean(item && cleanUpText && String(item.textContent).trim() === cleanUpText);
 };
@@ -68,6 +69,7 @@ const LIFTS = new Set(['pointerup', 'pointercancel', 'touchend', 'touchcancel', 
 // included) or 'other' (a tile, a button, anything outside the code area). `inCode`: whether the press point is in the code area.
 export const pressKindOf = (target, inCode) => {
     if (!inCode || !target || !target.closest) return 'other';
+    if (!target.closest('.blocklySvg')) return 'other'; // a menu, a dropdown or a text field that opens over the code area is not its background
     return target.closest('.blocklyDraggable') ? 'block' : 'background';
 };
 

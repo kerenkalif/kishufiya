@@ -1742,7 +1742,7 @@ export const attachGuide = (theVm, sender, costumeUrlOf = null) => {
                 point.y >= code.top && point.y <= code.bottom);
             return {
                 point,
-                holes: holes(),
+                holes: state.frozen && state.frozen.spotlight ? holes() : [], // only a spotlight reads them (a move must not measure)
                 inNotOpen: Boolean(e.target && e.target.closest && e.target.closest(NOT_IN_SPOTLIGHT)),
                 pressOn: pressKindOf(e.target, inCode),
                 inCode,

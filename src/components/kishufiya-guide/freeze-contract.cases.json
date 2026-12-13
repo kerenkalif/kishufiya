@@ -35,9 +35,9 @@
   },
   "view": {
     "rule": "viewing passes in EVERY freeze, with a question or without (Keren 13.12): the code area scrolls (the wheel in the code area, the scroll bar, a pan of the code background; touch included), the code area's zoom controls (+, -, =) work, and the code area's context menu opens and its clean-up item ('ארגן בלוקים') works. Everything that changes the code stays stopped: a block, a tile or any other press, the keyboard, a drag, and every other item of that menu (undo, redo, delete)",
-    "pressOn": "'view' is a press on one of those controls, read at each event from its target: the zoom controls, or the clean-up item of the open context menu (the editor matches the item by what it does, never by its position); only a press, a lift and a click there pass, never a move",
+    "pressOn": "'view' is a press on one of those controls, read at each event from its target: the zoom controls, the clean-up button of the menu bar, or the clean-up item of the open context menu (the editor matches the item by what it does, never by its position); only a press, a lift and a click there pass, never a move",
     "scrollEvents": ["wheel"],
-    "viewControls": ["zoom in", "zoom out", "zoom reset", "clean up blocks (the context menu item)"],
+    "viewControls": ["zoom in", "zoom out", "zoom reset", "clean up blocks (the context menu item or the menu bar button)"],
     "never": ["keyboard (so also the zoom keys)", "any other item of the context menu", "a move or dragstart after a press on a block, a tile or a control"],
     "inCode": "a case field: the point is in the code area, in any freeze (in a question the code area is also a hole)"
   },

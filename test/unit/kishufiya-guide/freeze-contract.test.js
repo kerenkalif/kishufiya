@@ -17,7 +17,7 @@ const OUTSIDE = {x: 700, y: 50};
 const HOLES = [{left: 100, top: 100, right: 400, bottom: 400}];
 
 // the platform's expected hash of the shared file (platform src/lib/lesson/conductor/freeze-contract.test.ts holds the same string)
-const FREEZE_CASES_SHA256 = '07d7586203583f0460e0330fb1a6c8f6f2dd364fee1a83ec20dfa4a839d0f750';
+const FREEZE_CASES_SHA256 = '8125f69e811325c3df22c5f76cd50bbdadaf141eefecce79795629a61391f163';
 
 // what the editor's page tells the gate about one case: the facts of the event, never the decision
 const whereOf = one => ({
@@ -70,11 +70,13 @@ describe('freeze contract', () => {
     test('the pan events come from the file, and pressKindOf tells a block, the background and the rest', () => {
         const source = readFileSync(join(__dirname, '../../../src/components/kishufiya-guide/freeze-gate.js'), 'utf8');
         expect(source).toContain('new Set(contract.panEvents)');
-        const onBlock = {closest: selector => (selector === '.blocklyDraggable' ? {} : null)};
-        const onBackground = {closest: () => null};
+        const onBlock = {closest: selector => (selector === '.blocklyDraggable' || selector === '.blocklySvg' ? {} : null)};
+        const onBackground = {closest: selector => (selector === '.blocklySvg' ? {} : null)};
+        const inMenu = {closest: () => null}; // a context menu opening over the code area: outside the workspace svg
         expect(pressKindOf(onBlock, true)).toBe('block');
         expect(pressKindOf(onBackground, true)).toBe('background');
         expect(pressKindOf(onBackground, false)).toBe('other');
+        expect(pressKindOf(inMenu, true)).toBe('other'); // its delete, undo and redo items are not the background: blocked
         expect(pressKindOf(null, true)).toBe('other');
     });
 
@@ -86,6 +88,7 @@ describe('freeze contract', () => {
         const other = ({closest: selector => (selector === '.blocklyContextMenu .goog-menuitem' ? {textContent: 'Delete 3 Blocks'} : null)});
         expect(isViewControl(other, 'Clean up Blocks')).toBe(false); // undo, redo, delete of the same menu stay stopped
         expect(isViewControl(item, null)).toBe(false); // the editor does not know the word: nothing passes
+        expect(isViewControl(target(['[data-guide="tidy-blocks"]']), null)).toBe(true); // the menu bar button
         expect(isViewControl(target([]), 'Clean up Blocks')).toBe(false);
         expect(isViewControl(null, 'Clean up Blocks')).toBe(false);
     });
