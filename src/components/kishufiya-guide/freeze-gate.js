@@ -13,18 +13,36 @@ export const FROZEN_EVENTS = Object.freeze([...contract.frozen]);
 // touch included. The wheel is a pointer event: it passes in a hole.
 const MOVING = new Set(contract.moving);
 const PAN = new Set(contract.panEvents);
+const SCROLL = new Set(contract.view.scrollEvents); // the wheel
 const PRESSES = new Set(contract.pointer.filter(type => /down$|start$/.test(type))); // pointerdown, mousedown, touchstart
 
 const POINTER = new Set(contract.pointer);
 
 const inRect = (point, r) => point.x >= r.left && point.x <= r.right && point.y >= r.top && point.y <= r.bottom;
 
+// Viewing passes in EVERY freeze (freeze-contract.cases.json `view`, Keren 13.12): the code area scrolls (the wheel in it, a pan of its
+// background), the zoom controls and the clean-up item of its context menu work. Nothing here changes the code; the rest stays stopped.
+// A view control is told from its target: the zoom group, or the open context menu's item that does what `cleanUpText` says (the
+// word of the editor's own language, read from the editor, never a position or a second spelling here).
+export const isViewControl = (target, cleanUpText) => {
+    if (!target || !target.closest) return false;
+    if (target.closest('.blocklyZoom')) return true;
+    const item = target.closest('.blocklyContextMenu .goog-menuitem');
+    return Boolean(item && cleanUpText && String(item.textContent).trim() === cleanUpText);
+};
+
 // frozen: null or {spotlight}; where: {point: {x, y} | null, holes: [rect], inNotOpen: boolean (add and delete buttons, their menus),
-// panning: the press now held began on the code background or its scroll bar}
+// panning: the press now held began on the code background or its scroll bar, pressOn: what this event's target is (block | background |
+// other), inCode: the point is in the code area, view: the target is a view control}
 // A spotlight leaves open the pointer in its holes (a pick, a look at the code); never the keyboard, never an add or a delete.
 export const blockedInFreeze = (frozen, type, where) => {
     if (!frozen || !FROZEN_EVENTS.includes(type)) return false;
-    if (frozen.spotlight && PAN.has(type) && where && where.panning) return false;
+    if (where) {
+        if (where.view && POINTER.has(type) && !MOVING.has(type)) return false; // zoom, clean up: a press, a lift, a click
+        if (SCROLL.has(type) && where.inCode) return false; // the code area scrolls
+        if (where.panning && PAN.has(type)) return false; // a pan of the background held now: its moves (a lift outside the code area is stopped and let go of)
+        if (where.pressOn === 'background' && !where.inNotOpen && POINTER.has(type) && !MOVING.has(type)) return false; // its press
+    }
     if (frozen.spotlight && MOVING.has(type)) return true;
     if (frozen.spotlight && POINTER.has(type) && where && where.point && !where.inNotOpen) {
         return !where.holes.some(r => inRect(where.point, r));
@@ -56,12 +74,12 @@ export const pressKindOf = (target, inCode) => {
 // → the handler. `getFrozen`, `whereOf(e)` are read at every event, so `freeze off` takes nothing off. `whereOf(e).pressOn` is read at a
 // press only: a move passes in a question only when the press that is held began on the background. `onLift(e)`: a lift the gate
 // stopped (the pointer-hold and hand watchers sit behind the gate, so they never see it): told, so nothing is left held.
-// `onCue(point)`: a press the gate stopped, told with where it was, so the editor shows the lock there.
+// `whereOf(e)` is read for every frozen event, with a question or without (viewing passes in both). `onCue(point)`: a press the gate stopped, told with where it was, so the editor shows the lock there.
 export const installFreezeGate = (win, getFrozen, whereOf, onLift = null, onCue = null) => {
     let panning = false; // the press held now began on the code background or its scroll bar
     const gate = e => {
         const frozen = getFrozen();
-        const where = frozen && frozen.spotlight ? whereOf(e) : null;
+        const where = frozen ? whereOf(e) : null;
         if (!where) panning = false;
         else if (PRESSES.has(e.type)) panning = where.pressOn === 'background' && !where.inNotOpen;
         const stopped = frozen && blockedInFreeze(frozen, e.type, where && {...where, panning});

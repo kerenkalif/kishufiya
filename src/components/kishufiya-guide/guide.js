@@ -237,7 +237,7 @@ import {resolve, tileEnd, paletteEnd, scrollContainer, revealTarget, codeArea, b
 import {arrowScaleOf, drawnOf, drawPlan, locateMarkFor, louderOn, markColours, NO_MARK, scrollsFor} from './draw-mark.js';
 import {pressTold} from './press-tell.js';
 import {openTabOf, tabToTell} from './tab-fact.js';
-import {installFreezeGate, pointOf, endDragForFreeze, pressKindOf} from './freeze-gate.js';
+import {installFreezeGate, pointOf, endDragForFreeze, pressKindOf, isViewControl} from './freeze-gate.js';
 import {letGoOfLift, letGoOfAll} from './freeze-release.js';
 import {dragSurfaceHeld, putDragSurfacesBack} from './drag-surface.js';
 import {dragHand, rememberDrag} from './drag-hand.js';
@@ -371,6 +371,12 @@ const SPOTLIGHT = ['[class*="sprite-selector_scroll-wrapper_"]', '[class*="stage
 // ...but nothing there that changes the project: adding, deleting
 const NOT_IN_SPOTLIGHT = '[class*="_add-button_"], [class*="delete-button"], [class*="action-menu_"]';
 
+// The word of the clean-up item of the code area's context menu, in the editor's own language (the editor knows it, the gate never spells it).
+const cleanUpWord = () => {
+    const SB = window.ScratchBlocks;
+    return SB && SB.Msg && typeof SB.Msg.CLEAN_UP === 'string' ? SB.Msg.CLEAN_UP.trim() : null;
+};
+
 const holes = () => {
     const out = [];
     const code = codeArea();
@@ -397,13 +403,16 @@ const drawVeil = () => {
     place(veil, {left: 0, right: W, top, bottom: H});
     // holes cut with the even-odd rule: the veil neither shows nor catches the mouse there
     let clip = '';
-    if (state.frozen.spotlight) {
+    // a question leaves its holes open; a plain freeze leaves the code area (it scrolls, zooms and tidies: freeze-gate.js isViewControl)
+    const code = codeArea();
+    const open = state.frozen.spotlight ? holes() : (code ? [code] : []);
+    if (open.length) {
         const box = r => {
             const x = Math.round(r.left);
             const y = Math.round(r.top - top);
             return `M${x} ${y}H${Math.round(r.right)}V${Math.round(r.bottom - top)}H${x}Z`;
         };
-        const cut = holes().map(box)
+        const cut = open.map(box)
             .join('');
         clip = `path(evenodd, "M0 0H${W}V${H - top}H0Z${cut}")`;
     }
@@ -1729,12 +1738,15 @@ export const attachGuide = (theVm, sender, costumeUrlOf = null) => {
         freezeGate = installFreezeGate(window, () => state.frozen, e => {
             const point = pointOf(e);
             const code = codeArea();
+            const inCode = Boolean(point && code && point.x >= code.left && point.x <= code.right &&
+                point.y >= code.top && point.y <= code.bottom);
             return {
                 point,
                 holes: holes(),
                 inNotOpen: Boolean(e.target && e.target.closest && e.target.closest(NOT_IN_SPOTLIGHT)),
-                pressOn: pressKindOf(e.target, Boolean(point && code && point.x >= code.left && point.x <= code.right &&
-                    point.y >= code.top && point.y <= code.bottom))
+                pressOn: pressKindOf(e.target, inCode),
+                inCode,
+                view: isViewControl(e.target, cleanUpWord())
             };
         }, letGoOfLift, showLockCue);
         // the start of a drag, written down before the editor sees the first move (drag-hand.js rememberDrag)

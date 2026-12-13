@@ -18,7 +18,7 @@ const editor = () => {
     const gates = new Map();
     const win = {addEventListener: (type, fn) => gates.set(type, fn)};
     const it = {frozen: null, holes: [{left: 100, top: 100, right: 400, bottom: 400}], inNotOpen: false, reached: []};
-    installFreezeGate(win, () => it.frozen, () => ({point: it.point, holes: it.holes, inNotOpen: it.inNotOpen, pressOn: it.pressOn || 'other'}));
+    installFreezeGate(win, () => it.frozen, () => ({point: it.point, holes: it.holes, inNotOpen: it.inNotOpen, pressOn: it.point && it.point.x > 500 ? 'other' : it.pressOn || 'other', inCode: Boolean(it.inCode), view: Boolean(it.view)}));
     // true when the editor's own handler ran
     it.send = (type, point = {x: 700, y: 50}) => {
         it.point = point;
@@ -141,14 +141,27 @@ describe('freeze', () => {
         it.send('mousedown', inHole);
         expect(it.send('dragstart', inHole)).toBe(false);
         it.send('mouseup', inHole);
-        // the add and delete buttons are not a background, and with no question nothing pans
+        // the add and delete buttons are not a background
         it.inNotOpen = true;
         it.send('mousedown', inHole);
         expect(it.send('mousemove', inHole)).toBe(false);
         it.inNotOpen = false;
+        // expectation-changed: Keren 13.12 - with no question a pan of the code background passes too (it was stopped); a block still is
         it.frozen = {spotlight: false};
-        it.send('mousedown', inHole);
+        it.send('mouseup', inHole);
+        it.pressOn = 'background';
+        it.inCode = true;
+        expect(it.send('mousedown', inHole)).toBe(true);
+        expect(it.send('mousemove', inHole)).toBe(true);
+        expect(it.send('mouseup', inHole)).toBe(true);
+        expect(it.send('wheel', inHole)).toBe(true); // the code area scrolls
+        it.pressOn = 'block';
+        expect(it.send('mousedown', inHole)).toBe(false);
         expect(it.send('mousemove', inHole)).toBe(false);
+        it.send('mouseup', inHole);
+        expect(it.send('keydown', inHole)).toBe(false);
+        it.inCode = false;
+        expect(it.send('wheel', {x: 700, y: 50})).toBe(false);
         // the wiring: guide.js tells the gate what the press began on
         const guide = fs.readFileSync(path.join(__dirname, '../../../src/components/kishufiya-guide/guide.js'), 'utf8');
         expect(guide).toContain('pressOn: pressKindOf(e.target,');

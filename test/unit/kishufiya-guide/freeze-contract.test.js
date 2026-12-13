@@ -5,7 +5,7 @@
 import {readFileSync} from 'fs';
 import {createHash} from 'crypto';
 import {join} from 'path';
-import {FROZEN_EVENTS, blockedInFreeze, lockCueAt, pressKindOf} from '../../../src/components/kishufiya-guide/freeze-gate.js';
+import {FROZEN_EVENTS, blockedInFreeze, lockCueAt, pressKindOf, isViewControl} from '../../../src/components/kishufiya-guide/freeze-gate.js';
 import {isPick, pressOn} from '../../../src/components/kishufiya-guide/pick-press.js';
 import {DRAG_THRESHOLD_PX} from '../../../src/components/kishufiya-guide/child-hand.js';
 
@@ -17,7 +17,18 @@ const OUTSIDE = {x: 700, y: 50};
 const HOLES = [{left: 100, top: 100, right: 400, bottom: 400}];
 
 // the platform's expected hash of the shared file (platform src/lib/lesson/conductor/freeze-contract.test.ts holds the same string)
-const FREEZE_CASES_SHA256 = '16c4d4f46f271debf92144d61639385d628655bc79515ae2eaf4778928e97a33';
+const FREEZE_CASES_SHA256 = '07d7586203583f0460e0330fb1a6c8f6f2dd364fee1a83ec20dfa4a839d0f750';
+
+// what the editor's page tells the gate about one case: the facts of the event, never the decision
+const whereOf = one => ({
+    point: one.where === 'hole' ? HOLE : OUTSIDE,
+    holes: HOLES,
+    inNotOpen: false,
+    panning: one.pressOn === 'background',
+    pressOn: one.pressOn || 'other',
+    inCode: Boolean(one.inCode),
+    view: one.pressOn === 'view'
+});
 
 describe('freeze contract', () => {
     test('this copy of the cases file is the platform\'s (sha256 of its LF bytes)', () => {
@@ -36,8 +47,7 @@ describe('freeze contract', () => {
         expect(contract.cases.length).toBeGreaterThanOrEqual(15);
         for (const one of contract.cases) {
             const frozen = one.freeze === 'off' ? null : {spotlight: one.freeze === 'question'};
-            const where = {point: one.where === 'hole' ? HOLE : OUTSIDE, holes: HOLES, inNotOpen: false, panning: one.pressOn === 'background'};
-            expect([one.name, blockedInFreeze(frozen, one.event, where)]).toEqual([one.name, one.blocked]);
+            expect([one.name, blockedInFreeze(frozen, one.event, whereOf(one))]).toEqual([one.name, one.blocked]);
         }
     });
 
@@ -45,8 +55,7 @@ describe('freeze contract', () => {
         expect(contract.lockCueCases.length).toBeGreaterThanOrEqual(8);
         for (const one of contract.lockCueCases) {
             const frozen = one.freeze === 'off' ? null : {spotlight: one.freeze === 'question'};
-            const where = {point: one.where === 'hole' ? HOLE : OUTSIDE, holes: HOLES, inNotOpen: false, panning: false};
-            expect([one.name, lockCueAt(frozen, one.event, where)]).toEqual([one.name, one.cue]);
+            expect([one.name, lockCueAt(frozen, one.event, {...whereOf(one), panning: false})]).toEqual([one.name, one.cue]);
         }
         const dir = join(__dirname, '../../../src/components/kishufiya-guide/');
         const css = readFileSync(`${dir}guide.css`, 'utf8');
@@ -67,6 +76,18 @@ describe('freeze contract', () => {
         expect(pressKindOf(onBackground, true)).toBe('background');
         expect(pressKindOf(onBackground, false)).toBe('other');
         expect(pressKindOf(null, true)).toBe('other');
+    });
+
+    test('a view control is a zoom control or the clean-up item of the context menu, and nothing else', () => {
+        const target = selectors => ({closest: selector => (selectors.includes(selector) ? {textContent: ' Clean up Blocks '} : null)});
+        expect(isViewControl(target(['.blocklyZoom']), 'Clean up Blocks')).toBe(true);
+        const item = ({closest: selector => (selector === '.blocklyContextMenu .goog-menuitem' ? {textContent: ' Clean up Blocks '} : null)});
+        expect(isViewControl(item, 'Clean up Blocks')).toBe(true);
+        const other = ({closest: selector => (selector === '.blocklyContextMenu .goog-menuitem' ? {textContent: 'Delete 3 Blocks'} : null)});
+        expect(isViewControl(other, 'Clean up Blocks')).toBe(false); // undo, redo, delete of the same menu stay stopped
+        expect(isViewControl(item, null)).toBe(false); // the editor does not know the word: nothing passes
+        expect(isViewControl(target([]), 'Clean up Blocks')).toBe(false);
+        expect(isViewControl(null, 'Clean up Blocks')).toBe(false);
     });
 
     test('every pick case is what the pick gives', () => {

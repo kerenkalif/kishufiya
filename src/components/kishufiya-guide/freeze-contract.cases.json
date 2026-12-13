@@ -1,6 +1,6 @@
 {
-  "contract": "freeze-contract cases v1 - what an editor does with its input while the base has frozen it (platform SPEC-editor-base section 3.2, the `freeze` and `pick` messages). The same file, byte for byte, in kishufiya, kishufonet and the platform: an editor's FROZEN_EVENTS, its moving events and its open-area rule are read from here, never listed a second time. A behaviour is changed in this file.",
-  "version": 1,
+  "contract": "freeze-contract cases v2 - what an editor does with its input while the base has frozen it (platform SPEC-editor-base section 3.2, the `freeze` and `pick` messages). The same file, byte for byte, in kishufiya, kishufonet and the platform: an editor's FROZEN_EVENTS, its moving events and its open-area rule are read from here, never listed a second time. A behaviour is changed in this file.",
+  "version": 2,
   "frozen": [
     "pointerdown", "pointermove", "pointerup", "pointercancel",
     "mousedown", "mousemove", "mouseup", "click", "dblclick", "contextmenu",
@@ -33,6 +33,14 @@
     "dragBlocks": "blocked",
     "dragCodeBackground": "passes"
   },
+  "view": {
+    "rule": "viewing passes in EVERY freeze, with a question or without (Keren 13.12): the code area scrolls (the wheel in the code area, the scroll bar, a pan of the code background; touch included), the code area's zoom controls (+, -, =) work, and the code area's context menu opens and its clean-up item ('ארגן בלוקים') works. Everything that changes the code stays stopped: a block, a tile or any other press, the keyboard, a drag, and every other item of that menu (undo, redo, delete)",
+    "pressOn": "'view' is a press on one of those controls, read at each event from its target: the zoom controls, or the clean-up item of the open context menu (the editor matches the item by what it does, never by its position); only a press, a lift and a click there pass, never a move",
+    "scrollEvents": ["wheel"],
+    "viewControls": ["zoom in", "zoom out", "zoom reset", "clean up blocks (the context menu item)"],
+    "never": ["keyboard (so also the zoom keys)", "any other item of the context menu", "a move or dragstart after a press on a block, a tile or a control"],
+    "inCode": "a case field: the point is in the code area, in any freeze (in a question the code area is also a hole)"
+  },
   "click": {
     "runsScript": false,
     "why": "a click on a block in any freeze, with a question or without, never runs the script"
@@ -47,8 +55,24 @@
   },
   "cases": [
     { "name": "frozen, no question: a press on anything is stopped", "freeze": "frozen", "event": "mousedown", "where": "hole", "blocked": true },
-    { "name": "frozen, no question: a pan of the code background is stopped", "freeze": "frozen", "event": "mousemove", "where": "hole", "pressOn": "background", "blocked": true },
-    { "name": "frozen, no question: the wheel is stopped", "freeze": "frozen", "event": "wheel", "where": "hole", "blocked": true },
+    { "name": "frozen, no question: a pan of the code background passes", "freeze": "frozen", "event": "mousemove", "where": "outside", "inCode": true, "pressOn": "background", "blocked": false },
+    { "name": "frozen, no question: a pan of the code background passes (touch)", "freeze": "frozen", "event": "touchmove", "where": "outside", "inCode": true, "pressOn": "background", "blocked": false },
+    { "name": "frozen, no question: a press on the code background passes (a pan may begin)", "freeze": "frozen", "event": "mousedown", "where": "outside", "inCode": true, "pressOn": "background", "blocked": false },
+    { "name": "frozen, no question: the lift that ends a pan passes", "freeze": "frozen", "event": "mouseup", "where": "outside", "inCode": true, "pressOn": "background", "blocked": false },
+    { "name": "frozen, no question: the context menu of the code background opens", "freeze": "frozen", "event": "contextmenu", "where": "outside", "inCode": true, "pressOn": "background", "blocked": false },
+    { "name": "frozen, no question: a press on a block is stopped", "freeze": "frozen", "event": "mousedown", "where": "outside", "inCode": true, "pressOn": "block", "blocked": true },
+    { "name": "frozen, no question: a click on a block is stopped (it never runs it)", "freeze": "frozen", "event": "click", "where": "outside", "inCode": true, "pressOn": "block", "blocked": true },
+    { "name": "frozen, no question: the context menu of a block is stopped", "freeze": "frozen", "event": "contextmenu", "where": "outside", "inCode": true, "pressOn": "block", "blocked": true },
+    { "name": "frozen, no question: a drag start is stopped, also after a press on the background", "freeze": "frozen", "event": "dragstart", "where": "outside", "inCode": true, "pressOn": "background", "blocked": true },
+    { "name": "frozen, no question: the wheel in the code area passes (scroll)", "freeze": "frozen", "event": "wheel", "where": "outside", "inCode": true, "blocked": false },
+    { "name": "frozen, no question: the wheel outside the code area is stopped", "freeze": "frozen", "event": "wheel", "where": "outside", "blocked": true },
+    { "name": "frozen, no question: a press on a view control (zoom, clean up) passes", "freeze": "frozen", "event": "mousedown", "where": "outside", "pressOn": "view", "blocked": false },
+    { "name": "frozen, no question: a touch on a view control passes", "freeze": "frozen", "event": "touchstart", "where": "outside", "pressOn": "view", "blocked": false },
+    { "name": "frozen, no question: a lift on a view control passes", "freeze": "frozen", "event": "mouseup", "where": "outside", "pressOn": "view", "blocked": false },
+    { "name": "frozen, no question: a click on a view control passes", "freeze": "frozen", "event": "click", "where": "outside", "pressOn": "view", "blocked": false },
+    { "name": "frozen, no question: a move after a press on a view control is stopped", "freeze": "frozen", "event": "mousemove", "where": "outside", "pressOn": "view", "blocked": true },
+    { "name": "frozen, no question: the keyboard on a view control is stopped (no zoom keys)", "freeze": "frozen", "event": "keydown", "where": "outside", "pressOn": "view", "blocked": true },
+    { "name": "frozen, no question: a press on any other item (a tile, a menu item that deletes) is stopped", "freeze": "frozen", "event": "mouseup", "where": "outside", "pressOn": "other", "blocked": true },
     { "name": "frozen, no question: a click is stopped", "freeze": "frozen", "event": "click", "where": "outside", "blocked": true },
     { "name": "frozen: the keyboard is stopped", "freeze": "frozen", "event": "keydown", "where": "outside", "blocked": true },
     { "name": "question: a press in a hole passes", "freeze": "question", "event": "mousedown", "where": "hole", "blocked": false },
@@ -70,6 +94,8 @@
     { "name": "question: dragstart in a hole is stopped", "freeze": "question", "event": "dragstart", "where": "hole", "pressOn": "block", "blocked": true },
     { "name": "question: the keyboard in a hole is stopped", "freeze": "question", "event": "keydown", "where": "hole", "blocked": true },
     { "name": "question: a drop in a hole is stopped", "freeze": "question", "event": "drop", "where": "hole", "blocked": true },
+    { "name": "question: a press on a view control passes", "freeze": "question", "event": "mousedown", "where": "outside", "pressOn": "view", "blocked": false },
+    { "name": "question: a click on a view control passes", "freeze": "question", "event": "click", "where": "outside", "pressOn": "view", "blocked": false },
     { "name": "off: nothing is stopped", "freeze": "off", "event": "keydown", "where": "outside", "blocked": false },
     { "name": "off: a drag goes on", "freeze": "off", "event": "mousemove", "where": "hole", "blocked": false }
   ],
@@ -77,6 +103,9 @@
     { "name": "frozen, no question: a mouse press shows the lock", "freeze": "frozen", "event": "mousedown", "where": "outside", "cue": true },
     { "name": "frozen, no question: a touch press shows the lock", "freeze": "frozen", "event": "touchstart", "where": "outside", "cue": true },
     { "name": "frozen, no question: a pointer press shows the lock", "freeze": "frozen", "event": "pointerdown", "where": "hole", "cue": true },
+    { "name": "frozen, no question: a press on a block shows the lock", "freeze": "frozen", "event": "mousedown", "where": "outside", "inCode": true, "pressOn": "block", "cue": true },
+    { "name": "frozen, no question: a press on the code background passes and shows no lock", "freeze": "frozen", "event": "mousedown", "where": "outside", "inCode": true, "pressOn": "background", "cue": false },
+    { "name": "frozen, no question: a press on a view control passes and shows no lock", "freeze": "frozen", "event": "mousedown", "where": "outside", "pressOn": "view", "cue": false },
     { "name": "question: a press outside the holes shows the lock", "freeze": "question", "event": "mousedown", "where": "outside", "cue": true },
     { "name": "question: a press in a hole passes and shows no lock", "freeze": "question", "event": "mousedown", "where": "hole", "cue": false },
     { "name": "frozen: a move shows no lock", "freeze": "frozen", "event": "mousemove", "where": "outside", "cue": false },
