@@ -242,7 +242,7 @@ import {installFreezeGate, pointOf, endDragForFreeze, pressKindOf, isViewControl
 import {letGoOfLift, letGoOfAll} from './freeze-release.js';
 import {dragSurfaceHeld, putDragSurfacesBack} from './drag-surface.js';
 import {dragHand, rememberDrag, isPaletteDragger} from './drag-hand.js';
-import {lockOf, startDrag, vetoes, refusedAtEnd} from './snap-only.js';
+import {lockOf, startDrag, vetoes, refusedAtEnd, bothInstalled} from './snap-only.js';
 import {drawnBoxes, TOLD_HATS, GHOST_ROW, attachOf, dropBox, focusGame, forwardedKey, gameHeard, gameKey, gameState, keyReadNow,
     missingStep, passingBy, tidyStep, pointerPlace, pressingBroadcast, ranUnder, ringInScreen, scriptInView,
     scriptRan, scriptRing, mayRescroll, nextViewClock, viewSignature, reserveOf, reserveMetrics, codeAreaMessage, typing, typingOf, keptTyping, endEdit}
@@ -1382,7 +1382,13 @@ const watchSnapOnly = SB => {
     return true;
 };
 // Installed now if it can be (idempotent): the editor's caps ask this before they say 'snap-only'.
-export const snapOnlyInstalled = () => Boolean(window.ScratchBlocks) && watchSnapOnly(window.ScratchBlocks);
+// Said only when BOTH halves are in place: the veto (watchSnapOnly) and the drag watch (watchDrags) that reads the lock at each drag start;
+// a veto with no drag watch would never lock anything, and the platform would send a lock nobody holds.
+export const dragsWatched = SB => Boolean(SB && SB.BlockDragger && SB.BlockDragger.prototype && SB.BlockDragger.prototype.kishufiyaGuide);
+export const snapOnlyInstalled = () => {
+    const SB = window.ScratchBlocks;
+    return Boolean(SB) && bothInstalled(watchSnapOnly(SB), dragsWatched(SB));
+};
 
 // Is there a block of this kind in a sprite's code (anywhere, not only the open sprite's)? From the
 // VM's blocks: a block's parent holds it in an input (it is inside the parent) unless the block is

@@ -8,7 +8,7 @@ import {readFileSync} from 'fs';
 import {createHash} from 'crypto';
 import {join} from 'path';
 import {
-    SNAP_ONLY_CAPS, snapOnlyCaps, withSnapOnlyCap, lockOf, isLocked, refuses, hangAfter, startDrag, vetoes, refusedAtEnd
+    SNAP_ONLY_CAPS, snapOnlyCaps, bothInstalled, withSnapOnlyCap, lockOf, isLocked, refuses, hangAfter, startDrag, vetoes, refusedAtEnd
 } from '../../../src/components/kishufiya-guide/snap-only.js';
 
 const file = join(__dirname, '../../../src/components/kishufiya-guide/snap-only.cases.json');
@@ -251,5 +251,15 @@ describe('caps', () => {
         expect(withSnapOnlyCap(welcome, false)).toBe(welcome);
         expect(snapOnlyCaps(false)).toEqual([]);
         expect(snapOnlyCaps(true)).toEqual(['snap-only']);
+    });
+    test('the cap needs the veto AND the drag watch: the veto alone (watchDrags not installed) says no cap', () => {
+        expect(snapOnlyCaps(bothInstalled(true, false))).toEqual([]);
+        expect(snapOnlyCaps(bothInstalled(false, true))).toEqual([]);
+        expect(snapOnlyCaps(bothInstalled(true, true))).toEqual(['snap-only']);
+    });
+    test('guide.js says the cap through bothInstalled, with the drag watch read from the dragger prototype', () => {
+        const src = readFileSync(join(__dirname, '../../../src/components/kishufiya-guide/guide.js'), 'utf8');
+        expect(src).toMatch(/bothInstalled\(watchSnapOnly\(SB\), dragsWatched\(SB\)\)/);
+        expect(src).toMatch(/SB\.BlockDragger\.prototype\.kishufiyaGuide/);
     });
 });

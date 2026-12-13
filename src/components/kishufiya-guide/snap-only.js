@@ -16,6 +16,9 @@ export const SNAP_ONLY_CAPS = Object.freeze(['snap-only']);
 
 // `installed`: the veto is really in place (guide.js snapOnlyInstalled). A cap said without the veto would send the page a lock this
 // editor never enforces, and the page would say "refused" about nothing.
+// The cap is said only when the veto AND the drag watch (guide.js watchDrags, which reads the lock at each drag start) are both installed:
+// a fact for each, the cap is their conjunction.
+export const bothInstalled = (vetoInstalled, dragsInstalled) => vetoInstalled === true && dragsInstalled === true;
 export const snapOnlyCaps = installed => (installed ? SNAP_ONLY_CAPS : []);
 
 export const withSnapOnlyCap = (message, installed = true) => {
