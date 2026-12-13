@@ -1349,7 +1349,8 @@ const watchDrags = () => {
 
 // SNAP-ONLY-TARGET (snap-only.js). The lock of the drag in the hand: the guide said snapOnly, and the guide's own resolver (targets.js
 // resolve, the one that draws the red outline) found the block it marks and the block it is to hang on. Read once, when the drag
-// starts, and asked again at each search whether it is still that guide's. null: nothing is refused (fail open).
+// starts, and asked again at each search whether it is still that guide's. null: nothing is refused (fail open: a guide whose drop the
+// resolver cannot find, for example an anchor scrolled out of view, locks nothing rather than lock the child out).
 let snapDrag = null;
 const snapDragOf = dragger => {
     const guide = state.guide;
@@ -1365,9 +1366,11 @@ const snapDragOf = dragger => {
 
 // The veto: scratch-blocks asks every candidate connection through isConnectionAllowed; the original answers first, and only an
 // allowed one can be refused here, before anything is connected (the block is never connected and taken back).
+// Returns whether the veto is in place (the cap 'snap-only' is said only then).
 const watchSnapOnly = SB => {
     const proto = SB.RenderedConnection && SB.RenderedConnection.prototype;
-    if (!proto || proto.kishufiyaSnapOnly) return;
+    if (!proto || typeof proto.isConnectionAllowed !== 'function') return false;
+    if (proto.kishufiyaSnapOnly) return true;
     const isConnectionAllowed = proto.isConnectionAllowed;
     proto.isConnectionAllowed = function (...args) {
         const allowed = isConnectionAllowed.apply(this, args);
@@ -1376,7 +1379,10 @@ const watchSnapOnly = SB => {
         return !vetoes(snapDrag, this, args[0], same);
     };
     proto.kishufiyaSnapOnly = true;
+    return true;
 };
+// Installed now if it can be (idempotent): the editor's caps ask this before they say 'snap-only'.
+export const snapOnlyInstalled = () => Boolean(window.ScratchBlocks) && watchSnapOnly(window.ScratchBlocks);
 
 // Is there a block of this kind in a sprite's code (anywhere, not only the open sprite's)? From the
 // VM's blocks: a block's parent holds it in an input (it is inside the parent) unless the block is
@@ -1524,6 +1530,7 @@ const handleSaid = msg => {
         setNameAsk({clear: true});
         state.guide = null;
         state.snapOnlyGuide = null;
+        snapDrag = null; // a drag in the hand when the guide went has no lock
         setLibraryStep(false);
         document.body.removeAttribute(LIBRARY_OPENS);
         break;

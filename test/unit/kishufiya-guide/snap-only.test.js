@@ -8,7 +8,7 @@ import {readFileSync} from 'fs';
 import {createHash} from 'crypto';
 import {join} from 'path';
 import {
-    SNAP_ONLY_CAPS, withSnapOnlyCap, lockOf, isLocked, refuses, hangAfter, startDrag, vetoes, refusedAtEnd
+    SNAP_ONLY_CAPS, snapOnlyCaps, withSnapOnlyCap, lockOf, isLocked, refuses, hangAfter, startDrag, vetoes, refusedAtEnd
 } from '../../../src/components/kishufiya-guide/snap-only.js';
 
 const file = join(__dirname, '../../../src/components/kishufiya-guide/snap-only.cases.json');
@@ -217,6 +217,27 @@ describe('the veto', () => {
     });
 });
 
+describe('the end of a drag', () => {
+    test('a block thrown away on the palette (gone from the workspace) is not "refused"', () => {
+        const mine = mk('m');
+        const drag = dragOf(mine);
+        search(drag, mine.previousConnection, [b.nextConnection]);
+        expect(drag.vetoed).toBe(true);
+        mine.workspace = {getBlockById: () => null};
+        expect(refusedAtEnd(drag)).toBe(false);
+        mine.workspace = {getBlockById: id => (id === mine.id ? mine : null)};
+        expect(refusedAtEnd(drag)).toBe(true);
+        mine.disposed = true;
+        expect(refusedAtEnd(drag)).toBe(false);
+    });
+    test('a disposed block of an old drag vetoes nothing', () => {
+        const mine = mk('m');
+        const drag = dragOf(mine);
+        mine.disposed = true;
+        expect(search(drag, mine.previousConnection, [b.nextConnection])).toBe(b.nextConnection);
+    });
+});
+
 describe('caps', () => {
     test('caps say snap-only, on the welcome, once, and on no other message', () => {
         expect(SNAP_ONLY_CAPS).toEqual(['snap-only']);
@@ -224,5 +245,11 @@ describe('caps', () => {
         expect(withSnapOnlyCap(welcome).caps).toEqual(['session', 'snap-only']);
         expect(withSnapOnlyCap(withSnapOnlyCap(welcome)).caps.filter(c => c === 'snap-only')).toHaveLength(1);
         expect(withSnapOnlyCap({type: 'other', caps: []})).toEqual({type: 'other', caps: []});
+    });
+    test('the cap is not said when the veto is not installed', () => {
+        const welcome = {type: 'engine-welcome', caps: ['session'], session: 1};
+        expect(withSnapOnlyCap(welcome, false)).toBe(welcome);
+        expect(snapOnlyCaps(false)).toEqual([]);
+        expect(snapOnlyCaps(true)).toEqual(['snap-only']);
     });
 });

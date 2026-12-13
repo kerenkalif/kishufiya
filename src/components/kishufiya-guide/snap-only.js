@@ -14,8 +14,12 @@
 // shared session contract: a page that never hears it is never sent `snapOnly`.
 export const SNAP_ONLY_CAPS = Object.freeze(['snap-only']);
 
-export const withSnapOnlyCap = message => {
-    if (!message || message.type !== 'engine-welcome' || !Array.isArray(message.caps)) return message;
+// `installed`: the veto is really in place (guide.js snapOnlyInstalled). A cap said without the veto would send the page a lock this
+// editor never enforces, and the page would say "refused" about nothing.
+export const snapOnlyCaps = installed => (installed ? SNAP_ONLY_CAPS : []);
+
+export const withSnapOnlyCap = (message, installed = true) => {
+    if (!installed || !message || message.type !== 'engine-welcome' || !Array.isArray(message.caps)) return message;
     return {...message, caps: [...message.caps, ...SNAP_ONLY_CAPS.filter(cap => !message.caps.includes(cap))]};
 };
 
@@ -104,7 +108,7 @@ export const startDrag = (top, guide, lock, fromPalette, guideId) => {
 // One question of the wrapped isConnectionAllowed: should this connection be refused (the original allowed it)? `stillGuide`: the
 // guide this lock was made for is still the editor's guide (a cleared guide, a new one or a new session: no lock).
 export const vetoes = (drag, local, candidate, stillGuide) => {
-    if (!drag || !stillGuide || !local || !local.sourceBlock_) return false;
+    if (!drag || !stillGuide || !local || !local.sourceBlock_ || drag.top.disposed) return false;
     if (local.sourceBlock_.getRootBlock() !== drag.top) return false;
     const locked = isLocked(drag.guide, drag.dragged);
     if (!refuses(drag.lock, {locked, hang: hangAfter(local, candidate)})) return false;
@@ -112,5 +116,11 @@ export const vetoes = (drag, local, candidate, stillGuide) => {
     return true;
 };
 
-// The drag ended: it was refused iff the last connection search noted a veto and the top block ended on nothing
-export const refusedAtEnd = drag => Boolean(drag) && drag.vetoed === true && !drag.top.getParent();
+// The drag ended: it was refused iff the last connection search noted a veto and the top block ended on nothing, still in the code (a
+// block thrown away on the palette is gone, not refused: it says nothing)
+const stillInCode = top => {
+    if (top.disposed) return false;
+    const ws = top.workspace;
+    return !(ws && typeof ws.getBlockById === 'function') || Boolean(ws.getBlockById(top.id));
+};
+export const refusedAtEnd = drag => Boolean(drag) && drag.vetoed === true && !drag.top.getParent() && stillInCode(drag.top);

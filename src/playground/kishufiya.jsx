@@ -77,7 +77,7 @@ import FullScreenLayer from '../components/kishufiya-layer/full-screen-layer.jsx
 import MyGames from '../components/kishufiya-my-games/my-games.jsx';
 import {setChrome, setChromeSender} from '../components/kishufiya-chrome/chrome.jsx';
 import {Theme} from '../lib/themes';
-import {attachGuide, handleGuide, setPickedHandler, setRestoreHandler} from '../components/kishufiya-guide/guide.js';
+import {attachGuide, handleGuide, setPickedHandler, setRestoreHandler, snapOnlyInstalled} from '../components/kishufiya-guide/guide.js';
 import {watchCostume} from '../components/kishufiya-guide/costume-watch.js';
 import {watchCopies} from '../components/kishufiya-guide/copy-stamp.js';
 import getCostumeUrl from '../lib/get-costume-url';
@@ -88,7 +88,7 @@ import {projectReplies, ADD_DEADLINE_MS} from '../components/kishufiya-guide/pro
 import {
     runRestore, changeHold, withRestoreCap, RESTORE_CAPS
 } from '../components/kishufiya-guide/restore.js';
-import {withSnapOnlyCap, SNAP_ONLY_CAPS} from '../components/kishufiya-guide/snap-only.js';
+import {withSnapOnlyCap, snapOnlyCaps} from '../components/kishufiya-guide/snap-only.js';
 import {carriedNow, dialogBox} from '../components/kishufiya-guide/rects-dom.js';
 import {attachCloud, readCloud} from '../lib/kishufiya-cloud.js';
 import {setMenus} from '../lib/kishufiya-menus.js';
@@ -268,7 +268,7 @@ const fromLesson = msg => {
     if (msg.type === 'project-please') {
         replies.asked(msg.nonce);
         sendProject(true, typeof msg.nonce === 'undefined' || msg.nonce === null);
-    } else handleGuide(msg, answer => post({kishufiya: 'to-lesson', msg: withSnapOnlyCap(withRestoreCap(answer))}));
+    } else handleGuide(msg, answer => post({kishufiya: 'to-lesson', msg: withSnapOnlyCap(withRestoreCap(answer), snapOnlyInstalled())}));
 };
 
 // The sprites' stage order as the last load or save had it: a click on "העבר לשכבה ה" changes it without the VM
@@ -291,7 +291,8 @@ markedChanged = markChanged;
 let loading = false;
 loadingNow = () => loading;
 
-const READY_CAPS = [...CAPS, ...RESTORE_CAPS, ...SNAP_ONLY_CAPS];
+// 'snap-only' only when the veto is really installed (guide.js snapOnlyInstalled), asked when the message is made
+const readyCaps = () => [...CAPS, ...RESTORE_CAPS, ...snapOnlyCaps(snapOnlyInstalled())];
 const load = async (url, title, lesson, id, menus, undoBar) => {
     setLibraryLesson(lesson);
     setMenus(menus, Boolean(lesson), undoBar);
@@ -322,7 +323,7 @@ const load = async (url, title, lesson, id, menus, undoBar) => {
         post({kishufiya: 'loaded'});
         // and to the page beside it: what it sent before the game was in never arrived (the guide, a freeze)
         // caps: what this build knows of the layered engine's protocol (session.js)
-        post({kishufiya: 'to-lesson', msg: editorReadyMessage(READY_CAPS)});
+        post({kishufiya: 'to-lesson', msg: editorReadyMessage(readyCaps())});
         toldFull = false; // the page that hears 'editor-ready' knows nothing yet: once more if the stage is full-screen now
         tellStageMode();
         toldOwn = null; // the same: a page that loads anew hears it once
