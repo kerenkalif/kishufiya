@@ -91,7 +91,8 @@ const UI = {
     'add-backdrop': '[class*="stage-selector_add-button_"]',
     // the "add extension" button at the palette's bottom-left (gui.jsx extension-button); the extension's tile is then a library item
     'add-extension': '[class*="gui_extension-button_"]',
-    'stage-tile': '[class*="stage-selector_stage-selector_"]',
+    // the tile's own pressable part (header + thumbnail, stage-selector.jsx data-guide): not the whole box, which also holds the add-backdrop button
+    'stage-tile': '[data-guide="stage-tile"]',
     'stage': '[class*="stage_stage_"]',
     'sprite-info': '[class*="sprite-info_sprite-info_"]',
     'code-tab': '[class*="gui_tab-list_"] > li:nth-child(1)',

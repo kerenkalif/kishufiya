@@ -71,6 +71,11 @@ const StageSelector = props => {
             onMouseLeave={onMouseLeave}
             {...componentProps}
         >
+            {/* the lesson's guide rings and counts presses on this part only (targets.js 'stage-tile'), not on the add-backdrop button below */}
+            <div
+                className={styles.pressablePart}
+                data-guide="stage-tile"
+            >
             <div className={styles.header}>
                 <div className={styles.headerTitle}>
                     <FormattedMessage
@@ -87,6 +92,7 @@ const StageSelector = props => {
                     draggable={false}
                 />
             ) : null}
+            </div>
             <div className={styles.label}>
                 <FormattedMessage
                     defaultMessage="Backdrops"

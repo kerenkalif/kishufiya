@@ -34,6 +34,13 @@ $header-height: calc($stage-menu-height - 2px);
     border-color: $looks-secondary;
 }
 
+.pressable-part {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 100%;
+}
+
 .header {
     display: flex;
     flex-direction: column;
