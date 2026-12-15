@@ -39,6 +39,7 @@ const Selector = props => {
         newButtonSection = (
             <Box className={styles.newButtons}>
                 <ActionMenu
+                    guide="add-asset"
                     img={img}
                     moreButtons={moreButtons}
                     title={title}

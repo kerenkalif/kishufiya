@@ -106,6 +106,7 @@ class ActionMenu extends React.Component {
             title: mainTitle,
             moreButtons,
             tooltipPlace,
+            guide,
             onClick
         } = this.props;
 
@@ -123,6 +124,7 @@ class ActionMenu extends React.Component {
                     aria-label={mainTitle}
                     className={classNames(styles.button, styles.mainButton)}
                     data-for={this.mainTooltipId}
+                    data-guide={guide}
                     data-tip={mainTitle}
                     ref={this.setButtonRef}
                     onClick={this.clickDelayer(onClick)}
@@ -192,6 +194,7 @@ class ActionMenu extends React.Component {
 
 ActionMenu.propTypes = {
     className: PropTypes.string,
+    guide: PropTypes.string, // Optional, the guide's mark on the main button (data-guide)
     img: PropTypes.string,
     moreButtons: PropTypes.arrayOf(PropTypes.shape({
         img: PropTypes.string,

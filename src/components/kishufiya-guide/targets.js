@@ -27,6 +27,7 @@
 //                                              this rings the block itself, with the arrow
 //   {category: id}                             a category of the palette (motion, looks, control, ...)
 //   {ui: name}                                 a part of the editor, see UI below
+//   {ui: 'add-asset'}                          the add button of the open costumes / sounds tab (the library's opener)
 //                                              the sprite info's fields (sprite-name, -x, -y, -size, -direction, -visible):
 //                                              missing 'pane-hidden' while the pane is folded away or not drawn (decision 65)
 //   {sprite: name}                             a sprite's tile in the sprite list; with a block, a category
@@ -98,6 +99,10 @@ const UI = {
     'code-tab': '[class*="gui_tab-list_"] > li:nth-child(1)',
     'costumes-tab': '[class*="gui_tab-list_"] > li:nth-child(2)',
     'sounds-tab': '[class*="gui_tab-list_"] > li:nth-child(3)',
+    // the "add" button (the action menu's main button) of the open costumes / sounds / backdrops tab (asset-panel/selector.jsx
+    // passes data-guide to action-menu.jsx): one asset panel is mounted at a time, so it is that tab's. Not by class: the sprite
+    // and backdrop add buttons are the same component, and the build has no stable class for the panel's own (selector_ is shared)
+    'add-asset': '[data-guide="add-asset"]',
     // the whole list of the open tab's costumes (backdrops) or sounds - one asset panel is mounted at a time -
     // and the sprites beside the stage (platform: a "look" step, SPEC-lesson-flow 3.2.3)
     'costume-list': '[class*="selector_list-area_"]',
