@@ -234,7 +234,7 @@ import {toldOf, drawnBy, locateDrawnBy} from './show-told.js';
 import {setKeptBottom, setKeptTop} from '../../lib/kishufiya-key-bar.js';
 import {thumbFor, makeEditingTeller} from './sprite-thumb.js';
 import {bringIntoView} from './reveal.js';
-import {resolve, tileEnd, paletteEnd, scrollContainer, revealTarget, codeArea, blockAt, surrounding, uiElement, workspace, editorWindow, frameOf, codeScroller, softFound, stageFrame} from './targets.js';
+import {resolve, tileEnd, paletteEnd, scrollContainer, revealTarget, codeArea, blockAt, surrounding, uiElement, workspace, editorWindow, frameOf, codeScroller, softFound, stageFrame, deleteHoles} from './targets.js';
 import {arrowScaleOf, drawnOf, drawPlan, locateMarkFor, louderOn, markColours, NO_MARK, scrollsFor} from './draw-mark.js';
 import {pressTold} from './press-tell.js';
 import {openTabOf, tabToTell} from './tab-fact.js';
@@ -1208,7 +1208,7 @@ const onPointer = e => {
     // whether it counts is the platform's. pointerdown only: it covers mouse, touch and pen (touchstart came as a
     // second)
     if (!state.frozen && e.type === 'pointerdown') {
-        const told = pressTold({named, guide: state.guide, point: e.touches ? e.touches[0] : e});
+        const told = pressTold({named, guide: state.guide, point: e.touches ? e.touches[0] : e, holes: named ? deleteHoles() : []});
         if (told) send(inSession(told, state.guide.ask));
     }
     if (!state.picking) {

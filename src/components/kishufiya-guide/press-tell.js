@@ -12,9 +12,11 @@ const SLACK = 4; // px around the target's rect, as the edge of a button is hit
 // rule: a press anywhere in that rect is told, once per pointerdown (the start of a drag too, as that same press;
 // nothing more is
 // sent when the drag begins).
-export const pressTold = ({named, guide, point}) => {
+// `holes`: boxes inside the rect that are another control, never the target (the delete x on a tile's corner): a press there is not told.
+export const pressTold = ({named, guide, point, holes = []}) => {
     if (!named || !guide || !point) return null;
     const {rect} = named;
+    if (holes.some(h => point.clientX >= h.left && point.clientX <= h.right && point.clientY >= h.top && point.clientY <= h.bottom)) return null;
     const inside = point.clientX >= rect.left - SLACK && point.clientX <= rect.right + SLACK &&
         point.clientY >= rect.top - SLACK && point.clientY <= rect.bottom + SLACK;
     if (!inside) return null;

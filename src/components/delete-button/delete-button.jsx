@@ -22,6 +22,7 @@ const DeleteButton = props => (
             styles.deleteButton,
             props.className
         )}
+        data-guide="tile-delete"
         role="button"
         tabIndex={props.tabIndex}
         onClick={props.onClick}

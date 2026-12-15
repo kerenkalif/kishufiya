@@ -130,6 +130,9 @@ export const TAB_OF_LIST = {'costume-list': 'costumes-tab', 'costume-tile': 'cos
 // The sprite info pane's parts: when the pane is collapsed or not drawn, they are missing 'pane-hidden' (not 'ui').
 const PANE_FIELDS = new Set(['sprite-name', 'sprite-x', 'sprite-y', 'sprite-size', 'sprite-direction', 'sprite-visible']);
 export const isPaneField = name => PANE_FIELDS.has(name);
+// The delete x of a selected sprite, costume or sound tile (delete-button.jsx data-guide): it sits on the tile's corner, inside the
+// tile's box, and is never the step's press - a press on it is not told as a press of the tile (press-tell.js `holes`).
+export const deleteHoles = () => Array.from(document.querySelectorAll('[data-guide="tile-delete"]')).map(rectOf).filter(Boolean);
 export const uiElement = name => (UI[name] ? document.querySelector(UI[name]) : null);
 // The words that say what a box to type in is (the "y" over the sprite's y number; "Variable name" over the new variable's box):
 // the page keeps its bubble off them too (guide-at `label`, bubble-marks.ts). Two shapes in the editor: the box inside a <label>
