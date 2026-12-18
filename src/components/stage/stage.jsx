@@ -8,6 +8,7 @@ import Loupe from '../loupe/loupe.jsx';
 import MonitorList from '../../containers/monitor-list.jsx';
 import TargetHighlight from '../../containers/target-highlight.jsx';
 import GreenFlagOverlay from '../../containers/green-flag-overlay.jsx';
+import {coverHidden} from '../../lib/kishufiya-player-cover.js';
 import Question from '../../containers/question.jsx';
 import MicIndicator from '../mic-indicator/mic-indicator.jsx';
 import {STAGE_DISPLAY_SIZES} from '../../lib/layout-constants.js';
@@ -135,8 +136,9 @@ const StageComponent = props => {
                 </Box>
                 {isStarted ? null : (
                     <GreenFlagOverlay
+                        bare={coverHidden()}
                         className={styles.greenFlagOverlay}
-                        wrapperClass={styles.greenFlagOverlayWrapper}
+                        wrapperClass={coverHidden() ? styles.greenFlagOverlayBare : styles.greenFlagOverlayWrapper}
                     />
                 )}
             </Box>

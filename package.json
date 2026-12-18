@@ -32,6 +32,7 @@
     "test:words": "jest test[\\\\/]unit[\\\\/]kishufiya-words",
     "test:ltr": "jest test[\\\\/]unit[\\\\/]kishufiya-ltr-numbers",
     "test:cloud": "jest test[\\\\/]unit[\\\\/]kishufiya-cloud",
+    "test:cover": "jest test[\\\\/]unit[\\\\/]kishufiya-cover",
     "test:smoke": "jest --runInBand test[\\\\/]smoke",
     "watch": "webpack --colors --watch"
   },

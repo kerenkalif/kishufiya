@@ -121,6 +121,17 @@ stage doesn't "spill" out from under its rounded corners. instead, shift these o
     animation-fill-mode: forwards; /* Leave at 0 opacity after animation */
 }
 
+.green-flag-overlay-bare {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: transparent;
+    pointer-events: all;
+    cursor: pointer;
+}
+
 .green-flag-overlay-wrapper {
     width: 100%;
     height: 100%;
