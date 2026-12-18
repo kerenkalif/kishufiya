@@ -16,6 +16,15 @@ class GreenFlagOverlay extends React.Component {
         ]);
     }
 
+    componentDidMount () {
+        // the bare cover (?nocover) draws nothing, so a key starts the game too, like a click
+        if (this.props.bare) window.addEventListener('keydown', this.handleClick);
+    }
+
+    componentWillUnmount () {
+        window.removeEventListener('keydown', this.handleClick);
+    }
+
     handleClick () {
         this.props.vm.start();
         this.props.vm.greenFlag();
@@ -27,6 +36,14 @@ class GreenFlagOverlay extends React.Component {
     }
 
     render () {
+        if (this.props.bare) {
+            return (
+                <Box
+                    className={this.props.wrapperClass}
+                    onClick={this.handleClick}
+                />
+            );
+        }
         return (
             <Box
                 className={this.props.wrapperClass}
@@ -45,6 +62,7 @@ class GreenFlagOverlay extends React.Component {
 }
 
 GreenFlagOverlay.propTypes = {
+    bare: PropTypes.bool,
     className: PropTypes.string,
     vm: PropTypes.instanceOf(VM),
     wrapperClass: PropTypes.string,
