@@ -5,8 +5,8 @@
 // Pure: guide.js hands in the element, the selectors and what the page looks like (the open tab, a sprite under the press).
 import {isPick, pressOn} from './pick-press.js';
 
-// The names a pick-ui may ask (the contract). `category` is not asked; the buttons this editor cannot resolve (add-asset, make-block,
-// block-*) are not here, so they are never named and never asked. `add-page` has no button in this editor.
+// The names a pick-ui may ask (the contract). `category` is not asked; `add-asset` cannot be resolved here, and `make-block` and the
+// block-* dialog parts are resolved (targets.js) but not offered as a pick, so none of them is named or asked. `add-page` has no button.
 export const ASKED_UI = Object.freeze([
     'green-flag', 'stop', 'add-backdrop', 'add-sprite', 'add-extension', 'code-tab', 'costumes-tab', 'sounds-tab', 'library-search',
     'stage', 'stage-tile', 'sprite-list', 'make-variable', 'tidy-blocks', 'costume-list', 'costume-tile', 'sound-list',
