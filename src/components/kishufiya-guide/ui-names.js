@@ -54,19 +54,39 @@ export const uiPickStep = (press, phase, el, point, ctx, viewOnly = false) => {
     return {press, swallow, tell: null};
 };
 
-// The screen rect of every part of the page that has an asked name (what a spotlight opens during a pick-ui): `selectorOf` as above,
-// `root` the document. A part that is not drawn (no size) opens nothing.
-export const askedUiRects = (selectorOf, root = document) => {
+// WHAT IS ON THE SCREEN NOW, as a fact for the page (contract `pickUi.pressable`, message `ui-pressable {names}`) and for the spotlight (the rect of each is a hole while a button is asked: one decision, so a
+// button the page is told can be pressed is a button the gate lets through). A part is on the screen when it is drawn (it has a size), inside the window, in the tab that is open (the lists of the costumes and
+// the sounds share one element), and not behind a window of the editor (a library, a prompt: then only what is inside the window). The palette's "Make a Variable" button has no selector of its own: `ctx.makeVariableRect()`
+// (its rect when the palette shows it, else null; targets.js). ctx: selectorOf, tabOpen, modal() → the open window's element or null, view() → {width, height}, makeVariableRect(). → [{name, rect}]
+const visibleRect = (rect, view) => Boolean(rect && rect.width > 0 && rect.height > 0 && rect.right > 0 && rect.bottom > 0 && rect.left < view.width && rect.top < view.height);
+export const buttonsOnScreen = (ctx, root = document) => {
+    const view = ctx.view();
+    const modal = ctx.modal();
     const out = [];
     for (const name of ASKED_UI) {
-        const css = selectorOf(name);
+        if (LIST_TAB[name] && !ctx.tabOpen(LIST_TAB[name])) continue;
+        const css = ctx.selectorOf(name);
         if (!css) continue;
         for (const el of root.querySelectorAll(css)) {
-            const r = el.getBoundingClientRect();
-            if (r && r.width > 0 && r.height > 0) out.push(r);
+            if (modal && !modal.contains(el)) continue;
+            const rect = el.getBoundingClientRect();
+            if (visibleRect(rect, view)) out.push({name, rect});
         }
     }
+    const make = modal ? null : ctx.makeVariableRect();
+    if (visibleRect(make, view)) out.push({name: 'make-variable', rect: make});
     return out;
+};
+// The names of what is on the screen, once each, in the contract's order: what the page is told (a fact only: the page decides what to ask)
+export const pressableNames = buttons => ASKED_UI.filter(name => buttons.some(button => button.name === name));
+
+// Told on load, on every change, and again now and then (a page that came up later still hears it): the sentence to say now, or null.
+// `last`: {key, ticks} of what was told. → {last, message}
+export const RESEND_TICKS = 10;
+export const pressableToTell = (last, names) => {
+    const key = names.join('|');
+    if (last && last.key === key && last.ticks + 1 < RESEND_TICKS) return {last: {key, ticks: last.ticks + 1}, message: null};
+    return {last: {key, ticks: 0}, message: {type: 'ui-pressable', names: [...names]}};
 };
 
 // What a `pick` message asks: {picking, ui}. `ui` only with `ui: true` and only while on; without it the pick is the block pick as it was.

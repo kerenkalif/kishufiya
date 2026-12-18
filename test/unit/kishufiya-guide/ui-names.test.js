@@ -1,6 +1,6 @@
 // ui-names.js: a pick that asks about a BUTTON (cap 'pick-ui'). A fake element tree stands for the page.
 //   npx jest test/unit/kishufiya-guide/ui-names
-import {nameOfElement, uiPickStep, pickMode, ASKED_UI, withPickUiCap, PICK_UI_CAPS} from '../../../src/components/kishufiya-guide/ui-names.js';
+import {nameOfElement, uiPickStep, pickMode, ASKED_UI, withPickUiCap, PICK_UI_CAPS, buttonsOnScreen, pressableNames, pressableToTell, RESEND_TICKS} from '../../../src/components/kishufiya-guide/ui-names.js';
 
 
 // an element that `matches` the css strings in `marks`, inside `parentElement`
@@ -77,4 +77,43 @@ test('the cap pick-ui is announced on the welcome, once, and on nothing else', (
     expect(withPickUiCap(welcome).caps).toEqual(['session', 'pick-ui']);
     expect(withPickUiCap(withPickUiCap(welcome)).caps).toEqual(['session', 'pick-ui']);
     expect(withPickUiCap({type: 'other'})).toEqual({type: 'other'});
+});
+
+// what is on the screen now: fake elements with a rect, found by css
+const box = (left, top, w = 40, h = 20) => ({left, top, right: left + w, bottom: top + h, width: w, height: h});
+const part = (css, rect, inside = []) => ({css, rect, contains: other => inside.includes(other), getBoundingClientRect: () => rect});
+const rootOf = parts => ({querySelectorAll: css => parts.filter(one => one.css === css)});
+const screen = (over = {}) => ({selectorOf: name => CSS[name] || null, tabOpen: () => true, modal: () => null, view: () => ({width: 800, height: 600}), makeVariableRect: () => null, ...over});
+
+describe('which buttons are on the screen now (the fact the page asks a question from)', () => {
+    test('a part that is drawn, inside the window and in the open tab is on the screen once, in the contract\'s order', () => {
+        const parts = [part(CSS['add-sprite'], box(10, 10)), part(CSS['green-flag'], box(60, 10))];
+        expect(pressableNames(buttonsOnScreen(screen(), rootOf(parts)))).toEqual(['green-flag', 'add-sprite']);
+    });
+    test('a part with no size, outside the window or in another tab is not', () => {
+        const parts = [part(CSS['green-flag'], box(0, 0, 0, 0)), part(CSS['add-sprite'], box(900, 10)), part(CSS['costume-list'], box(10, 10))];
+        expect(buttonsOnScreen(screen({tabOpen: () => false}), rootOf(parts))).toEqual([]);
+        expect(pressableNames(buttonsOnScreen(screen({tabOpen: tab => tab === 'costumes-tab'}), rootOf(parts)))).toEqual(['costume-list']);
+    });
+    test('the palette\'s make-variable button is on the screen only while the palette shows it', () => {
+        expect(pressableNames(buttonsOnScreen(screen({makeVariableRect: () => box(5, 5)}), rootOf([])))).toEqual(['make-variable']);
+        expect(pressableNames(buttonsOnScreen(screen(), rootOf([])))).toEqual([]);
+    });
+    test('behind a window of the editor only what is inside the window can be pressed', () => {
+        const inside = part(CSS['add-sprite'], box(10, 10));
+        const outside = part(CSS['green-flag'], box(60, 10));
+        const modal = {contains: other => other === inside};
+        expect(pressableNames(buttonsOnScreen(screen({modal: () => modal, makeVariableRect: () => box(5, 5)}), rootOf([inside, outside])))).toEqual(['add-sprite']);
+    });
+    test('told on load, on a change, and again after a while, never in between', () => {
+        let step = pressableToTell(null, ['green-flag']);
+        expect(step.message).toEqual({type: 'ui-pressable', names: ['green-flag']});
+        for (let tick = 1; tick < RESEND_TICKS; tick += 1) {
+            step = pressableToTell(step.last, ['green-flag']);
+            expect(step.message).toBeNull();
+        }
+        step = pressableToTell(step.last, ['green-flag']);
+        expect(step.message).not.toBeNull();
+        expect(pressableToTell(step.last, ['green-flag', 'stop']).message.names).toEqual(['green-flag', 'stop']);
+    });
 });
