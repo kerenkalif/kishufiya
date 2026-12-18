@@ -122,9 +122,18 @@ const UI = {
     // the show / hide pair of buttons (both, as the child sees them)
     'sprite-visible': '[data-guide="sprite-visible"]',
     'variable-kept': '[class*="prompt_cloud-option_"]',
+    // the parts of the open "make a block" window (data-guide in custom-procedures.jsx; cap 'my-blocks'); the window's own
+    // labels are the editor's Hebrew: הוסיפו קלט (מספר או טקסט | בוליאני), הוסיפו תווית, הפעלה ללא רענון מסך, ביטול, אישור
+    'block-add-value': '[data-guide="block-add-value"]',
+    'block-add-boolean': '[data-guide="block-add-boolean"]',
+    'block-add-label': '[data-guide="block-add-label"]',
+    'block-warp': '[data-guide="block-warp"]',
+    'block-ok': '[data-guide="block-ok"]',
+    'block-cancel': '[data-guide="block-cancel"]',
     'library-search': '[class*="library_filter-input_"], [class*="filter_filter-input_"]'
 };
 import {bringIntoView} from './reveal.js';
+import {blockPartRect, procOf, protoArgBlock} from './my-blocks.js';
 import {tileEndOf, tilePlace, paletteEndOf} from './value-mark.js';
 import {SCRIPTS_ID, coveredBy, fieldInPane, firstScriptSpot, libraryMissing, samplePoints, scriptsScrollX, scriptsScrollY, scriptsScroller, spriteOnStage, stagePointOf, stagePointOnScreen,
     typing} from './detect.js';
@@ -479,7 +488,8 @@ const tileOf = (vm, name) => {
 // The palette's block a target names (a variable's reporter by its name: all of them are one kind of block)
 const paletteBlockOf = (fws, target) => {
     const ofIt = b => b.type === target.block &&
-        (!target.variable || (b.getField('VARIABLE') && b.getField('VARIABLE').getText() === target.variable));
+        (!target.variable || (b.getField('VARIABLE') && b.getField('VARIABLE').getText() === target.variable)) &&
+        (!target.proc || procOf(b) === target.proc);
     return fws ? fws.getTopBlocks(false).find(ofIt) : null;
 };
 
@@ -522,6 +532,8 @@ const codeBlock = (ws, target, exclude) => {
     let all = ws.getAllBlocks(false).filter(b => b.type === target.block && !b.isShadow() && b.id !== exclude);
     // top: the one in the script that starts with that hat (two forevers: the flag's, not the clone's)
     if (target.top) all = all.filter(b => b.getRootBlock().type === target.top);
+    // proc: of several made blocks, the one with that proccode - the script under its define hat (top: 'procedures_definition'), or the block itself
+    if (target.proc) all = all.filter(b => procOf(target.top === 'procedures_definition' ? b.getRootBlock() : b) === target.proc);
     if (target.inside) {
         const within = all.find(b => surrounding(b).includes(target.inside));
         if (within) return within;
@@ -623,6 +635,28 @@ const fieldOf = (block, name) => {
     };
 };
 
+// A palette button found by its callback (its words are translated): its box when it is in the palette's view; out of the
+// palette's view, its category - as for a block
+const paletteButtonTarget = (callbackKey, category) => {
+    const ws = workspace();
+    const flyout = ws && ws.getFlyout();
+    const create = ws && ws.getButtonCallback && ws.getButtonCallback(callbackKey);
+    const button = flyout && create && (flyout.buttons_ || []).find(one => one.callback_ === create);
+    const rect = button && rectOf(button.svgGroup_);
+    const area = rectOf(flyoutSvg(ws));
+    if (rect && area && rect.top >= area.top && rect.bottom <= area.bottom) return {rect, via: 'ui'};
+    const item = rectOf(document.querySelector(`.scratchCategoryId-${category}`));
+    return item ? {rect: item, via: 'category', category, way: {kind: 'category', name: category}} : {missing: 'ui'};
+};
+
+// A block of the code and where it goes (`to`): the ring on the block and the outline of the place it is let go
+const dropAnswer = (ws, to, block, own) => {
+    const drop = dropPoint(ws, to, block.id);
+    if (drop.offscreen) return {rect: own, via: 'block', block: drop.offscreen};
+    if (!drop.point) return {rect: own, via: 'block', block};
+    return {rect: own, via: 'block', block, drop: drop.point, slot: drop.slot, anchor: drop.anchor};
+};
+
 // → {rect, via, way?} where via says what is pointed at: 'block', 'category', 'ui', 'sprite', 'field', 'script';
 // {offscreen: true, block} for a block of the code out of the code area's view;
 // or {missing: reason} when it is nowhere on the screen.
@@ -637,13 +671,13 @@ export const resolve = (target, vm) => {
     // A sprite's own target while another sprite is open: its tile first. With no such tile a target of
     // the code is missing (a block of that kind in the open sprite is not it); a palette block, a category
     // or a button is shown as it is (a sprite the child named otherwise).
-    const owner = (target.block || target.blockId || target.category || target.ui) && ownerTile(target, vm);
+    const owner = (target.block || target.blockId || target.category || target.ui || target.protoArg) && ownerTile(target, vm);
     if (owner && (owner.rect || !(target.in === 'palette' || target.category || target.ui))) return owner;
     // A target of the code or the palette while the costumes or the sounds are open: the code tab first
     // (a step that drew a costume left the child there, and the next block was "nowhere" - donuts 12.2,
     // 2026-10-26)
     if (target.block || target.blockId || target.category || target.ui === 'make-variable' || target.ui === 'variable-name' ||
-        target.ui === 'tidy-blocks') {
+        target.ui === 'tidy-blocks' || target.ui === 'make-block' || target.protoArg) {
         const tab = uiElement('code-tab');
         const rect = tab && !/is-selected/.test(tab.className) && rectOf(tab);
         if (rect && !document.querySelector(NAME_BOX)) return {rect, via: 'ui', way: {kind: 'tab', name: 'code'}};
@@ -656,18 +690,13 @@ export const resolve = (target, vm) => {
         if (rect) return {rect, via: 'ui', value: input.value, raw: input.value, input: true, label: inputLabel(input)};
         return resolve({ui: 'make-variable'}, vm);
     }
-    if (target.ui === 'make-variable') {
-        // the palette's "Make a Variable" button, by its callback (its words are translated); out of the
-        // palette's view, its category - as for a block
-        const ws = workspace();
-        const flyout = ws && ws.getFlyout();
-        const create = ws && ws.getButtonCallback && ws.getButtonCallback('CREATE_VARIABLE');
-        const button = flyout && create && (flyout.buttons_ || []).find(one => one.callback_ === create);
-        const rect = button && rectOf(button.svgGroup_);
-        const area = rectOf(flyoutSvg(ws));
-        if (rect && area && rect.top >= area.top && rect.bottom <= area.bottom) return {rect, via: 'ui'};
-        const item = rectOf(document.querySelector('.scratchCategoryId-variables'));
-        return item ? {rect: item, via: 'category', category: 'variables', way: {kind: 'category', name: 'variables'}} : {missing: 'ui'};
+    if (target.ui === 'make-variable') return paletteButtonTarget('CREATE_VARIABLE', 'variables');
+    // the palette's "Make a Block" button, the same way: by its callback, else its category
+    if (target.ui === 'make-block') return paletteButtonTarget('CREATE_PROCEDURE', 'myBlocks');
+    // the nth part of the prototype in the open "make a block" window (0-based); no window, no such part: missing
+    if (Number.isInteger(target.blockPart)) {
+        const part = blockPartRect(window.ScratchBlocks, target.blockPart);
+        return part ? {rect: part.rect, via: 'ui', value: part.text, raw: part.text, input: false} : {missing: 'ui'};
     }
     if (target.stageSprite) {
         const sprite = vm && vm.runtime.getSpriteTargetByName(target.stageSprite);
@@ -807,6 +836,14 @@ export const resolve = (target, vm) => {
         const item = category && rectOf(document.querySelector(`.scratchCategoryId-${category}`));
         return item ? {rect: item, via: 'category', category, way: {kind: 'category', name: category}} : {missing: block ? 'palette' : 'not-in-palette'};
     }
+    // the nth input of a made block's prototype, under its define hat: the reporter the child drags out of it (cap 'my-blocks')
+    if (Number.isInteger(target.protoArg)) {
+        const arg = protoArgBlock(ws, target.proc, target.protoArg);
+        if (!arg) return {missing: 'not-in-code'};
+        const box = rectOf(arg.getSvgRoot());
+        if (!box) return {offscreen: true, block: arg};
+        return target.to ? dropAnswer(ws, target.to, arg, box) : {rect: box, via: 'block', block: arg};
+    }
     // in the code (of the sprite open: ownerTile above)
     const block = codeBlock(ws, target);
     if (!block) return {missing: 'not-in-code'};
@@ -823,13 +860,7 @@ export const resolve = (target, vm) => {
     const rect = rectOf(block.getSvgRoot());
     // scratch-blocks does not draw blocks out of the code area's view: there, but not on the screen
     if (!rect) return {offscreen: true, block};
-    if (target.to) {
-        const drop = dropPoint(ws, target.to, block.id);
-        const own = block.svgPath_ ? rectOf(block.svgPath_) : rect;
-        if (drop.offscreen) return {rect: own, via: 'block', block: drop.offscreen};
-        if (!drop.point) return {rect: own, via: 'block', block};
-        return {rect: own, via: 'block', block, drop: drop.point, slot: drop.slot, anchor: drop.anchor};
-    }
+    if (target.to) return dropAnswer(ws, target.to, block, block.svgPath_ ? rectOf(block.svgPath_) : rect);
     if (target.field) {
         const field = fieldOf(block, target.field);
         if (!field || !field.rect) return {missing: 'no-field'};

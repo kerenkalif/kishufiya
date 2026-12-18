@@ -36,6 +36,7 @@ const CustomProcedures = props => (
                     role="button"
                     tabIndex="0"
                     onClick={props.onAddTextNumber}
+                    data-guide="block-add-value"
                 >
                     <img
                         className={styles.optionIcon}
@@ -62,6 +63,7 @@ const CustomProcedures = props => (
                     role="button"
                     tabIndex="0"
                     onClick={props.onAddBoolean}
+                    data-guide="block-add-boolean"
                 >
                     <img
                         className={styles.optionIcon}
@@ -88,6 +90,7 @@ const CustomProcedures = props => (
                     role="button"
                     tabIndex="0"
                     onClick={props.onAddLabel}
+                    data-guide="block-add-label"
                 >
                     <img
                         className={styles.optionIcon}
@@ -109,6 +112,7 @@ const CustomProcedures = props => (
                         checked={props.warp}
                         type="checkbox"
                         onChange={props.onToggleWarp}
+                        data-guide="block-warp"
                     />
                     <FormattedMessage
                         defaultMessage="Run without screen refresh"
@@ -121,6 +125,7 @@ const CustomProcedures = props => (
                 <button
                     className={styles.cancelButton}
                     onClick={props.onCancel}
+                    data-guide="block-cancel"
                 >
                     <FormattedMessage
                         defaultMessage="Cancel"
@@ -131,6 +136,7 @@ const CustomProcedures = props => (
                 <button
                     className={styles.okButton}
                     onClick={props.onOk}
+                    data-guide="block-ok"
                 >
                     <FormattedMessage
                         defaultMessage="OK"

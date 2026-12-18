@@ -212,6 +212,9 @@
 //   change
 //                                                   (tab-fact.js; cap 'tab')
 //   found {id, sprites: [name]}                     the answer to 'find' ('Stage' is the stage)
+//   block-dialog {open, parts, warp}                the "make a block" window (my-blocks.js; cap 'my-blocks'): parts in order,
+//                                                   {label} | {input: 'value' | 'boolean', name}; sent on every change and once with
+//                                                   open:false on close; an unreadable open window says parts []
 //   window {open, naming, tag}                      a window of the editor is open over it (a library, a
 //                                                   prompt); naming: the box to name a new message or variable
 //                                                   is in it; tag: the label of the category the open
@@ -246,6 +249,7 @@ import {resolve, tileEnd, paletteEnd, scrollContainer, revealTarget, codeArea, b
 import {arrowScaleOf, drawnOf, drawPlan, locateMarkFor, louderOn, markColours, NO_MARK, scrollsFor} from './draw-mark.js';
 import {pressTold} from './press-tell.js';
 import {openTabOf, tabToTell} from './tab-fact.js';
+import {blockDialogNow, blockDialogToTell} from './my-blocks.js';
 import {installFreezeGate, pointOf, endDragForFreeze, pressKindOf, isViewControl} from './freeze-gate.js';
 import {letGoOfLift, letGoOfAll} from './freeze-release.js';
 import {dragSurfaceHeld, putDragSurfacesBack} from './drag-surface.js';
@@ -296,6 +300,7 @@ export const tellCostumePicked = (target, index) => {
     if (msg) send(msg);
 };
 
+let blockDialogTold = null; // what the "make a block" window held when it was told last (my-blocks.js); null: nothing told yet
 let tabTold = null; // the open tab told last (tab-fact.js); declared here, used by the message handler and tellTab
 const state = {
     guide: null, // {target, text}
@@ -1532,6 +1537,7 @@ const handleSaid = msg => {
         shownTold = null;
         lastAt = ''; // a new guide is told where its target is even when it is where the last one was
         tellWindow(true); // ...and whether a window is open: the page may have been loaded since
+        blockDialogTold = null; // ...and what the make-a-block window holds (told again by the next look)
         break;
     }
     case 'names':
@@ -1673,7 +1679,10 @@ export const handleGuide = (msg, say = send) => {
         state.contract = next;
     }, handleSaid, answer => say(withOwn(answer, ownNow()))); // the welcome says whether the editor shows the lesson's game (kishufiya-showing.js withOwn)
     // a session that begins starts from nothing: the tab is told again
-    if (state.contract.session !== sessionWas) tabTold = null;
+    if (state.contract.session !== sessionWas) {
+        tabTold = null;
+        blockDialogTold = null;
+    }
     if (msg.type === 'locate' || msg.type === 'locate-clear') wake(); // a place asked or gone: the loop draws it
     settleBusy(); // a clear that stops the last guide or locate ends busy at once, not on a frame that may never come
     return said;
@@ -1698,6 +1707,15 @@ let pressableTold = null;
 const tellPressable = () => {
     const step = pressableToTell(pressableTold, pressableNames(buttonsOnScreen(uiCtx(null))));
     pressableTold = step.last;
+    if (step.message) send(step.message);
+};
+// The "make a block" window (cap 'my-blocks'): its parts and its box, told on every change and once when it closes. An open window
+// that cannot be read is told open with no parts (never a throw), and noted once in the console.
+const tellBlockDialog = () => {
+    const now = blockDialogNow(window.ScratchBlocks, Boolean(document.querySelector('[data-guide="block-ok"]')));
+    if (now.failed && blockDialogTold !== JSON.stringify([now.parts, now.warp]) && console.debug) console.debug('block-dialog: the open window could not be read');
+    const step = blockDialogToTell(blockDialogTold, now);
+    blockDialogTold = step.last;
     if (step.message) send(step.message);
 };
 const tellTab = () => {
@@ -1912,5 +1930,6 @@ export const attachGuide = (theVm, sender, costumeUrlOf = null) => {
     // the code area, for the page to put ניצוצי where it covers no button (its middle, at the bottom)
     setInterval(tellCodeArea, AREA_EVERY_MS);
     setInterval(tellTab, TAB_EVERY_MS);
+    setInterval(tellBlockDialog, TAB_EVERY_MS);
     setInterval(tellPressable, TAB_EVERY_MS);
 };
