@@ -138,6 +138,28 @@ export const isPaneField = name => PANE_FIELDS.has(name);
 // The delete x of a selected sprite, costume or sound tile (delete-button.jsx data-guide): it sits on the tile's corner, inside the
 // tile's box, and is never the step's press - a press on it is not told as a press of the tile (press-tell.js `holes`).
 export const deleteHoles = () => Array.from(document.querySelectorAll('[data-guide="tile-delete"]')).map(rectOf).filter(Boolean);
+export const uiSelector = name => UI[name] || null;
+// Is a visible sprite of the stage under this screen point? (scratch-render picks the top one: a press on a sprite is the sprite)
+export const spriteAtPoint = (vm, point) => {
+    if (!vm || !vm.renderer || !point) return false;
+    const canvas = rectOf(vm.renderer.canvas);
+    if (!canvas || point.x < canvas.left || point.x > canvas.right || point.y < canvas.top || point.y > canvas.bottom) return false;
+    const ids = vm.runtime.targets.filter(t => !t.isStage && t.visible).map(t => t.drawableID);
+    try {
+        return vm.renderer.pick(point.x - canvas.left, point.y - canvas.top, 1, 1, ids) >= 0;
+    } catch (e) {
+        return false; // ignored: no skin yet, so no sprite to press
+    }
+};
+// The palette's "Make a Variable" button, found by its callback (the way resolve finds it): 'make-variable' when `el` is inside it
+export const makeVariableButtonOf = el => {
+    const ws = workspace();
+    const flyout = ws && ws.getFlyout && ws.getFlyout();
+    const create = ws && ws.getButtonCallback && ws.getButtonCallback('CREATE_VARIABLE');
+    if (!flyout || !create || !el || !el.closest) return null;
+    const button = (flyout.buttons_ || []).find(one => one.callback_ === create);
+    return button && button.svgGroup_ && button.svgGroup_.contains(el) ? 'make-variable' : null;
+};
 export const uiElement = name => (UI[name] ? document.querySelector(UI[name]) : null);
 // The words that say what a box to type in is (the "y" over the sprite's y number; "Variable name" over the new variable's box):
 // the page keeps its bubble off them too (guide-at `label`, bubble-marks.ts). Two shapes in the editor: the box inside a <label>

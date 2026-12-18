@@ -89,6 +89,7 @@ import {
     runRestore, changeHold, withRestoreCap, RESTORE_CAPS
 } from '../components/kishufiya-guide/restore.js';
 import {withSnapOnlyCap, snapOnlyCaps} from '../components/kishufiya-guide/snap-only.js';
+import {withPickUiCap, PICK_UI_CAPS} from '../components/kishufiya-guide/ui-names.js';
 import {carriedNow, dialogBox} from '../components/kishufiya-guide/rects-dom.js';
 import {attachCloud, readCloud} from '../lib/kishufiya-cloud.js';
 import {setMenus} from '../lib/kishufiya-menus.js';
@@ -268,7 +269,7 @@ const fromLesson = msg => {
     if (msg.type === 'project-please') {
         replies.asked(msg.nonce);
         sendProject(true, typeof msg.nonce === 'undefined' || msg.nonce === null);
-    } else handleGuide(msg, answer => post({kishufiya: 'to-lesson', msg: withSnapOnlyCap(withRestoreCap(answer), snapOnlyInstalled())}));
+    } else handleGuide(msg, answer => post({kishufiya: 'to-lesson', msg: withPickUiCap(withSnapOnlyCap(withRestoreCap(answer), snapOnlyInstalled()))}));
 };
 
 // The sprites' stage order as the last load or save had it: a click on "העבר לשכבה ה" changes it without the VM
@@ -292,7 +293,7 @@ let loading = false;
 loadingNow = () => loading;
 
 // 'snap-only' only when the veto is really installed (guide.js snapOnlyInstalled), asked when the message is made
-const readyCaps = () => [...CAPS, ...RESTORE_CAPS, ...snapOnlyCaps(snapOnlyInstalled())];
+const readyCaps = () => [...CAPS, ...RESTORE_CAPS, ...PICK_UI_CAPS, ...snapOnlyCaps(snapOnlyInstalled())];
 const load = async (url, title, lesson, id, menus, undoBar) => {
     setLibraryLesson(lesson);
     setMenus(menus, Boolean(lesson), undoBar);

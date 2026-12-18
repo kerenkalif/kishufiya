@@ -235,13 +235,14 @@
 import {readRects, carriedNow, dialogBox} from './rects-dom.js';
 import {pointerHeld, watchPointerHold} from './pointer-hold.js';
 import {pressOn, isPick} from './pick-press.js';
+import {OWN_SELECTORS, uiPickStep, askedUiRects, pickMode} from './ui-names.js';
 import {handHeld, watchHand, openWindowBox} from './child-hand.js';
 import {busyTracker} from './rects.js';
 import {toldOf, drawnBy, locateDrawnBy} from './show-told.js';
 import {setKeptBottom, setKeptTop} from '../../lib/kishufiya-key-bar.js';
 import {thumbFor, makeEditingTeller} from './sprite-thumb.js';
 import {bringIntoView} from './reveal.js';
-import {resolve, tileEnd, paletteEnd, scrollContainer, revealTarget, codeArea, blockAt, surrounding, uiElement, workspace, editorWindow, frameOf, codeScroller, softFound, stageFrame, deleteHoles} from './targets.js';
+import {resolve, tileEnd, paletteEnd, scrollContainer, revealTarget, codeArea, blockAt, surrounding, uiElement, workspace, editorWindow, frameOf, codeScroller, softFound, stageFrame, deleteHoles, uiSelector, spriteAtPoint, makeVariableButtonOf} from './targets.js';
 import {arrowScaleOf, drawnOf, drawPlan, locateMarkFor, louderOn, markColours, NO_MARK, scrollsFor} from './draw-mark.js';
 import {pressTold} from './press-tell.js';
 import {openTabOf, tabToTell} from './tab-fact.js';
@@ -301,7 +302,8 @@ const state = {
     contract: newContract(), // the page's session and the places it asks for, apart from the guide (session.js)
     snapOnlyGuide: null, // the id of the guide that said snapOnly (snap-only.js); the lock is read from it at each drag
     frozen: null, // the freeze message while on
-    picking: false
+    picking: false,
+    pickingUi: false // the pick asks about a button of the editor (cap 'pick-ui', ui-names.js)
 };
 
 // ---- the layer: a veil (with holes for a spotlight), a ring and a bubble ----
@@ -397,6 +399,8 @@ const holes = () => {
         const r = el && el.getBoundingClientRect();
         if (r && r.width > 0) out.push(r);
     }
+    // a pick-ui asks about the buttons: every named part is a hole too (else the gate stops the press before it is told)
+    if (state.pickingUi) out.push(...askedUiRects(uiCtx(null).selectorOf));
     return out;
 };
 
@@ -1210,6 +1214,27 @@ const LIBRARY_OPENS = 'data-kishufiya-library-opens'; // read by library.jsx (wa
 const PRESS = new Set(['pointerdown', 'mousedown', 'touchstart']);
 const RELEASE = new Set(['pointerup', 'mouseup', 'touchend']);
 let pickPress = null; // the press on a block that a pick waits to see let go (pick-press.js)
+// pick-ui: one event of a press that asks about a button (ui-names.js decides; the same pressOn/isPick as a block pick)
+const uiCtx = at => ({
+    selectorOf: name => OWN_SELECTORS[name] || uiSelector(name),
+    tabOpen: tab => {
+        const el = uiElement(tab);
+        return Boolean(el && /is-selected/.test(el.className));
+    },
+    onSprite: () => spriteAtPoint(vm, at),
+    buttonOf: el => makeVariableButtonOf(el)
+});
+const pickUiEvent = e => {
+    const phase = PRESS.has(e.type) ? 'press' : RELEASE.has(e.type) ? 'release' : 'other';
+    const code = codeArea();
+    const r = code && code.getBoundingClientRect ? code.getBoundingClientRect() : null;
+    const at = pointOf(e);
+    const inCode = Boolean(r && at && at.x >= r.left && at.x <= r.right && at.y >= r.top && at.y <= r.bottom);
+    const step = uiPickStep(pickPress, phase, e.target, at, uiCtx(at), pressKindOf(e.target, inCode) === 'background');
+    pickPress = step.press;
+    if (step.swallow) swallow(e);
+    if (step.tell) send({type: 'picked', ui: step.tell});
+};
 const onPointer = e => {
     // a press on the element the page named, drawn or not, the target or the way to it: told with `way`
     // (press-tell.js);
@@ -1221,6 +1246,10 @@ const onPointer = e => {
     }
     if (!state.picking) {
         pickPress = null;
+        return;
+    }
+    if (state.pickingUi) {
+        pickUiEvent(e);
         return;
     }
     const block = blockAt(e.target);
@@ -1566,6 +1595,7 @@ const handleSaid = msg => {
         } else {
             state.frozen = null;
             state.picking = false;
+            state.pickingUi = false;
             letGoOfAll(); // a lift the gate stopped is not told twice: what is left is let go
             document.body.classList.remove(styles.frozen);
         }
@@ -1576,7 +1606,7 @@ const handleSaid = msg => {
         if (!msg.on && lockCue) lockCue.classList.remove(styles.lockShown);
         break;
     case 'pick':
-        state.picking = Boolean(msg.on);
+        ({picking: state.picking, ui: state.pickingUi} = pickMode(msg)); // `ui` only from a page that heard the cap 'pick-ui'
         break;
     case 'guide-typed':
         endEdit(document.activeElement, answerId(msg), state.guide && state.guide.id);
@@ -1813,7 +1843,7 @@ export const attachGuide = (theVm, sender, costumeUrlOf = null) => {
             return {
                 point,
                 holes: state.frozen && state.frozen.spotlight ? holes() : [], // only a spotlight reads them (a move must not measure)
-                inNotOpen: Boolean(e.target && e.target.closest && e.target.closest(NOT_IN_SPOTLIGHT)),
+                inNotOpen: !state.pickingUi && Boolean(e.target && e.target.closest && e.target.closest(NOT_IN_SPOTLIGHT)),
                 pressOn: pressKindOf(e.target, inCode),
                 inCode,
                 view: isViewControl(e.target, cleanUpWord())
