@@ -18,7 +18,7 @@ const OUTSIDE = {x: 700, y: 50};
 const HOLES = [{left: 100, top: 100, right: 400, bottom: 400}];
 
 // the platform's expected hash of the shared file (platform src/lib/lesson/conductor/freeze-contract.test.ts holds the same string)
-const FREEZE_CASES_SHA256 = '8bdb6b9b7f5c254061ded6b34b2b3a9ed6951b7dc39e26916e34cb77b1b10ff9';
+const FREEZE_CASES_SHA256 = '7a813f00cea181be3f15a2adbc6c79634362fa8e1917f5ca4f6d1f2775adcf12';
 
 // what the editor's page tells the gate about one case: the facts of the event, never the decision
 const whereOf = one => ({

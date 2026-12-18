@@ -55,10 +55,21 @@ export const uiPickStep = (press, phase, el, point, ctx, viewOnly = false) => {
 };
 
 // WHAT IS ON THE SCREEN NOW, as a fact for the page (contract `pickUi.pressable`, message `ui-pressable {names}`) and for the spotlight (the rect of each is a hole while a button is asked: one decision, so a
-// button the page is told can be pressed is a button the gate lets through). A part is on the screen when it is drawn (it has a size), inside the window, in the tab that is open (the lists of the costumes and
+// button the page is told can be pressed is a button the gate lets through). A part is on the screen when it is drawn (it has a size), inside the window, pressable now (pressableAt), in the tab that is open (the lists of the costumes and
 // the sounds share one element), and not behind a window of the editor (a library, a prompt: then only what is inside the window). The palette's "Make a Variable" button has no selector of its own: `ctx.makeVariableRect()`
 // (its rect when the palette shows it, else null; targets.js). ctx: selectorOf, tabOpen, modal() → the open window's element or null, view() → {width, height}, makeVariableRect(). → [{name, rect}]
 const visibleRect = (rect, view) => Boolean(rect && rect.width > 0 && rect.height > 0 && rect.right > 0 && rect.bottom > 0 && rect.left < view.width && rect.top < view.height);
+// PRESSABLE NOW, as a type (a press on the middle of the rectangle reaches the part): the element on top at the middle of the part's visible rectangle is the part, or inside it. A stage that is full screen, a recording
+// window, a menu or a keyboard drawn over the part leave it in the DOM with a size and a place, but a press lands on them: such a part is on the screen and cannot be pressed, so it is not told. `make`: the part has no
+// element of its own (the palette's svg button): the element on top is named make-variable by ctx.buttonOf.
+export const pressableAt = (rect, view, root, own, ctx = null) => {
+    const x = (Math.max(rect.left, 0) + Math.min(rect.right, view.width)) / 2;
+    const y = (Math.max(rect.top, 0) + Math.min(rect.bottom, view.height)) / 2;
+    const top = root.elementFromPoint ? root.elementFromPoint(x, y) : null;
+    if (!top) return false;
+    if (own) return top === own || Boolean(own.contains && own.contains(top));
+    return Boolean(ctx && ctx.buttonOf && ctx.buttonOf(top) === 'make-variable');
+};
 export const buttonsOnScreen = (ctx, root = document) => {
     const view = ctx.view();
     const modal = ctx.modal();
@@ -70,11 +81,11 @@ export const buttonsOnScreen = (ctx, root = document) => {
         for (const el of root.querySelectorAll(css)) {
             if (modal && !modal.contains(el)) continue;
             const rect = el.getBoundingClientRect();
-            if (visibleRect(rect, view)) out.push({name, rect});
+            if (visibleRect(rect, view) && pressableAt(rect, view, root, el)) out.push({name, rect});
         }
     }
     const make = modal ? null : ctx.makeVariableRect();
-    if (visibleRect(make, view)) out.push({name: 'make-variable', rect: make});
+    if (visibleRect(make, view) && pressableAt(make, view, root, null, ctx)) out.push({name: 'make-variable', rect: make});
     return out;
 };
 // The names of what is on the screen, once each, in the contract's order: what the page is told (a fact only: the page decides what to ask)

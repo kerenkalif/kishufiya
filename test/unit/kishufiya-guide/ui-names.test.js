@@ -82,7 +82,11 @@ test('the cap pick-ui is announced on the welcome, once, and on nothing else', (
 // what is on the screen now: fake elements with a rect, found by css
 const box = (left, top, w = 40, h = 20) => ({left, top, right: left + w, bottom: top + h, width: w, height: h});
 const part = (css, rect, inside = []) => ({css, rect, contains: other => inside.includes(other), getBoundingClientRect: () => rect});
-const rootOf = parts => ({querySelectorAll: css => parts.filter(one => one.css === css)});
+// elementFromPoint: the LAST part whose rect holds the point is on top (a covering part listed after the covered one); `covers` are parts that are on top and are no named button
+const rootOf = (parts, covers = []) => ({
+    querySelectorAll: css => parts.filter(one => one.css === css),
+    elementFromPoint: (x, y) => [...parts, ...covers].filter(one => x >= one.rect.left && x <= one.rect.right && y >= one.rect.top && y <= one.rect.bottom).pop() || null
+});
 const screen = (over = {}) => ({selectorOf: name => CSS[name] || null, tabOpen: () => true, modal: () => null, view: () => ({width: 800, height: 600}), makeVariableRect: () => null, ...over});
 
 describe('which buttons are on the screen now (the fact the page asks a question from)', () => {
@@ -96,7 +100,9 @@ describe('which buttons are on the screen now (the fact the page asks a question
         expect(pressableNames(buttonsOnScreen(screen({tabOpen: tab => tab === 'costumes-tab'}), rootOf(parts)))).toEqual(['costume-list']);
     });
     test('the palette\'s make-variable button is on the screen only while the palette shows it', () => {
-        expect(pressableNames(buttonsOnScreen(screen({makeVariableRect: () => box(5, 5)}), rootOf([])))).toEqual(['make-variable']);
+        const button = {css: null, rect: box(5, 5), contains: () => false, getBoundingClientRect: () => box(5, 5)};
+        const shown = screen({makeVariableRect: () => box(5, 5), buttonOf: el => (el === button ? 'make-variable' : null)});
+        expect(pressableNames(buttonsOnScreen(shown, rootOf([button])))).toEqual(['make-variable']);
         expect(pressableNames(buttonsOnScreen(screen(), rootOf([])))).toEqual([]);
     });
     test('behind a window of the editor only what is inside the window can be pressed', () => {
@@ -104,6 +110,25 @@ describe('which buttons are on the screen now (the fact the page asks a question
         const outside = part(CSS['green-flag'], box(60, 10));
         const modal = {contains: other => other === inside};
         expect(pressableNames(buttonsOnScreen(screen({modal: () => modal, makeVariableRect: () => box(5, 5)}), rootOf([inside, outside])))).toEqual(['add-sprite']);
+    });
+    test('a part under another thing is on the screen but cannot be pressed, so it is not told: a full-screen stage, a recording window, a menu, a keyboard', () => {
+        const parts = [part(CSS['add-sprite'], box(10, 10)), part(CSS['green-flag'], box(100, 10))];
+        const cover = {css: null, rect: box(0, 0, 90, 60), contains: () => false, getBoundingClientRect: () => box(0, 0, 90, 60)};
+        expect(pressableNames(buttonsOnScreen(screen(), rootOf(parts, [cover])))).toEqual(['green-flag']);
+        // covered only at the edge: the middle of the rectangle is what a press lands on
+        const edge = {css: null, rect: box(40, 0, 20, 60), contains: () => false, getBoundingClientRect: () => box(40, 0, 20, 60)};
+        expect(pressableNames(buttonsOnScreen(screen(), rootOf([parts[0]], [edge])))).toEqual(['add-sprite']);
+        // something inside the part on top of its middle (its own label) is still the part
+        const label = {css: null, rect: box(20, 15, 10, 10), contains: () => false, getBoundingClientRect: () => box(20, 15, 10, 10)};
+        const inner = part(CSS['add-sprite'], box(10, 10), [label]);
+        expect(pressableNames(buttonsOnScreen(screen(), rootOf([inner], [label])))).toEqual(['add-sprite']);
+    });
+    test('make-variable is told only when what is on top of its rectangle is the palette button', () => {
+        const button = {css: null, rect: box(5, 5), contains: () => false, getBoundingClientRect: () => box(5, 5)};
+        const cover = {css: null, rect: box(0, 0, 100, 100), contains: () => false, getBoundingClientRect: () => box(0, 0, 100, 100)};
+        const on = screen({makeVariableRect: () => box(5, 5), buttonOf: el => (el === button ? 'make-variable' : null)});
+        expect(pressableNames(buttonsOnScreen(on, rootOf([button])))).toEqual(['make-variable']);
+        expect(pressableNames(buttonsOnScreen(on, rootOf([button], [cover])))).toEqual([]);
     });
     test('told on load, on a change, and again after a while, never in between', () => {
         let step = pressableToTell(null, ['green-flag']);

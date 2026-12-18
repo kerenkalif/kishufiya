@@ -128,8 +128,8 @@
     "sameButton": true,
     "press": "a press on a named button is swallowed (the flag does not run, add-sprite does not open a library) and tells nothing until the release; a press on anything else (a block, a tile that has no button name, the background) tells nothing and runs nothing",
     "say": "picked {ui: <name>} (the editor says a fact only: the platform judges, decision 0124)",
-  "pressableMessage": "ui-pressable",
-  "pressable": "ui-pressable {names: [...]}: the editor says, as a fact, which of these names are on its screen and can be pressed right now (drawn, inside the window, in the tab that is open, not behind a window of its own); on load, on every change, and again now and then; a name it cannot resolve is never in it; the platform asks about a button only while it is in the list, and a question about a button that leaves it steps aside",
+    "pressableMessage": "ui-pressable",
+    "pressable": "ui-pressable {names: [...]}: the editor says, as a fact, which of these names are on its screen and can be pressed right now (drawn, inside the window, in the tab that is open, not behind a window of its own); on load, on every change, and again now and then; a name it cannot resolve is never in it; the platform asks about a button only while it is in the list, and a question about a button that leaves it steps aside",
     "stage": "a sprite on the stage is the sprite, never the button stage: stage is told only when the press is not on a sprite",
     "never": ["category (the question is not asked, no category parameter yet)", "a button the editor cannot resolve (it is not named, so it is not asked)"],
     "names": [
