@@ -7,6 +7,7 @@ import {createHash} from 'crypto';
 import {join} from 'path';
 import {FROZEN_EVENTS, blockedInFreeze, lockCueAt, pressKindOf, isViewControl} from '../../../src/components/kishufiya-guide/freeze-gate.js';
 import {isPick, pressOn} from '../../../src/components/kishufiya-guide/pick-press.js';
+import {uiPickStep} from '../../../src/components/kishufiya-guide/ui-names.js';
 import {DRAG_THRESHOLD_PX} from '../../../src/components/kishufiya-guide/child-hand.js';
 
 const file = join(__dirname, '../../../src/components/kishufiya-guide/freeze-contract.cases.json');
@@ -17,7 +18,7 @@ const OUTSIDE = {x: 700, y: 50};
 const HOLES = [{left: 100, top: 100, right: 400, bottom: 400}];
 
 // the platform's expected hash of the shared file (platform src/lib/lesson/conductor/freeze-contract.test.ts holds the same string)
-const FREEZE_CASES_SHA256 = '8125f69e811325c3df22c5f76cd50bbdadaf141eefecce79795629a61391f163';
+const FREEZE_CASES_SHA256 = '4845b6e201c5d287eae8d7cda77ac9f071e9d3fe9070e2cea0f68fb8c32265f6';
 
 // what the editor's page tells the gate about one case: the facts of the event, never the decision
 const whereOf = one => ({
@@ -103,6 +104,27 @@ describe('freeze contract', () => {
             // blocks are told apart by identity: the same object when the file says the same block
             const upBlock = up && (one.up === one.down ? down : up);
             expect([one.name, isPick(press, upBlock, {x: 100 + one.movedPx, y: 100})]).toEqual([one.name, one.picked]);
+        }
+    });
+});
+
+// pickUiCases: a press and a release walked through the pick-ui step (ui-names.js), the editor says a fact only
+describe('freeze contract: pick-ui cases', () => {
+    const ctx = {selectorOf: name => '#' + name, tabOpen: () => true, onSprite: el => Boolean(el && el.sprite)};
+    const elementOf = name => {
+        if (name === null) return null;
+        if (name === 'sprite') return {sprite: true, matches: css => css === '#stage'};
+        if (name === 'block' || name === 'category') return {matches: () => false};
+        return {matches: css => css === '#' + name};
+    };
+    test('every row is what the pick-ui step tells', () => {
+        expect(contract.pickUiCases.length).toBeGreaterThanOrEqual(10);
+        expect(contract.pickUi.maxMovePx).toBe(DRAG_THRESHOLD_PX);
+        for (const one of contract.pickUiCases) {
+            const down = uiPickStep(null, 'press', elementOf(one.down), {x: 0, y: 0}, ctx);
+            const up = uiPickStep(down.press, 'release', elementOf(one.up), {x: one.movedPx, y: 0}, ctx);
+            expect([one.name, up.tell]).toEqual([one.name, one.tells]);
+            expect([one.name, down.tell]).toEqual([one.name, null]);
         }
     });
 });
