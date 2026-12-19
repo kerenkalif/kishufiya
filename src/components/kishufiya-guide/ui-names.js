@@ -17,8 +17,12 @@ export const ASKED_UI = Object.freeze([
 // Parts with no entry of targets.js `UI`: found by their own mark
 export const OWN_SELECTORS = Object.freeze({
     'costume-tile': '[data-guide="costume-tile"]',
-    'variable-name': '[class*="prompt_variable-name-text-input_"]'
+    'variable-name': '[class*="prompt_variable-name-text-input_"]',
+    category: '[class*="scratchCategoryId-"]'
 });
+
+// every name a press can have: the asked ones and the navigation-only `category` (a palette category: the way to make-variable, never asked)
+const NAMED_UI = Object.freeze([...ASKED_UI, ...contract.pickUi.navigation.filter(name => !ASKED_UI.includes(name))]);
 
 // costume-list and sound-list share one element: the open tab says which it is
 const LIST_TAB = {'costume-list': 'costumes-tab', 'sound-list': 'sounds-tab'};
@@ -31,7 +35,7 @@ export const nameOfElement = (el, ctx) => {
     const own = ctx.buttonOf ? ctx.buttonOf(el) : null;
     if (own) return own;
     for (let at = el; at && at.matches; at = at.parentElement) {
-        for (const name of ASKED_UI) {
+        for (const name of NAMED_UI) {
             const css = ctx.selectorOf(name);
             if (!css || !at.matches(css)) continue;
             if (LIST_TAB[name] && !ctx.tabOpen(LIST_TAB[name])) continue;

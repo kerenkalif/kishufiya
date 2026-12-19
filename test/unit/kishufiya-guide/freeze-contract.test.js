@@ -18,7 +18,7 @@ const OUTSIDE = {x: 700, y: 50};
 const HOLES = [{left: 100, top: 100, right: 400, bottom: 400}];
 
 // the platform's expected hash of the shared file (platform src/lib/lesson/conductor/freeze-contract.test.ts holds the same string)
-const FREEZE_CASES_SHA256 = '7f98639355db6fd54253fcd1987bf6f644f565498ed888a0ac17089047a88c11';
+const FREEZE_CASES_SHA256 = '9af6332ab86fc4d688662d7d17012ec38eee3ab0b6caade515991148a3b1d067';
 
 // what the editor's page tells the gate about one case: the facts of the event, never the decision
 const whereOf = one => ({
@@ -127,6 +127,21 @@ describe('freeze contract: pick-ui cases', () => {
             expect([one.name, down.tell]).toEqual([one.name, null]);
             expect([one.name, up.notButton]).toEqual([one.name, one.notButton]);
         }
+    });
+});
+
+describe('freeze contract: every asked name is reachable through pickUi.navigation alone', () => {
+    test('each asked name is on the screen from the start or one navigation press away (reachedBy), and every opener is itself reachable', () => {
+        const {names, navigation, always, reachedBy} = contract.pickUi;
+        for (const name of names) {
+            if (always.includes(name)) continue;
+            expect([name, Boolean(reachedBy[name] && reachedBy[name].length)]).toEqual([name, true]);
+            for (const opener of reachedBy[name]) {
+                expect([name, opener, navigation.includes(opener)]).toEqual([name, opener, true]);
+                expect([opener, always.includes(opener) || Boolean(reachedBy[opener])]).toEqual([opener, true]);
+            }
+        }
+        for (const name of ASKED_UI) expect(names).toContain(name);
     });
 });
 

@@ -11,7 +11,8 @@ import path from 'path';
 const el = (marks, parentElement = null) => ({marks, parentElement, matches: css => marks.includes(css)});
 const CSS = {
     'green-flag': 'flag-css', 'add-backdrop': 'addbd-css', 'stage-tile': 'tile-css', stage: 'stage-css', 'costume-list': 'list-css',
-    'sound-list': 'list-css', 'costume-tile': 'ctile-css', 'add-sprite': 'addsp-css', 'costumes-tab': 'ctab-css', 'sounds-tab': 'stab-css', 'code-tab': 'codetab-css'
+    'sound-list': 'list-css', 'costume-tile': 'ctile-css', 'add-sprite': 'addsp-css', 'costumes-tab': 'ctab-css', 'sounds-tab': 'stab-css', 'code-tab': 'codetab-css',
+    'make-variable': 'mv-css', category: 'cat-css', 'add-extension': 'addext-css'
 };
 const ctx = (over = {}) => ({selectorOf: name => CSS[name] || null, tabOpen: () => true, onSprite: () => false, ...over});
 const FLAG = el([CSS['green-flag']]);
@@ -86,11 +87,13 @@ test('the cap pick-ui is announced on the welcome, once, and on nothing else', (
 describe('a tab is navigation: the way to a button of a shut tab (Keren 19.12, a button question is like a block question)', () => {
     test('a click on a tab is told as any button and is NEVER swallowed: the editor opens the tab; any other button is swallowed', () => {
         expect(NAVIGATION_UI).toEqual(contract.pickUi.navigation);
-        for (const name of ['code-tab', 'costumes-tab', 'sounds-tab']) expect([name, click(el([CSS[name]]))]).toEqual([name, {told: name, swallowed: false}]);
+        for (const name of NAVIGATION_UI) expect([name, click(el([CSS[name]]), ctx({selectorOf: n => CSS[n] || null}))]).toEqual([name, {told: name, swallowed: false}]);
         expect(click(FLAG)).toEqual({told: 'green-flag', swallowed: true});
     });
-    test('every navigation name is a name the editor asks', () => {
-        for (const name of NAVIGATION_UI) expect(ASKED_UI).toContain(name);
+    test('every navigation name is a name the editor asks, but `category` (navigation only)', () => {
+        for (const name of NAVIGATION_UI.filter(one => one !== 'category')) expect(ASKED_UI).toContain(name);
+        expect(ASKED_UI).not.toContain('category');
+        expect(NAVIGATION_UI).toContain('category');
     });
 });
 

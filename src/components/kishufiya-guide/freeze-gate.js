@@ -59,7 +59,7 @@ export const blockedInFreeze = (frozen, type, where) => {
 };
 
 // A freeze dims the add and delete buttons (a look: opacity only; the gate above stops every press that is not told). While the page asks about a BUTTON they
-// stay as they are: they are what is asked. The dimming never touches what a press can reach (no pointer-events), so `ui-pressable` is the same in every freeze.
+// stay as they are: they are what is asked. The dimming never touches what a press can reach (no pointer-events), so every button stays pressable in every freeze.
 export const addButtonsDimmed = (frozen, pickingUi) => Boolean(frozen) && !pickingUi;
 
 // The lock cue (freeze-contract.cases.json lockCue): a press that the gate stops shows the lock, a press that passes in a hole does not. One
@@ -89,7 +89,7 @@ export const pressKindOf = (target, inCode) => {
 // stopped (the pointer-hold and hand watchers sit behind the gate, so they never see it): told, so nothing is left held.
 // `whereOf(e)` is read for every frozen event, with a question or without (viewing passes in both). `onCue(point)`: a press the gate stopped, told with where it was, so the editor shows the lock there.
 // HOVER: the add and delete buttons open their add menu on a hover (the editor's action-menu: onMouseEnter), in every freeze. The look of a freeze is opacity only
-// (no pointer-events: the platform's own gate must never enter what is measured as pressable), so the hover is stopped here, before the editor's handlers see it. Not part of
+// (no pointer-events: the platform's own gate must never take a press from a button), so the hover is stopped here, before the editor's handlers see it. Not part of
 // the shared contract's event list: it is no press, and a hover anywhere else still passes.
 export const HOVER_EVENTS = Object.freeze(['mouseover', 'pointerover']);
 export const ADD_DELETE_PARTS = '[class*="_add-button_"], [class*="delete-button"], [class*="action-menu_"]';
