@@ -122,6 +122,10 @@ const UI = {
     // the show / hide pair of buttons (both, as the child sees them)
     'sprite-visible': '[data-guide="sprite-visible"]',
     'variable-kept': '[class*="prompt_cloud-option_"]',
+    // the way out of a window opened during a button question (freeze-contract pickUi.navigation `window-close`): the X or back of a modal's header (library) and the cancel and OK row of the variable window
+    'window-close': '[class*="modal_header-item-close_"], [class*="prompt_button-row_"]',
+    // the fan of the add-sprite / add-backdrop button (surprise, paint, upload): pickUi.inert, swallowed and never told
+    'add-menu-item': '[class*="action-menu_more-buttons-outer_"]',
     // the parts of the open "make a block" window (data-guide in custom-procedures.jsx; cap 'my-blocks'); the window's own
     // labels are the editor's Hebrew: הוסיפו קלט (מספר או טקסט | בוליאני), הוסיפו תווית, הפעלה ללא רענון מסך, ביטול, אישור
     'block-add-value': '[data-guide="block-add-value"]',

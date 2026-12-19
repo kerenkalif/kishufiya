@@ -126,21 +126,26 @@
     "told": "on release",
     "maxMovePx": 8,
     "sameButton": true,
-    "press": "a press on a named button is swallowed (the flag does not run, add-sprite does not open a library) and tells nothing until the release (a tab of `navigation` is told the same but never swallowed); a press on anything else (a block, a tile that has no button name, the background) tells nothing and runs nothing",
+    "press": "a press on a named button is swallowed (the flag does not run) and tells nothing until the release (a name of `navigation` is told the same but never swallowed: it works, the tab, window or library opens or closes; a name of `inert` is swallowed and never told); a press on anything else (a block, a tile that has no button name, the background) tells nothing and runs nothing",
     "say": "picked {ui: <name>} (the editor says a fact only: the platform judges, decision 0124); a click that is not on any button (a block, the background, a tile with no button name; let go there, not moved) is told as picked {ui: null}: \"not a button\"",
     "veil": "a question about a button draws no veil and the gate stops no press of `events` (the press is classified where it lands and swallowed by the pick handler); a move, the wheel and the keys stay stopped as in every freeze",
     "events": ["pointerdown", "mousedown", "touchstart", "pointerup", "mouseup", "touchend", "click", "contextmenu", "dblclick"],
-    "navigation": ["code-tab", "costumes-tab", "sounds-tab", "add-sprite", "add-backdrop", "add-extension", "make-variable", "category"],
-    "navigationSay": "the way to a button that lives in a tab, a window, a library or a palette state: a tab, an opener (add-sprite, add-backdrop, add-extension, make-variable) or a palette category. While a button question is open such a press works normally: it reaches the editor (never swallowed, the tab or window opens) and is told as picked {ui: <name>} like any button; the platform takes it as an answer only when that name is the one asked, else as nothing (never a mistake). `category` is navigation only, never asked",
+    "navigation": ["code-tab", "costumes-tab", "sounds-tab", "add-sprite", "add-backdrop", "add-extension", "make-variable", "category", "window-close"],
+    "neverAsked": ["category", "window-close"],
+    "inert": ["add-menu-item", "variable-kept"],
+    "inertSay": "parts that exist on the screen during a question but are no answer and no way: the items of the add-sprite / add-backdrop fan menu (surprise, paint, upload: they would add a sprite or open a file dialog mid-question) and the cloud option of the variable window (shown only for some projects, so never asked). A press is swallowed, nothing is told, nothing is counted; the window around them is left with `window-close`",
+    "navigationSay": "the way to a button that lives in a tab, a window, a library or a palette state, and the way back out: a tab, an opener (add-sprite, add-backdrop, add-extension, make-variable), a palette category, or the closer of an opened window (`window-close`: the X or back of a library, the cancel and OK of the variable window). A press on an opener or a closer is never an answer: the platform takes it as one only when that name is the one asked (a closer never is), else as nothing (never a mistake). While a button question is open such a press works normally: it reaches the editor (never swallowed, the tab or window opens) and is told as picked {ui: <name>} like any button; the platform takes it as an answer only when that name is the one asked, else as nothing (never a mistake). `category` and `window-close` are navigation only (`neverAsked`)",
     "always": ["green-flag", "stop", "add-backdrop", "add-sprite", "add-extension", "code-tab", "costumes-tab", "sounds-tab", "stage", "stage-tile", "sprite-list", "add-page"],
-    "reachedBy": {"category": ["code-tab"], "costume-list": ["costumes-tab"], "costume-tile": ["costumes-tab"], "sound-list": ["sounds-tab"], "tidy-blocks": ["code-tab"], "make-variable": ["category"], "variable-name": ["make-variable"], "variable-kept": ["make-variable"], "library-search": ["add-sprite", "add-backdrop", "add-extension"]},
+    "reachedBy": {"window-close": ["add-sprite", "add-backdrop", "add-extension", "make-variable"], "category": ["code-tab"], "costume-list": ["costumes-tab"], "costume-tile": ["costumes-tab"], "sound-list": ["sounds-tab"], "tidy-blocks": ["code-tab"], "make-variable": ["category"], "variable-name": ["make-variable"], "library-search": ["add-sprite", "add-backdrop", "add-extension"]},
+    "leftBy": {"library-search": ["window-close"], "variable-name": ["window-close"]},
+    "leftBySay": "a window opened during a question is always left: every name that lives inside a window (reached through an opener that is itself reached by window-close) is left by a closer of `navigation` that is never asked, so no window is a place the child cannot come back from",
     "reachedBySay": "every asked name is in `always` (on the editor's screen from the start) or is reached by one press on a name of `navigation` (reachedBy: any one of the listed openers, then the name); an opener is itself in `always` or reached the same way, so every asked name is reachable through navigation alone",
     "stage": "a sprite on the stage is the sprite, never the button stage: stage is told only when the press is not on a sprite",
-    "never": ["category (the question is not asked, no category parameter yet)", "a button the editor cannot resolve (it is not named, so it is not asked)"],
+    "never": ["category and window-close (never asked: no category parameter yet, a closer is no goal)", "a button the editor cannot resolve (it is not named, so it is not asked)", "a window opened during a question that cannot be closed by a press"],
     "names": [
       "green-flag", "stop", "add-backdrop", "add-sprite", "add-extension", "code-tab", "costumes-tab", "sounds-tab", "library-search",
       "stage", "stage-tile", "sprite-list", "make-variable", "tidy-blocks", "add-page", "costume-list", "costume-tile", "sound-list",
-      "variable-name", "variable-kept"
+      "variable-name"
     ]
   },
   "pickUiCases": [
@@ -154,6 +159,7 @@
     { "name": "pressed on a sprite on the stage: the sprite is not the stage button", "down": "sprite", "up": "sprite", "movedPx": 0, "tells": null, "runs": false, "notButton": true },
     { "name": "pressed on the stage where there is no sprite: told stage", "down": "stage", "up": "stage", "movedPx": 0, "tells": "stage", "runs": false, "notButton": false },
     { "name": "pressed on a block and moved 8 px: a drag, not told", "down": "block", "up": "block", "movedPx": 8, "tells": null, "runs": false, "notButton": false },
+    { "name": "pressed on an item of the add-sprite fan menu: swallowed, nothing told, nothing counted", "down": "add-menu-item", "up": "add-menu-item", "movedPx": 0, "tells": null, "runs": false, "notButton": false },
     { "name": "pressed on the category menu: not told (category is not asked)", "down": "category", "up": "category", "movedPx": 0, "tells": null, "runs": false, "notButton": true }
   ]
 }

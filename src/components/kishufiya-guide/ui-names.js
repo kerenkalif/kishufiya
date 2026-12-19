@@ -6,12 +6,12 @@
 import {isPick, pressOn} from './pick-press.js';
 import contract from './freeze-contract.cases.json';
 
-// The names a pick-ui may ask (the contract). `category` is not asked; `add-asset` cannot be resolved here, and `make-block` and the
+// The names a pick-ui may ask (the contract). `category` and `window-close` are navigation only, never asked; `variable-kept` is inert (its box exists only for some projects); `add-asset` cannot be resolved here, and `make-block` and the
 // block-* dialog parts are resolved (targets.js) but not offered as a pick, so none of them is named or asked. `add-page` has no button.
 export const ASKED_UI = Object.freeze([
     'green-flag', 'stop', 'add-backdrop', 'add-sprite', 'add-extension', 'code-tab', 'costumes-tab', 'sounds-tab', 'library-search',
     'stage', 'stage-tile', 'sprite-list', 'make-variable', 'tidy-blocks', 'costume-list', 'costume-tile', 'sound-list',
-    'variable-name', 'variable-kept'
+    'variable-name'
 ]);
 
 // Parts with no entry of targets.js `UI`: found by their own mark
@@ -21,8 +21,9 @@ export const OWN_SELECTORS = Object.freeze({
     category: '[class*="scratchCategoryId-"]'
 });
 
-// every name a press can have: the asked ones and the navigation-only `category` (a palette category: the way to make-variable, never asked)
-const NAMED_UI = Object.freeze([...ASKED_UI, ...contract.pickUi.navigation.filter(name => !ASKED_UI.includes(name))]);
+// every name a press can have: the asked ones, the navigation-only ones (`category`, `window-close`: never asked) and the inert ones (the fan menu items, the cloud option)
+export const INERT_UI = Object.freeze([...contract.pickUi.inert]);
+const NAMED_UI = Object.freeze([...ASKED_UI, ...contract.pickUi.navigation.filter(name => !ASKED_UI.includes(name)), ...INERT_UI]);
 
 // costume-list and sound-list share one element: the open tab says which it is
 const LIST_TAB = {'costume-list': 'costumes-tab', 'sound-list': 'sounds-tab'};
@@ -50,14 +51,16 @@ export const nameOfElement = (el, ctx) => {
 // One event of a pick-ui press → {press, swallow, tell}. `phase`: 'press' | 'release' | 'other' (a click, a menu...). `press`: what the
 // press remembered (the same pressOn/isPick as a block pick: a click is told on release, over the same part, not moved).
 // `viewOnly`: the press is on the code area's background (a pan of the code: viewing, never swallowed).
-// swallow: the editor's own handler must not see it (the flag does not run, add-sprite does not open) - except a tab (contract `pickUi.navigation`: code, costumes, sounds), which is the way to a button of a shut tab:
-// its press is told as any button's and ALSO reaches the editor, so the tab opens (the platform answers it: right only when that tab is the one asked, else nothing). Nothing else is ever said.
+// swallow: the editor's own handler must not see it (the flag does not run) - except a name of the contract's `pickUi.navigation` (a tab, an opener, a palette category, the closer of a window), which is the way to a button or the way back out of a window:
+// its press is told as any button's and ALSO reaches the editor, so the tab or window opens or closes (the platform answers it: right only when that name is the one asked, else nothing). A name of `pickUi.inert` (a fan menu item, the cloud option) is swallowed
+// and never told. Nothing else is ever said.
 // A press elsewhere in the editor (a block, the background, a tile that has no button name) is remembered too, as NOT_A_BUTTON, and a click on it (let go there, not moved) is
 // told as `notButton` (the message `picked {ui: null}`: the editor says the fact, the platform answers it). Nothing else is told for it.
 export const NOT_A_BUTTON = '\u0000not-a-button';
 export const NAVIGATION_UI = Object.freeze([...contract.pickUi.navigation]);
 export const uiPickStep = (press, phase, el, point, ctx, viewOnly = false) => {
     const name = nameOfElement(el, ctx);
+    if (INERT_UI.includes(name)) return {press: phase === 'other' ? press : null, swallow: true, tell: null, notButton: false};
     const swallow = !viewOnly && !NAVIGATION_UI.includes(name);
     const where = name || NOT_A_BUTTON;
     if (phase === 'press') return {press: pressOn(where, point), swallow, tell: null, notButton: false};

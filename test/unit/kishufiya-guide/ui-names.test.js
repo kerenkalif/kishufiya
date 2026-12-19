@@ -12,7 +12,8 @@ const el = (marks, parentElement = null) => ({marks, parentElement, matches: css
 const CSS = {
     'green-flag': 'flag-css', 'add-backdrop': 'addbd-css', 'stage-tile': 'tile-css', stage: 'stage-css', 'costume-list': 'list-css',
     'sound-list': 'list-css', 'costume-tile': 'ctile-css', 'add-sprite': 'addsp-css', 'costumes-tab': 'ctab-css', 'sounds-tab': 'stab-css', 'code-tab': 'codetab-css',
-    'make-variable': 'mv-css', category: 'cat-css', 'add-extension': 'addext-css'
+    'make-variable': 'mv-css', category: 'cat-css', 'add-extension': 'addext-css',
+    'window-close': 'close-css', 'add-menu-item': 'menu-css', 'variable-kept': 'kept-css'
 };
 const ctx = (over = {}) => ({selectorOf: name => CSS[name] || null, tabOpen: () => true, onSprite: () => false, ...over});
 const FLAG = el([CSS['green-flag']]);
@@ -90,10 +91,28 @@ describe('a tab is navigation: the way to a button of a shut tab (Keren 19.12, a
         for (const name of NAVIGATION_UI) expect([name, click(el([CSS[name]]), ctx({selectorOf: n => CSS[n] || null}))]).toEqual([name, {told: name, swallowed: false}]);
         expect(click(FLAG)).toEqual({told: 'green-flag', swallowed: true});
     });
-    test('every navigation name is a name the editor asks, but `category` (navigation only)', () => {
-        for (const name of NAVIGATION_UI.filter(one => one !== 'category')) expect(ASKED_UI).toContain(name);
-        expect(ASKED_UI).not.toContain('category');
-        expect(NAVIGATION_UI).toContain('category');
+    test('every navigation name is a name the editor asks, but the contract\'s neverAsked (category, window-close)', () => {
+        for (const name of NAVIGATION_UI.filter(one => !contract.pickUi.neverAsked.includes(one))) expect(ASKED_UI).toContain(name);
+        for (const name of contract.pickUi.neverAsked) {
+            expect(ASKED_UI).not.toContain(name);
+            expect(NAVIGATION_UI).toContain(name);
+        }
+    });
+});
+
+// THE NEVER (Keren 19.12, a stuck child): a window opened during a question closes on a press - the opener works, the closer works, nothing inside stops the way back.
+describe('a window opened during a question closes on a press', () => {
+    const selectorOf = n => CSS[n] || null;
+    test('every opener and the closer of its window are never swallowed, and each is told as picked {ui}', () => {
+        for (const opener of contract.pickUi.reachedBy['window-close']) expect([opener, click(el([CSS[opener]]), ctx({selectorOf}))]).toEqual([opener, {told: opener, swallowed: false}]);
+        expect(click(el(['x'], el([CSS['window-close']])), ctx({selectorOf}))).toEqual({told: 'window-close', swallowed: false});
+    });
+    test('the fan menu items inside the add button are inert: swallowed, nothing told, no "not a button"', () => {
+        const item = el(['paint'], el([CSS['add-menu-item']], el([CSS['add-sprite']])));
+        const down = uiPickStep(null, 'press', item, at, ctx({selectorOf}));
+        const up = uiPickStep(down.press, 'release', item, at, ctx({selectorOf}));
+        expect([down.swallow, up.swallow, up.tell, up.notButton]).toEqual([true, true, null, false]);
+        expect(click(el([CSS['variable-kept']]), ctx({selectorOf})).told).toBeNull();
     });
 });
 
