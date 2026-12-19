@@ -175,17 +175,6 @@ export const makeVariableButtonOf = el => {
     const found = el && el.closest ? makeVariableButton() : null;
     return found && found.button.svgGroup_.contains(el) ? 'make-variable' : null;
 };
-// Where that button is on the screen NOW, or null: the palette is a list that scrolls, and the button is there only while the palette shows the variables (its middle inside the palette's own box)
-export const makeVariableRect = () => {
-    const found = makeVariableButton();
-    if (!found) return null;
-    const rect = rectOf(found.button.svgGroup_);
-    const box = found.flyout.svgGroup_ && rectOf(found.flyout.svgGroup_);
-    if (!rect) return null;
-    const x = (rect.left + rect.right) / 2;
-    const y = (rect.top + rect.bottom) / 2;
-    return !box || (x >= box.left && x <= box.right && y >= box.top && y <= box.bottom) ? rect : null;
-};
 export const uiElement = name => (UI[name] ? document.querySelector(UI[name]) : null);
 // The words that say what a box to type in is (the "y" over the sprite's y number; "Variable name" over the new variable's box):
 // the page keeps its bubble off them too (guide-at `label`, bubble-marks.ts). Two shapes in the editor: the box inside a <label>

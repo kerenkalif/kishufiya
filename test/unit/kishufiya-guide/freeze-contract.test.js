@@ -7,7 +7,7 @@ import {createHash} from 'crypto';
 import {join} from 'path';
 import {FROZEN_EVENTS, blockedInFreeze, lockCueAt, pressKindOf, isViewControl} from '../../../src/components/kishufiya-guide/freeze-gate.js';
 import {isPick, pressOn} from '../../../src/components/kishufiya-guide/pick-press.js';
-import {uiPickStep, ASKED_UI, pressableToTell} from '../../../src/components/kishufiya-guide/ui-names.js';
+import {uiPickStep, ASKED_UI} from '../../../src/components/kishufiya-guide/ui-names.js';
 import {DRAG_THRESHOLD_PX} from '../../../src/components/kishufiya-guide/child-hand.js';
 
 const file = join(__dirname, '../../../src/components/kishufiya-guide/freeze-contract.cases.json');
@@ -18,7 +18,7 @@ const OUTSIDE = {x: 700, y: 50};
 const HOLES = [{left: 100, top: 100, right: 400, bottom: 400}];
 
 // the platform's expected hash of the shared file (platform src/lib/lesson/conductor/freeze-contract.test.ts holds the same string)
-const FREEZE_CASES_SHA256 = 'd3cc9ec33e17835ed6f825ffe6696d8ee2a04d995bc22b7be82fe1b3ec4289c2';
+const FREEZE_CASES_SHA256 = '7f98639355db6fd54253fcd1987bf6f644f565498ed888a0ac17089047a88c11';
 
 // what the editor's page tells the gate about one case: the facts of the event, never the decision
 const whereOf = one => ({
@@ -130,9 +130,9 @@ describe('freeze contract: pick-ui cases', () => {
     });
 });
 
-describe('freeze contract: the names and the pressable word', () => {
-    test('every name this editor asks is a name of the contract, and the word it tells them in is the contract\'s', () => {
+describe('freeze contract: the names', () => {
+    test('every name this editor asks is a name of the contract, and the editor says no screen fact (no ui-pressable)', () => {
         for (const name of ASKED_UI) expect(contract.pickUi.names).toContain(name);
-        expect(pressableToTell(null, ['stop']).message.type).toBe(contract.pickUi.pressableMessage);
+        expect(contract.pickUi.pressableMessage).toBeUndefined();
     });
 });

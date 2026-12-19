@@ -238,14 +238,14 @@
 import {readRects, carriedNow, dialogBox} from './rects-dom.js';
 import {pointerHeld, watchPointerHold} from './pointer-hold.js';
 import {pressOn, isPick} from './pick-press.js';
-import {OWN_SELECTORS, uiPickStep, buttonsOnScreen, pressableNames, pressableToTell, pickMode} from './ui-names.js';
+import {OWN_SELECTORS, uiPickStep, pickMode} from './ui-names.js';
 import {handHeld, watchHand, openWindowBox} from './child-hand.js';
 import {busyTracker} from './rects.js';
 import {toldOf, drawnBy, locateDrawnBy} from './show-told.js';
 import {setKeptBottom, setKeptTop} from '../../lib/kishufiya-key-bar.js';
 import {thumbFor, makeEditingTeller} from './sprite-thumb.js';
 import {bringIntoView} from './reveal.js';
-import {resolve, tileEnd, paletteEnd, scrollContainer, revealTarget, codeArea, blockAt, surrounding, uiElement, workspace, editorWindow, frameOf, codeScroller, softFound, stageFrame, deleteHoles, uiSelector, spriteAtPoint, makeVariableButtonOf, makeVariableRect} from './targets.js';
+import {resolve, tileEnd, paletteEnd, scrollContainer, revealTarget, codeArea, blockAt, surrounding, uiElement, workspace, editorWindow, frameOf, codeScroller, softFound, stageFrame, deleteHoles, uiSelector, spriteAtPoint, makeVariableButtonOf} from './targets.js';
 import {arrowScaleOf, drawnOf, drawPlan, locateMarkFor, louderOn, markColours, NO_MARK, scrollsFor} from './draw-mark.js';
 import {pressTold} from './press-tell.js';
 import {openTabOf, tabToTell} from './tab-fact.js';
@@ -1226,11 +1226,7 @@ const uiCtx = at => ({
         return Boolean(el && /is-selected/.test(el.className));
     },
     onSprite: () => spriteAtPoint(vm, at),
-    buttonOf: el => makeVariableButtonOf(el),
-    isOwn: el => Boolean(layer && layer.contains(el)),
-    modal: () => document.querySelector('.ReactModalPortal > *'), // a window of the editor is open (a library, a prompt): only what is inside it can be pressed
-    view: () => ({width: window.innerWidth, height: window.innerHeight}),
-    makeVariableRect
+    buttonOf: el => makeVariableButtonOf(el)
 });
 const pickUiEvent = e => {
     const phase = PRESS.has(e.type) ? 'press' : RELEASE.has(e.type) ? 'release' : 'other';
@@ -1702,14 +1698,6 @@ let costumeUrl = null; // the editor's costume-to-URL (lib/get-costume-url), han
 // tab list's
 // selected tab, not from a press: a key or the program can switch it too.
 const TAB_EVERY_MS = 200;
-// The named buttons that are on the screen and can be pressed now (cap 'pick-ui', ui-names.js buttonsOnScreen: the one fact the page asks a button question from, and the spotlight's holes while one is asked),
-// told on load, on every change and now and then again (asked as often as the tab: TAB_EVERY_MS): the page decides, here only the fact.
-let pressableTold = null;
-const tellPressable = () => {
-    const step = pressableToTell(pressableTold, pressableNames(buttonsOnScreen(uiCtx(null))));
-    pressableTold = step.last;
-    if (step.message) send(step.message);
-};
 // The "make a block" window (cap 'my-blocks'): its parts and its box, told on every change and once when it closes. An open window
 // that cannot be read is told open with no parts (never a throw), and noted once in the console.
 const tellBlockDialog = () => {
@@ -1930,5 +1918,4 @@ export const attachGuide = (theVm, sender, costumeUrlOf = null) => {
     setInterval(tellCodeArea, AREA_EVERY_MS);
     setInterval(tellTab, TAB_EVERY_MS);
     setInterval(tellBlockDialog, TAB_EVERY_MS);
-    setInterval(tellPressable, TAB_EVERY_MS);
 };
