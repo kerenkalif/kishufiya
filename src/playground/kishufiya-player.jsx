@@ -20,6 +20,8 @@
  *                                                         last ends or the red stop, then false
  *   player -> page  {kishufiya: 'activity'}               a touch or a key in the player, one in 5 seconds at
  *                                                         most (lib/kishufiya-shared-player.js)
+ * The opening (?nocover with a project) also sends 'loaded' and 'error', and keeps the stage hidden until the game's
+ * first frame is drawn (lib/kishufiya-first-frame.js).
  * The ☁ values kept on the copy's own row are not read: the board's come from the page.
  */
 
@@ -34,6 +36,9 @@ import {Theme} from '../lib/themes/index.js';
 import {LANGUAGE_KEY} from '../lib/detect-locale';
 import {attachSharedCloud} from '../lib/kishufiya-cloud.js';
 import {watchActivity, watchRunning} from '../lib/kishufiya-shared-player.js';
+import {
+    FRAME_CSS, FRAME_DRAWN, FRAME_PENDING, drawFirstFrame, hidesUntilDrawn, markFrame
+} from '../lib/kishufiya-first-frame.js';
 
 import GUI from './render-gui.jsx';
 import render from './app-target';
@@ -43,13 +48,16 @@ try {
 } catch (e) { /* storage blocked: the player has almost no text anyway */ }
 
 const fill = document.createElement('style');
-fill.textContent = 'html, body, #app { height: 100%; margin: 0; overflow: hidden; }';
+fill.textContent = `html, body, #app { height: 100%; margin: 0; overflow: hidden; } ${FRAME_CSS}`;
 document.head.appendChild(fill);
 
 const params = new URLSearchParams(location.search);
 const project = params.get('project');
 // Only a path on this site: the player never loads a project from somewhere else.
 const source = project && project.startsWith('/') && !project.startsWith('//') ? project : null;
+// The lesson's opening (?nocover): the default project is never seen, only the game's first frame (kishufiya-first-frame.js).
+const opening = hidesUntilDrawn(location.search, source);
+if (opening) markFrame(document.body, FRAME_PENDING);
 
 let vm = null;
 let loaded = false;
@@ -135,6 +143,12 @@ const onProjectLoaded = () => {
         .then(() => {
             watchReport();
             if (shared) startShared();
+            else if (opening) post({kishufiya: 'loaded'});
+            if (opening) {
+                // the loaded game's first frame, drawn with no script run; then the stage may show
+                drawFirstFrame(vm);
+                markFrame(document.body, FRAME_DRAWN);
+            }
             if (params.has('autoplay')) {
                 vm.start();
                 vm.greenFlag();
@@ -142,7 +156,7 @@ const onProjectLoaded = () => {
         })
         .catch(err => {
             document.body.setAttribute('data-error', String(err && err.message));
-            if (shared) post({kishufiya: 'error', message: String((err && err.message) || err)});
+            if (shared || opening) post({kishufiya: 'error', message: String((err && err.message) || err)});
         });
 };
 
