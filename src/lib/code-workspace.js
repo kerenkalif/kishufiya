@@ -28,7 +28,7 @@ export const codeWorkspace = () => {
     return isDisposed(main) ? null : main;
 };
 
-// Give Blockly's global back to the code workspace (after the dialog's inject and after its dispose), so scratch-blocks'
+// Give Blockly's global back to the code workspace (after the dialog's inject and dispose), so scratch-blocks'
 // keys (undo, delete, copy, paste) act on the code area. Set directly, not markFocused: that also grabs the browser
 // focus, which would pull it out of the dialog that is still open.
 export const reclaimMainWorkspace = () => {
