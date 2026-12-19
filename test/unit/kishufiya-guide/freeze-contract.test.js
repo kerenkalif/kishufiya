@@ -18,7 +18,7 @@ const OUTSIDE = {x: 700, y: 50};
 const HOLES = [{left: 100, top: 100, right: 400, bottom: 400}];
 
 // the platform's expected hash of the shared file (platform src/lib/lesson/conductor/freeze-contract.test.ts holds the same string)
-const FREEZE_CASES_SHA256 = '1def8d7a5ba49a14ea96906e7a60745e1b26f9f83c30a3617be7b2cd9c1585d9';
+const FREEZE_CASES_SHA256 = '2bd9fa5c7a9fc4c1da262a03fc281cce4f4edf18966fdd839c6e457488676525';
 
 // what the editor's page tells the gate about one case: the facts of the event, never the decision
 const whereOf = one => ({
@@ -28,7 +28,9 @@ const whereOf = one => ({
     panning: one.pressOn === 'background',
     pressOn: one.pressOn || 'other',
     inCode: Boolean(one.inCode),
-    view: one.pressOn === 'view'
+    view: one.pressOn === 'view',
+    closer: one.pressOn === 'closer',
+    escapeInWindow: Boolean(one.escapeInWindow)
 });
 
 describe('freeze contract', () => {
@@ -50,6 +52,25 @@ describe('freeze contract', () => {
             const frozen = one.freeze === 'off' ? null : {spotlight: one.freeze === 'question'};
             expect([one.name, blockedInFreeze(frozen, one.event, whereOf(one))]).toEqual([one.name, one.blocked]);
         }
+    });
+
+    // THE NEVER (Keren 19.12, a stuck child): a window left open after a question closes in the next freeze. A right answer inside a library or the variable window, or the escape's hold, ends the button question
+    // with the window open; the next freeze (a block question, a card, a plain freeze) must not take its X, back, cancel, OK or Escape away.
+    test('a window left open after a question closes in the next freeze: its closer and Escape pass in every freeze, nothing else of the window does', () => {
+        for (const frozen of [{spotlight: true}, {spotlight: false}]) {
+            const next = {point: OUTSIDE, holes: HOLES, pickUi: false, inNotOpen: false, pressOn: 'other', inCode: false, view: false};
+            for (const type of ['pointerdown', 'mousedown', 'touchstart', 'pointerup', 'mouseup', 'touchend', 'click']) {
+                expect([type, blockedInFreeze(frozen, type, {...next, closer: true})]).toEqual([type, false]);
+                expect([type, blockedInFreeze(frozen, type, next)]).toEqual([type, true]);
+            }
+            for (const type of ['keydown', 'keyup']) {
+                expect([type, blockedInFreeze(frozen, type, {...next, escapeInWindow: true})]).toEqual([type, false]);
+                expect([type, blockedInFreeze(frozen, type, next)]).toEqual([type, true]);
+            }
+            expect(blockedInFreeze(frozen, 'mousemove', {...next, closer: true, pressOn: 'other'})).toBe(true);
+            expect(lockCueAt(frozen, 'mousedown', {...next, closer: true})).toBe(false);
+        }
+        expect(contract.windowClose.escape.key).toBe('Escape');
     });
 
     test('every lock cue case is what the gate gives, and the veil and the cue are drawn as the file says', () => {

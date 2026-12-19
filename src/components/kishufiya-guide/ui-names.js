@@ -53,14 +53,15 @@ export const nameOfElement = (el, ctx) => {
 // `viewOnly`: the press is on the code area's background (a pan of the code: viewing, never swallowed).
 // swallow: the editor's own handler must not see it (the flag does not run) - except a name of the contract's `pickUi.navigation` (a tab, an opener, a palette category, the closer of a window), which is the way to a button or the way back out of a window:
 // its press is told as any button's and ALSO reaches the editor, so the tab or window opens or closes (the platform answers it: right only when that name is the one asked, else nothing). A name of `pickUi.inert` (a fan menu item, the cloud option) is swallowed
-// and never told. Nothing else is ever said.
+// and is said as "not a button" (`notButton`). Nothing else is ever said.
 // A press elsewhere in the editor (a block, the background, a tile that has no button name) is remembered too, as NOT_A_BUTTON, and a click on it (let go there, not moved) is
 // told as `notButton` (the message `picked {ui: null}`: the editor says the fact, the platform answers it). Nothing else is told for it.
 export const NOT_A_BUTTON = '\u0000not-a-button';
 export const NAVIGATION_UI = Object.freeze([...contract.pickUi.navigation]);
 export const uiPickStep = (press, phase, el, point, ctx, viewOnly = false) => {
-    const name = nameOfElement(el, ctx);
-    if (INERT_UI.includes(name)) return {press: phase === 'other' ? press : null, swallow: true, tell: null, notButton: false};
+    const found = nameOfElement(el, ctx);
+    // an inert part (a fan menu item, the cloud option) is swallowed and is no button: it says what a press on no button says, and counts for nothing
+    const name = INERT_UI.includes(found) ? null : found;
     const swallow = !viewOnly && !NAVIGATION_UI.includes(name);
     const where = name || NOT_A_BUTTON;
     if (phase === 'press') return {press: pressOn(where, point), swallow, tell: null, notButton: false};

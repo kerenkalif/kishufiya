@@ -41,6 +41,11 @@
     "never": ["keyboard (so also the zoom keys)", "any other item of the context menu", "a move or dragstart after a press on a block, a tile or a control"],
     "inCode": "a case field: the point is in the code area, in any freeze (in a question the code area is also a hole)"
   },
+  "windowClose": {
+    "rule": "a window can always be left, in EVERY freeze, with a question or without, about a button or a block: a press, a lift and a click on the closer of an open window (the X or back of a library, the cancel and OK of the variable window: the pickUi name `window-close`) pass, and Escape passes while a window is open. A window left open after a question (a right answer inside it, the escape's hold) is then never a place the child cannot come back from. Never a move, and nothing else of the window passes",
+    "pressOn": "'closer' is a press on that closer, read at each event from its target (the editor matches it by the same selector as the pickUi name `window-close`)",
+    "escape": {"key": "Escape", "events": ["keydown", "keyup"], "only": "while a window is open"}
+  },
   "click": {
     "runsScript": false,
     "why": "a click on a block in any freeze, with a question or without, never runs the script"
@@ -96,6 +101,14 @@
     { "name": "question: a drop in a hole is stopped", "freeze": "question", "event": "drop", "where": "hole", "blocked": true },
     { "name": "question: a press on a view control passes", "freeze": "question", "event": "mousedown", "where": "outside", "pressOn": "view", "blocked": false },
     { "name": "question: a click on a view control passes", "freeze": "question", "event": "click", "where": "outside", "pressOn": "view", "blocked": false },
+    { "name": "frozen, no question: a press on the closer of an open window passes", "freeze": "frozen", "event": "mousedown", "where": "outside", "pressOn": "closer", "blocked": false },
+    { "name": "frozen, no question: a click on the closer of an open window passes", "freeze": "frozen", "event": "click", "where": "outside", "pressOn": "closer", "blocked": false },
+    { "name": "question: a touch on the closer of an open window passes", "freeze": "question", "event": "touchstart", "where": "outside", "pressOn": "closer", "blocked": false },
+    { "name": "question: a lift on the closer of an open window passes", "freeze": "question", "event": "mouseup", "where": "outside", "pressOn": "closer", "blocked": false },
+    { "name": "frozen: a move after a press on the closer is stopped", "freeze": "frozen", "event": "mousemove", "where": "outside", "pressOn": "closer", "blocked": true },
+    { "name": "frozen: the keyboard on the closer is stopped (no keys but Escape)", "freeze": "frozen", "event": "keydown", "where": "outside", "pressOn": "closer", "blocked": true },
+    { "name": "frozen: Escape while a window is open passes", "freeze": "frozen", "event": "keydown", "where": "outside", "escapeInWindow": true, "blocked": false },
+    { "name": "question: Escape while a window is open passes", "freeze": "question", "event": "keyup", "where": "hole", "escapeInWindow": true, "blocked": false },
     { "name": "off: nothing is stopped", "freeze": "off", "event": "keydown", "where": "outside", "blocked": false },
     { "name": "off: a drag goes on", "freeze": "off", "event": "mousemove", "where": "hole", "blocked": false }
   ],
@@ -126,15 +139,15 @@
     "told": "on release",
     "maxMovePx": 8,
     "sameButton": true,
-    "press": "a press on a named button is swallowed (the flag does not run) and tells nothing until the release (a name of `navigation` is told the same but never swallowed: it works, the tab, window or library opens or closes; a name of `inert` is swallowed and never told); a press on anything else (a block, a tile that has no button name, the background) tells nothing and runs nothing",
+    "press": "a press on a named button is swallowed (the flag does not run) and tells nothing until the release (a name of `navigation` is told the same but never swallowed: it works, the tab, window or library opens or closes; a name of `inert` is swallowed and told like a press on no button, never an answer); a press on anything else (a block, a tile that has no button name, the background) tells nothing and runs nothing",
     "say": "picked {ui: <name>} (the editor says a fact only: the platform judges, decision 0124); a click that is not on any button (a block, the background, a tile with no button name; let go there, not moved) is told as picked {ui: null}: \"not a button\"",
     "veil": "a question about a button draws no veil and the gate stops no press of `events` (the press is classified where it lands and swallowed by the pick handler); a move, the wheel and the keys stay stopped as in every freeze",
     "events": ["pointerdown", "mousedown", "touchstart", "pointerup", "mouseup", "touchend", "click", "contextmenu", "dblclick"],
     "navigation": ["code-tab", "costumes-tab", "sounds-tab", "add-sprite", "add-backdrop", "add-extension", "make-variable", "category", "window-close"],
     "neverAsked": ["category", "window-close"],
     "inert": ["add-menu-item", "variable-kept"],
-    "inertSay": "parts that exist on the screen during a question but are no answer and no way: the items of the add-sprite / add-backdrop fan menu (surprise, paint, upload: they would add a sprite or open a file dialog mid-question) and the cloud option of the variable window (shown only for some projects, so never asked). A press is swallowed, nothing is told, nothing is counted; the window around them is left with `window-close`",
-    "navigationSay": "the way to a button that lives in a tab, a window, a library or a palette state, and the way back out: a tab, an opener (add-sprite, add-backdrop, add-extension, make-variable), a palette category, or the closer of an opened window (`window-close`: the X or back of a library, the cancel and OK of the variable window). A press on an opener or a closer is never an answer: the platform takes it as one only when that name is the one asked (a closer never is), else as nothing (never a mistake). While a button question is open such a press works normally: it reaches the editor (never swallowed, the tab or window opens) and is told as picked {ui: <name>} like any button; the platform takes it as an answer only when that name is the one asked, else as nothing (never a mistake). `category` and `window-close` are navigation only (`neverAsked`)",
+    "inertSay": "parts that exist on the screen during a question but are no answer and no way: the items of the add-sprite / add-backdrop fan menu (surprise, paint, upload: they would add a sprite or open a file dialog mid-question) and the cloud option of the variable window (shown only for some projects, so never asked). A press is swallowed and is told like a press on no button (`picked {ui: null}`, the words \"no button here\"): never an answer, never counted. A fan menu open on a touch screen is closed by the next swallowed press; the window around the cloud option is left with `window-close`",
+    "navigationSay": "the way to a button that lives in a tab, a window, a library or a palette state, and the way back out: a tab, an opener (add-sprite, add-backdrop, add-extension, make-variable), a palette category, or the closer of an opened window (`window-close`: the X or back of a library, the cancel and OK of the variable window). While a button question is open such a press works normally: it reaches the editor (never swallowed, the tab or window opens) and is told as picked {ui: <name>} like any button; the platform takes it as an answer only when that name is the one asked (a closer never is), else as nothing (never a mistake). `category` and `window-close` are navigation only (`neverAsked`)",
     "always": ["green-flag", "stop", "add-backdrop", "add-sprite", "add-extension", "code-tab", "costumes-tab", "sounds-tab", "stage", "stage-tile", "sprite-list", "add-page"],
     "reachedBy": {"window-close": ["add-sprite", "add-backdrop", "add-extension", "make-variable"], "category": ["code-tab"], "costume-list": ["costumes-tab"], "costume-tile": ["costumes-tab"], "sound-list": ["sounds-tab"], "tidy-blocks": ["code-tab"], "make-variable": ["category"], "variable-name": ["make-variable"], "library-search": ["add-sprite", "add-backdrop", "add-extension"]},
     "leftBy": {"library-search": ["window-close"], "variable-name": ["window-close"]},
@@ -159,7 +172,7 @@
     { "name": "pressed on a sprite on the stage: the sprite is not the stage button", "down": "sprite", "up": "sprite", "movedPx": 0, "tells": null, "runs": false, "notButton": true },
     { "name": "pressed on the stage where there is no sprite: told stage", "down": "stage", "up": "stage", "movedPx": 0, "tells": "stage", "runs": false, "notButton": false },
     { "name": "pressed on a block and moved 8 px: a drag, not told", "down": "block", "up": "block", "movedPx": 8, "tells": null, "runs": false, "notButton": false },
-    { "name": "pressed on an item of the add-sprite fan menu: swallowed, nothing told, nothing counted", "down": "add-menu-item", "up": "add-menu-item", "movedPx": 0, "tells": null, "runs": false, "notButton": false },
+    { "name": "pressed on an item of the add-sprite fan menu: swallowed, not a button (said, never counted)", "down": "add-menu-item", "up": "add-menu-item", "movedPx": 0, "tells": null, "runs": false, "notButton": true },
     { "name": "pressed on the category menu: not told (category is not asked)", "down": "category", "up": "category", "movedPx": 0, "tells": null, "runs": false, "notButton": true }
   ]
 }

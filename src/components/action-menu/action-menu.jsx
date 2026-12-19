@@ -17,6 +17,7 @@ class ActionMenu extends React.Component {
             'handleToggleOpenState',
             'handleTouchStart',
             'handleTouchOutside',
+            'handleCloseMenus',
             'setButtonRef',
             'setContainerRef'
         ]);
@@ -31,6 +32,8 @@ class ActionMenu extends React.Component {
         this.buttonRef.addEventListener('touchstart', this.handleTouchStart);
         // Touch start on document is used to trigger close if it is outside
         document.addEventListener('touchstart', this.handleTouchOutside);
+        // The guide swallows presses while a question is open (guide.js closeFanMenus): the page tells the menu to close, as a touch outside would
+        document.addEventListener('kishufiya-close-menus', this.handleCloseMenus);
     }
     shouldComponentUpdate (newProps, newState) {
         // This check prevents re-rendering while the project is updating.
@@ -45,6 +48,7 @@ class ActionMenu extends React.Component {
     componentWillUnmount () {
         this.buttonRef.removeEventListener('touchstart', this.handleTouchStart);
         document.removeEventListener('touchstart', this.handleTouchOutside);
+        document.removeEventListener('kishufiya-close-menus', this.handleCloseMenus);
     }
     handleClosePopover () {
         this.closeTimeoutId = setTimeout(() => {
@@ -62,6 +66,12 @@ class ActionMenu extends React.Component {
                 isOpen: true,
                 forceHide: false
             });
+        }
+    }
+    handleCloseMenus () {
+        if (this.state.isOpen) {
+            this.setState({isOpen: false});
+            ReactTooltip.hide();
         }
     }
     handleTouchOutside (e) {

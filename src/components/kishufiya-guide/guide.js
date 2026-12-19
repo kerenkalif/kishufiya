@@ -250,7 +250,7 @@ import {arrowScaleOf, drawnOf, drawPlan, locateMarkFor, louderOn, markColours, N
 import {pressTold} from './press-tell.js';
 import {openTabOf, tabToTell} from './tab-fact.js';
 import {blockDialogNow, blockDialogToTell} from './my-blocks.js';
-import {installFreezeGate, PICK_UI_EVENTS, addButtonsDimmed, pointOf, endDragForFreeze, pressKindOf, isViewControl} from './freeze-gate.js';
+import {installFreezeGate, PICK_UI_EVENTS, addButtonsDimmed, pointOf, endDragForFreeze, pressKindOf, isViewControl, isWindowCloser, isEscapeInWindow} from './freeze-gate.js';
 import {letGoOfLift, letGoOfAll} from './freeze-release.js';
 import {dragSurfaceHeld, putDragSurfacesBack} from './drag-surface.js';
 import {dragHand, rememberDrag, isPaletteDragger} from './drag-hand.js';
@@ -359,6 +359,7 @@ const build = () => {
 
 // The lock where a press on the frozen editor was stopped, for a moment, then it fades (the cue is the CSS animation; no words).
 const showLockCue = point => {
+    closeFanMenus(); // a press the gate stopped never reaches the add menu's own touch-outside close
     if (!lockCue || !point) return;
     lockCue.style.left = `${Math.round(point.x)}px`;
     lockCue.style.top = `${Math.round(point.y)}px`;
@@ -1228,6 +1229,9 @@ const uiCtx = at => ({
     onSprite: () => spriteAtPoint(vm, at),
     buttonOf: el => makeVariableButtonOf(el)
 });
+// A press the editor swallowed (here, or at the freeze gate above) never reaches action-menu's own touch-outside close, so a fan menu opened by a first touch on add-sprite / add-backdrop stayed open over the editor.
+// The ONE owner: the swallowing places (pickUiEvent, the gate's cue) tell the menu to close through its own event (action-menu.jsx listens), never a second copy of its rule.
+const closeFanMenus = () => document.dispatchEvent(new CustomEvent('kishufiya-close-menus'));
 const pickUiEvent = e => {
     const phase = PRESS.has(e.type) ? 'press' : RELEASE.has(e.type) ? 'release' : 'other';
     const code = codeArea();
@@ -1236,7 +1240,10 @@ const pickUiEvent = e => {
     const inCode = Boolean(r && at && at.x >= r.left && at.x <= r.right && at.y >= r.top && at.y <= r.bottom);
     const step = uiPickStep(pickPress, phase, e.target, at, uiCtx(at), pressKindOf(e.target, inCode) === 'background');
     pickPress = step.press;
-    if (step.swallow) swallow(e);
+    if (step.swallow) {
+        swallow(e);
+        if (phase === 'press') closeFanMenus();
+    }
     if (step.tell) send({type: 'picked', ui: step.tell});
     else if (step.notButton) send({type: 'picked', ui: null});
 };
@@ -1865,7 +1872,9 @@ export const attachGuide = (theVm, sender, costumeUrlOf = null) => {
                 inNotOpen: !state.pickingUi && Boolean(e.target && e.target.closest && e.target.closest(NOT_IN_SPOTLIGHT)),
                 pressOn: pressKindOf(e.target, inCode),
                 inCode,
-                view: isViewControl(e.target, cleanUpWord())
+                view: isViewControl(e.target, cleanUpWord()),
+                closer: isWindowCloser(e.target, uiSelector('window-close')),
+                escapeInWindow: isEscapeInWindow(e, Boolean(document.querySelector('[class*="modal_modal-content_"]')))
             };
         }, letGoOfLift, showLockCue);
         // the start of a drag, written down before the editor sees the first move (drag-hand.js rememberDrag)

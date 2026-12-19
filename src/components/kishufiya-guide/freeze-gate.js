@@ -17,6 +17,7 @@ const SCROLL = new Set(contract.view.scrollEvents); // the wheel
 const PRESSES = new Set(contract.pointer.filter(type => /down$|start$/.test(type))); // pointerdown, mousedown, touchstart
 
 const POINTER = new Set(contract.pointer);
+const ESCAPE_EVENTS = new Set(contract.windowClose.escape.events); // keydown, keyup
 
 // A question about a BUTTON (pick-ui) draws no veil and stops no press at the gate: the press is classified where it lands (guide.js pickUiEvent, ui-names.js uiPickStep: a
 // named button, or "not a button"), swallowed there, and told. These are the events that handler listens to (guide.js installs it on exactly this list: one list); a move, the wheel and the keys stay
@@ -38,14 +39,21 @@ export const isViewControl = (target, cleanUpText) => {
     return Boolean(item && cleanUpText && String(item.textContent).trim() === cleanUpText);
 };
 
+// A window can always be left, in EVERY freeze (freeze-contract.cases.json `windowClose`): the closer of an open window (guide.js passes the selector of the pickUi name `window-close`: the X or back
+// of a library, the cancel and OK of the variable window) passes a press, a lift and a click, and Escape passes while a window is open. A window left open after a question is never a trap.
+export const isWindowCloser = (target, closerSelector) => Boolean(target && target.closest && closerSelector && target.closest(closerSelector));
+export const isEscapeInWindow = (e, windowOpen) => Boolean(windowOpen && e.key === contract.windowClose.escape.key && ESCAPE_EVENTS.has(e.type));
+
 // frozen: null or {spotlight}; where: {point: {x, y} | null, holes: [rect], inNotOpen: boolean (add and delete buttons, their menus),
 // pickUi: the page asks about a button (pick-ui), panning: the press now held began on the code background or its scroll bar, pressOn: what this event's target is (block | background |
-// other), inCode: the point is in the code area, view: the target is a view control}
+// other), inCode: the point is in the code area, view: the target is a view control, closer: the target is the closer of an open window, escapeInWindow: Escape while a window is open}
 // A spotlight leaves open the pointer in its holes (a pick, a look at the code); never the keyboard, never an add or a delete.
 export const blockedInFreeze = (frozen, type, where) => {
     if (!frozen || !FROZEN_EVENTS.includes(type)) return false;
     if (where) {
         if (where.view && POINTER.has(type) && !MOVING.has(type)) return false; // zoom, clean up: a press, a lift, a click
+        if (where.closer && POINTER.has(type) && !MOVING.has(type)) return false; // the closer of an open window: a press, a lift, a click (every freeze)
+        if (where.escapeInWindow && ESCAPE_EVENTS.has(type)) return false; // Escape closes the window that is open
         if (SCROLL.has(type) && where.inCode) return false; // the code area scrolls
         if (where.panning && PAN.has(type)) return false; // a pan of the background held now: its moves (a lift outside the code area is stopped and let go of)
         if (where.pressOn === 'background' && !where.inNotOpen && POINTER.has(type) && !MOVING.has(type)) return false; // its press

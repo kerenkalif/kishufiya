@@ -107,11 +107,11 @@ describe('a window opened during a question closes on a press', () => {
         for (const opener of contract.pickUi.reachedBy['window-close']) expect([opener, click(el([CSS[opener]]), ctx({selectorOf}))]).toEqual([opener, {told: opener, swallowed: false}]);
         expect(click(el(['x'], el([CSS['window-close']])), ctx({selectorOf}))).toEqual({told: 'window-close', swallowed: false});
     });
-    test('the fan menu items inside the add button are inert: swallowed, nothing told, no "not a button"', () => {
+    test('the fan menu items inside the add button are inert: swallowed, said as "not a button", never an answer', () => {
         const item = el(['paint'], el([CSS['add-menu-item']], el([CSS['add-sprite']])));
         const down = uiPickStep(null, 'press', item, at, ctx({selectorOf}));
         const up = uiPickStep(down.press, 'release', item, at, ctx({selectorOf}));
-        expect([down.swallow, up.swallow, up.tell, up.notButton]).toEqual([true, true, null, false]);
+        expect([down.swallow, up.swallow, up.tell, up.notButton]).toEqual([true, true, null, true]);
         expect(click(el([CSS['variable-kept']]), ctx({selectorOf})).told).toBeNull();
     });
 });
