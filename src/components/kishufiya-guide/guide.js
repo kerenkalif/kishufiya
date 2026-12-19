@@ -268,6 +268,7 @@ import {setNameAsk} from './name-ask.js';
 import {setLibraryFilter} from './library-filter.js';
 import {answerId, asking, guideOf, hearWith, heard, inSession, opens, locateOf, looked, newContract, reasonSaid, toldAnew} from './session.js';
 import {openMenuRects} from './open-menus.js';
+import {openWindowRect, veilCuts} from './window-hole.js';
 import {ownNow, withOwn} from '../../lib/kishufiya-showing.js';
 import {scriptBoxes, topBlocksOf} from './script-boxes.js';
 import {signTagOf, signShownAt, tagPlace, choiceOf, choiceIndex, openMenuItems} from './value-mark.js';
@@ -425,7 +426,7 @@ const drawVeil = () => {
     let clip = '';
     // a question leaves its holes open; a plain freeze leaves the code area (it scrolls, zooms and tidies: freeze-gate.js isViewControl)
     const code = codeArea();
-    const open = state.frozen.spotlight ? holes() : (code ? [code] : []);
+    const open = veilCuts({spotlight: Boolean(state.frozen.spotlight), holes: state.frozen.spotlight ? holes() : [], code, openWindow: openWindowRect(document)});
     if (open.length) {
         const box = r => {
             const x = Math.round(r.left);
@@ -1874,7 +1875,7 @@ export const attachGuide = (theVm, sender, costumeUrlOf = null) => {
                 inCode,
                 view: isViewControl(e.target, cleanUpWord()),
                 closer: isWindowCloser(e.target, uiSelector('window-close')),
-                escapeInWindow: isEscapeInWindow(e, Boolean(document.querySelector('[class*="modal_modal-content_"]')))
+                escapeInWindow: isEscapeInWindow(e, Boolean(openWindowRect(document)))
             };
         }, letGoOfLift, showLockCue);
         // the start of a drag, written down before the editor sees the first move (drag-hand.js rememberDrag)
