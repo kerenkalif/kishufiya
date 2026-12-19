@@ -68,13 +68,13 @@ describe('a pick that asks about a button', () => {
 
 describe('without ui the block pick is as it was', () => {
     test('pick {on: true} asks blocks only', () => {
-        expect(pickMode({type: 'pick', on: true})).toEqual({picking: true, ui: false, allow: []});
+        expect(pickMode({type: 'pick', on: true})).toEqual({picking: true, ui: false, allow: [], asked: ''});
         expect(pickMode({type: 'pick', on: true, ui: false}).ui).toBe(false);
     });
     test('pick {on: true, ui: true} asks buttons; off ends both', () => {
-        expect(pickMode({type: 'pick', on: true, ui: true, allow: ['code-tab']})).toEqual({picking: true, ui: true, allow: ['code-tab', 'window-close']});
-        expect(pickMode({type: 'pick', on: true, ui: true})).toEqual({picking: true, ui: true, allow: ['window-close']}); // a window's closer always passes, also from a page that sent no list
-        expect(pickMode({type: 'pick', on: false, ui: true})).toEqual({picking: false, ui: false, allow: []});
+        expect(pickMode({type: 'pick', on: true, ui: true, allow: ['code-tab']})).toEqual({picking: true, ui: true, allow: ['code-tab', 'window-close'], asked: ''});
+        expect(pickMode({type: 'pick', on: true, ui: true})).toEqual({picking: true, ui: true, allow: ['window-close'], asked: ''}); // a window's closer always passes, also from a page that sent no list
+        expect(pickMode({type: 'pick', on: false, ui: true})).toEqual({picking: false, ui: false, allow: [], asked: ''});
     });
 });
 
