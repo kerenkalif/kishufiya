@@ -15,8 +15,8 @@ import {layoutScripts, layoutScriptsLong} from './kishufiya-tidy-layout.js';
 
 const layouts = {wide: layoutScripts, long: layoutScriptsLong};
 
-    const SB = window.ScratchBlocks;
 const tidyBlocks = (direction = 'wide') => {
+    const SB = window.ScratchBlocks;
     const workspace = codeWorkspace();
     if (!workspace || (workspace.isDragging && workspace.isDragging())) return false;
     const tops = workspace.getTopBlocks(true);

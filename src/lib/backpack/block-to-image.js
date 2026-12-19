@@ -1,6 +1,5 @@
 import computedStyleToInlineStyle from 'computed-style-to-inline-style';
 import {codeWorkspace} from '../code-workspace.js';
-import LazyScratchBlocks from '../tw-lazy-scratch-blocks';
 
 /**
  * Given a blockId, return a data-uri image that can be used to create a thumbnail.
@@ -8,8 +7,7 @@ import LazyScratchBlocks from '../tw-lazy-scratch-blocks';
  * @return {Promise} resolves to a data-url of a picture of the blocks
  */
 export default function (blockId) {
-    // Not sure any better way to access the scratch-blocks workspace than this...
-    const ScratchBlocks = LazyScratchBlocks.get();
+    // the code area (never Blockly global, which can be a dead dialog workspace)
     const block = codeWorkspace().getBlockById(blockId);
     const blockSvg = block.getSvgRoot().cloneNode(true /* deep */);
 
