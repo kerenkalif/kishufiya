@@ -1,6 +1,9 @@
 // ui-names.js: a pick that asks about a BUTTON (cap 'pick-ui'). A fake element tree stands for the page.
 //   npx jest test/unit/kishufiya-guide/ui-names
 import {nameOfElement, uiPickStep, pickMode, ASKED_UI, withPickUiCap, PICK_UI_CAPS, buttonsOnScreen, pressableNames, pressableToTell, RESEND_TICKS} from '../../../src/components/kishufiya-guide/ui-names.js';
+import {addButtonsDimmed} from '../../../src/components/kishufiya-guide/freeze-gate.js';
+import fs from 'fs';
+import path from 'path';
 
 
 // an element that `matches` the css strings in `marks`, inside `parentElement`
@@ -140,5 +143,32 @@ describe('which buttons are on the screen now (the fact the page asks a question
         step = pressableToTell(step.last, ['green-flag']);
         expect(step.message).not.toBeNull();
         expect(pressableToTell(step.last, ['green-flag', 'stop']).message.names).toEqual(['green-flag', 'stop']);
+    });
+});
+
+describe('a button question never changes the editor\'s answer about its own button (19.12 donuts, the 400 ms loop)', () => {
+    const own = {css: null, rect: box(0, 0, 800, 600), contains: () => false, getBoundingClientRect: () => box(0, 0, 800, 600)};
+    const layered = (parts, overlays) => ({
+        ...rootOf(parts, overlays),
+        elementsFromPoint: (x, y) => [...parts, ...overlays].filter(one => x >= one.rect.left && x <= one.rect.right && y >= one.rect.top && y <= one.rect.bottom).reverse()
+    });
+    test('the page\'s own veil over a button does not make it unpressable', () => {
+        const parts = [part(CSS['add-sprite'], box(10, 10))];
+        expect(pressableNames(buttonsOnScreen(screen({isOwn: el => el === own}), layered(parts, [own])))).toEqual(['add-sprite']);
+    });
+    test('a thing of the editor over a button still does', () => {
+        const parts = [part(CSS['add-sprite'], box(10, 10))];
+        const menu = {css: null, rect: box(0, 0, 90, 60), contains: () => false, getBoundingClientRect: () => box(0, 0, 90, 60)};
+        expect(buttonsOnScreen(screen({isOwn: el => el === own}), layered(parts, [own, menu]))).toEqual([]);
+    });
+    test('the freeze does not dim the add buttons while a button is asked, and does when it is not', () => {
+        expect(addButtonsDimmed({spotlight: true}, true)).toBe(false);
+        expect(addButtonsDimmed({spotlight: true}, false)).toBe(true);
+        expect(addButtonsDimmed(null, false)).toBe(false);
+    });
+    test('the stylesheet dims by that class, never by the bare frozen class', () => {
+        const css = fs.readFileSync(path.join(__dirname, '../../../src/components/kishufiya-guide/guide.css'), 'utf8');
+        expect(css).not.toMatch(/\.frozen\b/);
+        expect(css).toMatch(/\.dimsAdd :global\(\[class\*="_add-button_"\]\)/);
     });
 });

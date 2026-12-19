@@ -250,7 +250,7 @@ import {arrowScaleOf, drawnOf, drawPlan, locateMarkFor, louderOn, markColours, N
 import {pressTold} from './press-tell.js';
 import {openTabOf, tabToTell} from './tab-fact.js';
 import {blockDialogNow, blockDialogToTell} from './my-blocks.js';
-import {installFreezeGate, pointOf, endDragForFreeze, pressKindOf, isViewControl} from './freeze-gate.js';
+import {installFreezeGate, addButtonsDimmed, pointOf, endDragForFreeze, pressKindOf, isViewControl} from './freeze-gate.js';
 import {letGoOfLift, letGoOfAll} from './freeze-release.js';
 import {dragSurfaceHeld, putDragSurfacesBack} from './drag-surface.js';
 import {dragHand, rememberDrag, isPaletteDragger} from './drag-hand.js';
@@ -1228,6 +1228,7 @@ const uiCtx = at => ({
     },
     onSprite: () => spriteAtPoint(vm, at),
     buttonOf: el => makeVariableButtonOf(el),
+    isOwn: el => Boolean(layer && layer.contains(el)),
     modal: () => document.querySelector('.ReactModalPortal > *'), // a window of the editor is open (a library, a prompt): only what is inside it can be pressed
     view: () => ({width: window.innerWidth, height: window.innerHeight}),
     makeVariableRect
@@ -1600,13 +1601,11 @@ const handleSaid = msg => {
             letGoOfAll(); // the gate stops every lift from now on: nothing may stay held
             state.frozen = msg;
             if (msg.stop !== false) stopGame();
-            document.body.classList.add(styles.frozen);
         } else {
             state.frozen = null;
             state.picking = false;
             state.pickingUi = false;
             letGoOfAll(); // a lift the gate stopped is not told twice: what is left is let go
-            document.body.classList.remove(styles.frozen);
         }
         // the veil catches the mouse, so it follows the freeze now, not on the next frame: a page the
         // browser does not draw (behind another window, a slow PC) gets no frame, and the veil left over a
@@ -1652,6 +1651,7 @@ const handleSaid = msg => {
         return false;
     }
     document.body.classList.toggle(styles.picking, state.picking);
+    document.body.classList.toggle(styles.dimsAdd, addButtonsDimmed(state.frozen, state.pickingUi));
     wake();
     return true;
 };

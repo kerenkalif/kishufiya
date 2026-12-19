@@ -65,7 +65,10 @@ const visibleRect = (rect, view) => Boolean(rect && rect.width > 0 && rect.heigh
 export const pressableAt = (rect, view, root, own, ctx = null) => {
     const x = (Math.max(rect.left, 0) + Math.min(rect.right, view.width)) / 2;
     const y = (Math.max(rect.top, 0) + Math.min(rect.bottom, view.height)) / 2;
-    const top = root.elementFromPoint ? root.elementFromPoint(x, y) : null;
+    // the page's own layer (the veil of a freeze, the marks) is not "something on top": the platform's own gate for a question must never
+    // make the very button it asks about unpressable (it would turn the question gone, and the freeze off, in a loop of two ticks)
+    const isOwn = ctx && ctx.isOwn ? ctx.isOwn : null;
+    const top = isOwn && root.elementsFromPoint ? root.elementsFromPoint(x, y).find(el => !isOwn(el)) || null : root.elementFromPoint ? root.elementFromPoint(x, y) : null;
     if (!top) return false;
     if (own) return top === own || Boolean(own.contains && own.contains(top));
     return Boolean(ctx && ctx.buttonOf && ctx.buttonOf(top) === 'make-variable');
@@ -81,7 +84,7 @@ export const buttonsOnScreen = (ctx, root = document) => {
         for (const el of root.querySelectorAll(css)) {
             if (modal && !modal.contains(el)) continue;
             const rect = el.getBoundingClientRect();
-            if (visibleRect(rect, view) && pressableAt(rect, view, root, el)) out.push({name, rect});
+            if (visibleRect(rect, view) && pressableAt(rect, view, root, el, ctx)) out.push({name, rect});
         }
     }
     const make = modal ? null : ctx.makeVariableRect();

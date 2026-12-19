@@ -325,9 +325,9 @@
     cursor: pointer;
 }
 
-/* frozen: what stays open for a spotlight still cannot add or delete (the add menus open on hover) */
-.frozen :global([class*="_add-button_"]),
-.frozen :global([class*="delete-button"]) {
+/* frozen: what stays open for a spotlight still cannot add or delete (the add menus open on hover); not while a button is asked (freeze-gate.js addButtonsDimmed) */
+.dimsAdd :global([class*="_add-button_"]),
+.dimsAdd :global([class*="delete-button"]) {
     pointer-events: none;
     opacity: 0.5;
 }
