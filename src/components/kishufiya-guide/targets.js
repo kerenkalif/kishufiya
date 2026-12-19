@@ -174,6 +174,12 @@ const makeVariableButton = () => {
     const button = (flyout.buttons_ || []).find(one => one.callback_ === create);
     return button && button.svgGroup_ ? {button, flyout} : null;
 };
+// the palette's "Make a Variable" button's box on screen, or null (rects-dom.js openerBoxes)
+export const makeVariableButtonBox = () => {
+    const found = makeVariableButton();
+    const r = found && found.button.svgGroup_.getBoundingClientRect();
+    return r && r.width > 0 && r.height > 0 ? r : null;
+};
 // 'make-variable' when `el` is inside that button
 export const makeVariableButtonOf = el => {
     const found = el && el.closest ? makeVariableButton() : null;

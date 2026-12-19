@@ -646,7 +646,7 @@ const tellAt = (rect, via, arrow, extra) => {
         choice: choiceRing && choiceRing.style.display !== 'none' ? frameOf(choiceRing.getBoundingClientRect()) : null,
         label: lab
     });
-    const rects = readRects(document, scroller, viewBox()); // dialog, next, clip, carried (rects.js): reported, never decided here
+    const rects = readRects(document, scroller, viewBox(), state.pickingUi ? state.pickAllow : null); // dialog, next, close, openers, clip, carried (rects.js): reported, never decided here
     // what is in the way when only the way to the target is on screen (targets.js resolve)
     const way = more.way || null;
     const key = JSON.stringify([at, via, arrow, value, raw, typed, drop, clear, lab, scroller, dropRect, accept,
@@ -1140,7 +1140,7 @@ const lookOf = (target, found) => {
     if (found.missing) return {missing: found.missing, by: found.by, passing: passingBy(found.missing)};
     if (!found.rect) return {};
     if (found.way) return {via: found.via, way: found.way};
-    return {rect: frameOf(found.rect), via: found.via, drop: found.drop, scroller: found.scroller, scrolling: Boolean(found.scrolling), ...(stageFrame(found) ? {stage: stageFrame(found)} : {}), rects: readRects(document, found.scroller, viewBox())};
+    return {rect: frameOf(found.rect), via: found.via, drop: found.drop, scroller: found.scroller, scrolling: Boolean(found.scrolling), ...(stageFrame(found) ? {stage: stageFrame(found)} : {}), rects: readRects(document, found.scroller, viewBox(), state.pickingUi ? state.pickAllow : null)};
 };
 const drawLocates = () => {
     for (const request of [...softMarks.keys()]) if (!locateOf(state.contract, request)) softMark(request, null);

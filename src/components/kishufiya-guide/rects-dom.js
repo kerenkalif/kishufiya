@@ -2,7 +2,8 @@
 // child presses next, the visible box of the target's scroll container, and whether a block is being carried.
 import {visibleOf, rectsOf} from './rects.js';
 import {openMenuRects} from './open-menus.js';
-import {scrollerBox, workspace} from './targets.js';
+import {scrollerBox, workspace, uiSelector, makeVariableButtonBox} from './targets.js';
+import {OWN_SELECTORS} from './ui-names.js';
 
 // The dialog itself only: its overlay is a full-screen ancestor (modal.css), never the dialog's rect. When the content box is not
 // found the dialog is unknown, and an unknown dialog is an absent field (rects.js), not the whole window.
@@ -28,13 +29,39 @@ export const nextBox = doc => {
     return sized(modal && modal.querySelector(NEXT));
 };
 
+// The closer of the open window (the `window-close` name of targets.js, the one selector the freeze gate lets through too): its own field of the report, never `next`. Only inside the open modal; none when no window is open or it has no closer on screen.
+export const closeBox = doc => {
+    const modal = openModal(doc);
+    const css = uiSelector('window-close');
+    return modal && css ? unionOf(Array.from(modal.querySelectorAll(css)).map(sized)) : null;
+};
+
+// Where the openers the platform let through the veil are on screen now (pick `allow`, platform pickWayOf): one box each, the union of the elements that carry the name; the closer is `close`, not here. Names with no element on screen are left out.
+export const openerBoxes = (doc, names) => (names || []).filter(name => name !== 'window-close').map(name => {
+    if (name === 'make-variable') return makeVariableButtonBox();
+    const css = OWN_SELECTORS[name] || uiSelector(name);
+    return css ? unionOf(Array.from(doc.querySelectorAll(css)).map(sized)) : null;
+}).filter(Boolean);
+
+const unionOf = rects => {
+    const some = rects.filter(Boolean);
+    if (!some.length) return null;
+    return {
+        left: Math.min(...some.map(r => r.left)),
+        top: Math.min(...some.map(r => r.top)),
+        right: Math.max(...some.map(r => r.right)),
+        bottom: Math.max(...some.map(r => r.bottom))
+    };
+};
+
 export const carriedNow = () => {
     const ws = workspace();
     return Boolean(ws && ws.isDragging && ws.isDragging());
 };
 
 // -> the optional fields of one guide-at / located answer. `scroller`: what was told of the target's scroll container, if any.
-export const readRects = (doc, scroller, view) => {
+// `way`: the names the platform let through the veil of a button question (pick `allow`), null when no button question is on.
+export const readRects = (doc, scroller, view, way = null) => {
     const box = scroller && scroller.id ? scrollerBox(scroller.id) : null;
-    return rectsOf({dialog: dialogBox(doc), next: nextBox(doc), clip: visibleOf(box, view), carried: carriedNow()});
+    return rectsOf({dialog: dialogBox(doc), next: nextBox(doc), close: closeBox(doc), openers: way ? openerBoxes(doc, way) : null, clip: visibleOf(box, view), carried: carriedNow()});
 };

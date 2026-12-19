@@ -1,6 +1,6 @@
 // What the editor reports for the conductor: dialog, next, clip, carried and 'guide-busy' (rects.js), and that a 'located' answer carries them.
 //   npx jest test/unit/kishufiya-guide/rects
-import {dialogBox, nextBox} from '../../../src/components/kishufiya-guide/rects-dom.js';
+import {dialogBox, nextBox, closeBox, openerBoxes, readRects} from '../../../src/components/kishufiya-guide/rects-dom.js';
 import {rectsOf, visibleOf, isBusy, busyEdge, frame, busyTracker} from '../../../src/components/kishufiya-guide/rects.js';
 import {looked, newContract, hearWith} from '../../../src/components/kishufiya-guide/session.js';
 
@@ -84,5 +84,41 @@ describe('the dialog is never the full-screen overlay', () => {
         const overlay = {getBoundingClientRect: () => rect, querySelector: () => null};
         expect(dialogBox(doc({'modal_modal-overlay': overlay}))).toBeNull();
         expect(nextBox(doc({'modal_modal-overlay': overlay}))).toBeNull();
+    });
+});
+
+// #107 part 2: the closer of an open window and the openers on the way are their own fields, never `next`
+describe('the closer and the openers are reported as their own fields', () => {
+    const modalRect = box(100, 50, 800, 600);
+    const closer = {getBoundingClientRect: () => box(850, 55, 40, 40)};
+    const nothing = {getBoundingClientRect: () => box(0, 0, 0, 0)};
+    const modal = {getBoundingClientRect: () => modalRect, querySelector: () => null, querySelectorAll: sel => (sel.includes('modal_header-item-close_') ? [closer, nothing] : [])};
+    const docWith = (parts, all = {}) => ({
+        querySelector: sel => (sel.includes('modal_modal-content') ? parts.modal || null : null),
+        querySelectorAll: sel => Object.keys(all).filter(k => sel.includes(k)).flatMap(k => all[k]),
+    });
+    test('rectsOf: close is whole pixels, openers a list, both absent when none', () => {
+        expect(rectsOf({close: box(850.4, 55, 40, 40), openers: [box(1, 2, 3, 4), box(0, 0, 0, 0)]}))
+            .toEqual({close: {left: 850, top: 55, width: 40, height: 40}, openers: [{left: 1, top: 2, width: 3, height: 4}]});
+        expect(rectsOf({close: null, openers: []})).toEqual({});
+    });
+    test('a library open with no OK: close is its X and next stays absent', () => {
+        const doc = docWith({modal});
+        expect(closeBox(doc)).toMatchObject({left: 850, top: 55});
+        expect(nextBox(doc)).toBeNull();
+        expect(readRects(doc, null, null)).toMatchObject({dialog: {left: 100, top: 50, width: 800, height: 600}, close: {left: 850, top: 55, width: 40, height: 40}});
+        expect(readRects(doc, null, null)).not.toHaveProperty('next');
+    });
+    test('no window open: no closer', () => {
+        expect(closeBox(docWith({}))).toBeNull();
+        expect(readRects(docWith({}), null, null)).not.toHaveProperty('close');
+    });
+    test('openers: only while the platform let names through; the closer is not one of them; a name off screen is left out', () => {
+        const tab = {getBoundingClientRect: () => box(10, 20, 100, 30)};
+        const doc = docWith({}, {'nth-child(1)': [tab]});
+        expect(openerBoxes(doc, ['code-tab', 'window-close', 'costumes-tab'])).toHaveLength(1);
+        expect(readRects(doc, null, null)).not.toHaveProperty('openers');
+        expect(readRects(doc, null, null, ['code-tab'])).toMatchObject({openers: [{left: 10, top: 20, width: 100, height: 30}]});
+        expect(readRects(doc, null, null, [])).not.toHaveProperty('openers');
     });
 });

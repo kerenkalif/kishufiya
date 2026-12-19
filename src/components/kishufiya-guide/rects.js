@@ -2,6 +2,8 @@
 // the conductor decides"). Every field is optional and absent when it does not apply; the editor decides nothing about them:
 //   dialog   {left, top, width, height}  the open modal / menu / flyout (or the one open over the stage)
 //   next     {left, top, width, height}  the control the child presses next (the OK of the dialog), when the editor knows it
+//   close    {left, top, width, height}  the closer of the open window (a library's X or back, a prompt's buttons): its own field, never `next` (the platform's bubbles never cover it)
+//   openers  [{left, top, width, height}]  while a button question is on: where the openers on the way to the asked button are on screen now (the names the platform let through, one box each)
 //   clip     {left, top, width, height}  the visible box of the scroll container the target sits in
 //   carried  true                        the child is carrying a block
 // and the event 'guide-busy' {on: true|false} when a busy phase (a drag, a dialog opening or moving, a library not yet loaded) starts or ends.
@@ -19,13 +21,17 @@ export const frame = box => {
 };
 
 // -> the optional fields to add to a guide-at / located answer: only what is there.
-export const rectsOf = ({dialog, next, clip, carried} = {}) => {
+export const rectsOf = ({dialog, next, close, openers, clip, carried} = {}) => {
     const out = {};
     const d = frame(dialog);
     const n = frame(next);
+    const x = frame(close);
+    const o = (openers || []).map(frame).filter(Boolean);
     const c = frame(clip);
     if (d) out.dialog = d;
     if (n) out.next = n;
+    if (x) out.close = x;
+    if (o.length) out.openers = o;
     if (c) out.clip = c;
     if (carried) out.carried = true;
     return out;
