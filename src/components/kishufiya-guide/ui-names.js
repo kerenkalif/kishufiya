@@ -1,5 +1,5 @@
 // pick-ui (contract cap 'pick-ui'): the page asks about a BUTTON of the editor, not a block. A press on an element that has a button
-// name is told as `picked {ui: name}`; a press on anything else is told nothing and runs nothing. The editor says the fact only; the
+// name is told as `picked {ui: name}`; a press on anything else is told as `picked {ui: null}` ("not a button") and runs nothing. The editor says the fact only; the
 // platform judges (decision 0124). The names are the existing target names (targets.js `UI`, the platform's `ui:<name>` keys): this
 // is the reverse of targets.js (an element → its name), with no second list of selectors.
 // Pure: guide.js hands in the element, the selectors and what the page looks like (the open tab, a sprite under the press).
@@ -72,8 +72,8 @@ export const uiPickStep = (press, phase, el, point, ctx, viewOnly = false, allow
     return {press, swallow, tell: null, notButton: false};
 };
 
-// What a `pick` message asks: {picking, ui, allow}. `ui` only with `ui: true` and only while on; without it the pick is the block pick as it was. `allow`: the names the platform lets through the veil (strings only); a window's closer
-// always passes, in every freeze (contract windowClose), so a page that sent none still never traps a child in a window.
+// What a `pick` message asks: {picking, ui, allow}. `ui` only with `ui: true` and only while on; without it the pick is the block pick as it was. `allow`: the strings of the message's `allow` (the names the platform lets through the veil);
+// `window-close` is always added here, even when the page sent none (contract windowClose), so a child is never trapped in a window.
 export const pickMode = msg => {
     const ui = Boolean(msg.on && msg.ui === true);
     const sent = ui && Array.isArray(msg.allow) ? msg.allow.filter(name => typeof name === 'string') : [];

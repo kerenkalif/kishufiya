@@ -19,9 +19,9 @@ const PRESSES = new Set(contract.pointer.filter(type => /down$|start$/.test(type
 const POINTER = new Set(contract.pointer);
 const ESCAPE_EVENTS = new Set(contract.windowClose.escape.events); // keydown, keyup
 
-// A question about a BUTTON (pick-ui) draws no veil and stops no press at the gate: the press is classified where it lands (guide.js pickUiEvent, ui-names.js uiPickStep: a
-// named button, or "not a button"), swallowed there, and told. These are the events that handler listens to (guide.js installs it on exactly this list: one list); a move, the wheel and the keys stay
-// as every freeze has them (Keren 19.12: a veil over the add-sprite button made the very button asked about unpressable).
+// A question about a BUTTON (pick-ui) draws a full veil that only draws (pointer-events none, guide.js drawVeil; decision 0221) and lets the pick-ui events through this gate: the press is classified where it lands (guide.js pickUiEvent, ui-names.js uiPickStep: a
+// named button, a name the platform allowed, or "not a button"), swallowed there unless allowed, and told. These are the events that handler listens to (guide.js installs it on exactly this list: one list); a move, the wheel and the keys stay
+// as every freeze has them (a veil that took the press would make the button asked about unpressable and would have to replay the press into the editor).
 export const PICK_UI_EVENTS = Object.freeze([...contract.pickUi.events]);
 const PICK_UI = new Set(PICK_UI_EVENTS);
 
@@ -67,7 +67,7 @@ export const blockedInFreeze = (frozen, type, where) => {
 };
 
 // A freeze dims the add and delete buttons (a look: opacity only; the gate above stops every press that is not told). While the page asks about a BUTTON they
-// stay as they are: they are what is asked. The dimming never touches what a press can reach (no pointer-events), so every button stays pressable in every freeze.
+// stay as they are: they are what is asked. The dimming never touches what a press can reach (no pointer-events), so the button asked about is pressed in a button question (the press is swallowed by the target).
 export const addButtonsDimmed = (frozen, pickingUi) => Boolean(frozen) && !pickingUi;
 
 // The lock cue (freeze-contract.cases.json lockCue): a press that the gate stops shows the lock, a press that passes in a hole does not. One

@@ -122,7 +122,7 @@ const UI = {
     // the show / hide pair of buttons (both, as the child sees them)
     'sprite-visible': '[data-guide="sprite-visible"]',
     'variable-kept': '[class*="prompt_cloud-option_"]',
-    // the way out of a window opened during a button question (freeze-contract pickUi.navigation `window-close`): the X or back of a modal's header (library) and the cancel and OK row of the variable window
+    // the way out of a window opened during a button question (freeze-contract windowClose, the `window-close` name: always allowed through the veil): the X or back of a modal's header (library) and the cancel and OK row of the variable window
     'window-close': '[class*="modal_header-item-close_"], [class*="prompt_button-row_"]',
     // the fan of the add-sprite / add-backdrop button (surprise, paint, upload): pickUi.inert, swallowed and never told
     'add-menu-item': '[class*="action-menu_more-buttons-outer_"]',
