@@ -72,12 +72,12 @@ export const uiPickStep = (press, phase, el, point, ctx, viewOnly = false, allow
     return {press, swallow, tell: null, notButton: false};
 };
 
-// What a `pick` message asks: {picking, ui, allow}. `ui` only with `ui: true` and only while on; without it the pick is the block pick as it was. `allow`: the strings of the message's `allow` (the names the platform lets through the veil);
+// What a `pick` message asks: {picking, ui, allow, asked}. `ui` only with `ui: true` and only while on; without it the pick is the block pick as it was. `allow`: the strings of the message's `allow` (the names the platform lets through the veil); `asked`: the name it asks about (never in `allow`: pressing it is the answer), whose box the code-area reports;
 // `window-close` is always added here, even when the page sent none (contract windowClose), so a child is never trapped in a window.
 export const pickMode = msg => {
     const ui = Boolean(msg.on && msg.ui === true);
     const sent = ui && Array.isArray(msg.allow) ? msg.allow.filter(name => typeof name === 'string') : [];
-    return {picking: Boolean(msg.on), ui, allow: ui ? [...new Set([...sent, 'window-close'])] : []};
+    return {picking: Boolean(msg.on), ui, allow: ui ? [...new Set([...sent, 'window-close'])] : [], asked: ui && typeof msg.asked === 'string' ? msg.asked : ''};
 };
 
 // said on 'editor-ready' and 'engine-welcome' next to the shared caps (an extra cap outside the shared session contract, like restore.js

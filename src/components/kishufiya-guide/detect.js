@@ -453,12 +453,13 @@ export const reservedMetrics = (m, px) => reserveMetrics(m, px, 0);
 // of a strip alone is told again.
 // `own` (kishufiya-showing.js ownNow): whether the editor shows the lesson's game - said on every code-area, so the page's "away" is the editor's word and
 // never a guess from a measurement taken under a layer ("המשחקים שלי" leaves the code area mounted and measurable).
-export const codeAreaMessage = (rect, avoid, reserved, reservedBottom, own = true) => {
+// `keep` (rects.js keepOf): the closer of the open window and, in a button question, the asked button and the openers - what the page keeps every bubble off, with a place or without one; in the key, so a window that opens or closes is told at once.
+export const codeAreaMessage = (rect, avoid, reserved, reservedBottom, own = true, keep = {}) => {
     const kept = reserved > 0 ? reserved : 0;
     const keptBottom = reservedBottom > 0 ? reservedBottom : 0;
     return {
-        key: JSON.stringify([rect, avoid, kept, keptBottom, own]),
-        msg: {type: 'code-area', rect, avoid, own, ...(kept ? {reserved: kept} : {}), ...(keptBottom ? {reservedBottom: keptBottom} : {})}
+        key: JSON.stringify([rect, avoid, kept, keptBottom, own, keep]),
+        msg: {type: 'code-area', rect, avoid, own, ...keep, ...(kept ? {reserved: kept} : {}), ...(keptBottom ? {reservedBottom: keptBottom} : {})}
     };
 };
 

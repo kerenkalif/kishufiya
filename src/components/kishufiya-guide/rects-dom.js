@@ -1,6 +1,6 @@
 // The editor's boxes for the page's conductor, read off the page (rects.js decides their shape): the open dialog, the control the
 // child presses next, the visible box of the target's scroll container, and whether a block is being carried.
-import {visibleOf, rectsOf} from './rects.js';
+import {visibleOf, rectsOf, keepOf} from './rects.js';
 import {openMenuRects} from './open-menus.js';
 import {scrollerBox, workspace, uiSelector, makeVariableButtonBox} from './targets.js';
 import {OWN_SELECTORS} from './ui-names.js';
@@ -36,12 +36,21 @@ export const closeBox = doc => {
     return modal && css ? unionOf(Array.from(modal.querySelectorAll(css)).map(sized)) : null;
 };
 
-// Where the openers the platform let through the veil are on screen now (pick `allow`, platform pickWayOf): one box each, the union of the elements that carry the name; the closer is `close`, not here. Names with no element on screen are left out.
-export const openerBoxes = (doc, names) => (names || []).filter(name => name !== 'window-close').map(name => {
+// Where one named button of the editor is on screen now: the union of the elements that carry the name (one box), or null. The closer (`window-close`) is `close`, never read here.
+const boxOfName = (doc, name) => {
     if (name === 'make-variable') return makeVariableButtonBox();
     const css = OWN_SELECTORS[name] || uiSelector(name);
     return css ? unionOf(Array.from(doc.querySelectorAll(css)).map(sized)) : null;
-}).filter(Boolean);
+};
+
+// While a button question is on (`pick` with `ui`): the box of the asked button and of every opener the platform let through the veil (pick `allow`, platform pickWayOf), one box each; names with no element on screen are left out.
+export const keepBoxes = (doc, pick) => ({
+    close: closeBox(doc),
+    ...(pick ? {
+        asked: pick.asked && pick.asked !== 'window-close' ? boxOfName(doc, pick.asked) : null,
+        openers: (pick.allow || []).filter(name => name !== 'window-close').map(name => boxOfName(doc, name)).filter(Boolean)
+    } : {})
+});
 
 const unionOf = rects => {
     const some = rects.filter(Boolean);
@@ -60,8 +69,10 @@ export const carriedNow = () => {
 };
 
 // -> the optional fields of one guide-at / located answer. `scroller`: what was told of the target's scroll container, if any.
-// `way`: the names the platform let through the veil of a button question (pick `allow`), null when no button question is on.
-export const readRects = (doc, scroller, view, way = null) => {
+export const readRects = (doc, scroller, view) => {
     const box = scroller && scroller.id ? scrollerBox(scroller.id) : null;
-    return rectsOf({dialog: dialogBox(doc), next: nextBox(doc), close: closeBox(doc), openers: way ? openerBoxes(doc, way) : null, clip: visibleOf(box, view), carried: carriedNow()});
+    return rectsOf({dialog: dialogBox(doc), next: nextBox(doc), clip: visibleOf(box, view), carried: carriedNow()});
 };
+
+// -> the optional fields of the 'code-area' report: the closer of the open window and, in a button question (`pick` {allow, asked}), the asked button and the openers (rects.js keepOf).
+export const readKeep = (doc, pick = null) => keepOf(keepBoxes(doc, pick));

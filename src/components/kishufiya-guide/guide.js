@@ -235,7 +235,7 @@
 //                                                   at a library) arrive as one library-pick each, in marking order, each
 //                                                   told as its sprite starts to load - the next only after the one before
 //                                                   is in
-import {readRects, carriedNow, dialogBox} from './rects-dom.js';
+import {readRects, readKeep, carriedNow, dialogBox} from './rects-dom.js';
 import {pointerHeld, watchPointerHold} from './pointer-hold.js';
 import {pressOn, isPick} from './pick-press.js';
 import {OWN_SELECTORS, uiPickStep, pickMode} from './ui-names.js';
@@ -310,7 +310,8 @@ const state = {
     frozen: null, // the freeze message while on
     picking: false,
     pickingUi: false, // the pick asks about a button of the editor (cap 'pick-ui', ui-names.js)
-    pickAllow: [] // ...and the names the platform lets through the veil (pick {allow}, ui-names.js pickMode)
+    pickAllow: [], // ...and the names the platform lets through the veil (pick {allow}, ui-names.js pickMode)
+    pickAsked: '' // ...and the name it asks about (pick {asked}): its box is told in the code-area (rects-dom.js readKeep)
 };
 
 // ---- the layer: a veil (with holes for a spotlight), a ring and a bubble ----
@@ -646,7 +647,7 @@ const tellAt = (rect, via, arrow, extra) => {
         choice: choiceRing && choiceRing.style.display !== 'none' ? frameOf(choiceRing.getBoundingClientRect()) : null,
         label: lab
     });
-    const rects = readRects(document, scroller, viewBox(), state.pickingUi ? state.pickAllow : null); // dialog, next, close, openers, clip, carried (rects.js): reported, never decided here
+    const rects = readRects(document, scroller, viewBox()); // dialog, next, clip, carried (rects.js): reported, never decided here
     // what is in the way when only the way to the target is on screen (targets.js resolve)
     const way = more.way || null;
     const key = JSON.stringify([at, via, arrow, value, raw, typed, drop, clear, lab, scroller, dropRect, accept,
@@ -1140,7 +1141,7 @@ const lookOf = (target, found) => {
     if (found.missing) return {missing: found.missing, by: found.by, passing: passingBy(found.missing)};
     if (!found.rect) return {};
     if (found.way) return {via: found.via, way: found.way};
-    return {rect: frameOf(found.rect), via: found.via, drop: found.drop, scroller: found.scroller, scrolling: Boolean(found.scrolling), ...(stageFrame(found) ? {stage: stageFrame(found)} : {}), rects: readRects(document, found.scroller, viewBox(), state.pickingUi ? state.pickAllow : null)};
+    return {rect: frameOf(found.rect), via: found.via, drop: found.drop, scroller: found.scroller, scrolling: Boolean(found.scrolling), ...(stageFrame(found) ? {stage: stageFrame(found)} : {}), rects: readRects(document, found.scroller, viewBox())};
 };
 const drawLocates = () => {
     for (const request of [...softMarks.keys()]) if (!locateOf(state.contract, request)) softMark(request, null);
@@ -1622,6 +1623,7 @@ const handleSaid = msg => {
             state.picking = false;
             state.pickingUi = false;
             state.pickAllow = [];
+            state.pickAsked = '';
             letGoOfAll(); // a lift the gate stopped is not told twice: what is left is let go
         }
         // the veil catches the mouse, so it follows the freeze now, not on the next frame: a page the
@@ -1631,7 +1633,7 @@ const handleSaid = msg => {
         if (!msg.on && lockCue) lockCue.classList.remove(styles.lockShown);
         break;
     case 'pick':
-        ({picking: state.picking, ui: state.pickingUi, allow: state.pickAllow} = pickMode(msg)); // `ui` only from a page that heard the cap 'pick-ui'
+        ({picking: state.picking, ui: state.pickingUi, allow: state.pickAllow, asked: state.pickAsked} = pickMode(msg)); // `ui` only from a page that heard the cap 'pick-ui'
         drawVeil(); // a question about a button: the full veil
         break;
     case 'guide-typed':
@@ -1763,7 +1765,7 @@ const tellCodeArea = () => {
     const ws = workspace();
     const inForce = ws ? Math.max(0, ws.kishufiyaReserved || 0) : 0;
     const inForceBottom = ws ? Math.max(0, ws.kishufiyaReservedBottom || 0) : 0;
-    const {key, msg} = codeAreaMessage(rect, avoid, rect ? inForce : 0, rect ? inForceBottom : 0, ownNow());
+    const {key, msg} = codeAreaMessage(rect, avoid, rect ? inForce : 0, rect ? inForceBottom : 0, ownNow(), readKeep(document, state.pickingUi ? {allow: state.pickAllow, asked: state.pickAsked} : null)); // the closer, the asked button, the openers: whatever any bubble is about
     if (key === lastArea || !send) return;
     lastArea = key;
     send(msg);

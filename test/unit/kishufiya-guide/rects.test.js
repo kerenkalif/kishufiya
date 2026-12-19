@@ -1,7 +1,8 @@
 // What the editor reports for the conductor: dialog, next, clip, carried and 'guide-busy' (rects.js), and that a 'located' answer carries them.
 //   npx jest test/unit/kishufiya-guide/rects
-import {dialogBox, nextBox, closeBox, openerBoxes, readRects} from '../../../src/components/kishufiya-guide/rects-dom.js';
-import {rectsOf, visibleOf, isBusy, busyEdge, frame, busyTracker} from '../../../src/components/kishufiya-guide/rects.js';
+import {dialogBox, nextBox, closeBox, keepBoxes, readKeep, readRects} from '../../../src/components/kishufiya-guide/rects-dom.js';
+import {rectsOf, keepOf, visibleOf, isBusy, busyEdge, frame, busyTracker} from '../../../src/components/kishufiya-guide/rects.js';
+import {codeAreaMessage} from '../../../src/components/kishufiya-guide/detect.js';
 import {looked, newContract, hearWith} from '../../../src/components/kishufiya-guide/session.js';
 
 const box = (left, top, width, height) => ({left, top, width, height, right: left + width, bottom: top + height});
@@ -87,8 +88,8 @@ describe('the dialog is never the full-screen overlay', () => {
     });
 });
 
-// #107 part 2: the closer of an open window and the openers on the way are their own fields, never `next`
-describe('the closer and the openers are reported as their own fields', () => {
+// #107 part 2: the closer of an open window, the asked button and the openers on the way are the editor's facts about its window and buttons, told in the code-area report (never on a place: a bubble with no place needs them too), never `next`
+describe('the closer, the asked button and the openers are reported in the code-area, as their own fields', () => {
     const modalRect = box(100, 50, 800, 600);
     const closer = {getBoundingClientRect: () => box(850, 55, 40, 40)};
     const nothing = {getBoundingClientRect: () => box(0, 0, 0, 0)};
@@ -97,28 +98,41 @@ describe('the closer and the openers are reported as their own fields', () => {
         querySelector: sel => (sel.includes('modal_modal-content') ? parts.modal || null : null),
         querySelectorAll: sel => Object.keys(all).filter(k => sel.includes(k)).flatMap(k => all[k]),
     });
-    test('rectsOf: close is whole pixels, openers a list, both absent when none', () => {
-        expect(rectsOf({close: box(850.4, 55, 40, 40), openers: [box(1, 2, 3, 4), box(0, 0, 0, 0)]}))
-            .toEqual({close: {left: 850, top: 55, width: 40, height: 40}, openers: [{left: 1, top: 2, width: 3, height: 4}]});
-        expect(rectsOf({close: null, openers: []})).toEqual({});
+    test('keepOf: whole pixels, openers a list, all absent when none', () => {
+        expect(keepOf({close: box(850.4, 55, 40, 40), asked: box(5, 6, 7, 8), openers: [box(1, 2, 3, 4), box(0, 0, 0, 0)]}))
+            .toEqual({close: {left: 850, top: 55, width: 40, height: 40}, asked: {left: 5, top: 6, width: 7, height: 8}, openers: [{left: 1, top: 2, width: 3, height: 4}]});
+        expect(keepOf({close: null, asked: null, openers: []})).toEqual({});
+        expect(keepOf()).toEqual({});
     });
-    test('a library open with no OK: close is its X and next stays absent', () => {
+    test('a library open with no OK: close is its X, next stays absent, and a place report carries neither close nor openers', () => {
         const doc = docWith({modal});
         expect(closeBox(doc)).toMatchObject({left: 850, top: 55});
         expect(nextBox(doc)).toBeNull();
-        expect(readRects(doc, null, null)).toMatchObject({dialog: {left: 100, top: 50, width: 800, height: 600}, close: {left: 850, top: 55, width: 40, height: 40}});
-        expect(readRects(doc, null, null)).not.toHaveProperty('next');
+        expect(readKeep(doc)).toEqual({close: {left: 850, top: 55, width: 40, height: 40}});
+        expect(readRects(doc, null, null)).toMatchObject({dialog: {left: 100, top: 50, width: 800, height: 600}});
+        for (const field of ['next', 'close', 'openers', 'asked']) expect(readRects(doc, null, null)).not.toHaveProperty(field);
     });
     test('no window open: no closer', () => {
         expect(closeBox(docWith({}))).toBeNull();
-        expect(readRects(docWith({}), null, null)).not.toHaveProperty('close');
+        expect(readKeep(docWith({}))).toEqual({});
     });
-    test('openers: only while the platform let names through; the closer is not one of them; a name off screen is left out', () => {
+    test('a button question: the asked button and the openers, one box each; the closer is not an opener, the asked name is never read as one, a name off screen is left out', () => {
         const tab = {getBoundingClientRect: () => box(10, 20, 100, 30)};
         const doc = docWith({}, {'nth-child(1)': [tab]});
-        expect(openerBoxes(doc, ['code-tab', 'window-close', 'costumes-tab'])).toHaveLength(1);
-        expect(readRects(doc, null, null)).not.toHaveProperty('openers');
-        expect(readRects(doc, null, null, ['code-tab'])).toMatchObject({openers: [{left: 10, top: 20, width: 100, height: 30}]});
-        expect(readRects(doc, null, null, [])).not.toHaveProperty('openers');
+        expect(keepBoxes(doc, {asked: 'costumes-tab', allow: ['code-tab', 'window-close', 'costumes-tab']}).openers).toHaveLength(1);
+        expect(readKeep(doc)).not.toHaveProperty('openers');
+        expect(readKeep(doc, {asked: 'code-tab', allow: ['window-close']})).toMatchObject({asked: {left: 10, top: 20, width: 100, height: 30}});
+        expect(readKeep(doc, {asked: 'code-tab', allow: ['window-close']})).not.toHaveProperty('openers');
+        expect(readKeep(doc, {asked: '', allow: ['code-tab']})).toMatchObject({openers: [{left: 10, top: 20, width: 100, height: 30}]});
+        expect(readKeep(doc, {asked: 'window-close', allow: []})).toEqual({});
+    });
+    test('the code-area report carries them and tells a window that opens or closes at once (they are in its key)', () => {
+        const rect = {left: 0, top: 0, width: 800, height: 600};
+        const none = codeAreaMessage(rect, [], 0, 0, true, {});
+        const open = codeAreaMessage(rect, [], 0, 0, true, {close: {left: 850, top: 55, width: 40, height: 40}});
+        expect(none.msg).toEqual({type: 'code-area', rect, avoid: [], own: true});
+        expect(open.msg).toMatchObject({type: 'code-area', close: {left: 850, top: 55, width: 40, height: 40}});
+        expect(open.key).not.toBe(none.key);
+        expect(codeAreaMessage(rect, [], 0, 0, true, {asked: {left: 1, top: 2, width: 3, height: 4}, openers: [{left: 5, top: 6, width: 7, height: 8}]}).msg).toMatchObject({asked: {left: 1, top: 2, width: 3, height: 4}, openers: [{left: 5, top: 6, width: 7, height: 8}]});
     });
 });

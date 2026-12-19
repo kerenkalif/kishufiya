@@ -2,10 +2,12 @@
 // the conductor decides"). Every field is optional and absent when it does not apply; the editor decides nothing about them:
 //   dialog   {left, top, width, height}  the open modal / menu / flyout (or the one open over the stage)
 //   next     {left, top, width, height}  the control the child presses next (the OK of the dialog), when the editor knows it
-//   close    {left, top, width, height}  the closer of the open window (a library's X or back, a prompt's buttons): its own field, never `next` (the platform's bubbles never cover it)
-//   openers  [{left, top, width, height}]  while a button question is on: where the openers on the way to the asked button are on screen now (the names the platform let through, one box each)
 //   clip     {left, top, width, height}  the visible box of the scroll container the target sits in
 //   carried  true                        the child is carrying a block
+// What the editor says of its window and its buttons, whatever any bubble is about - in the 'code-area' report (detect.js codeAreaMessage), told on every change, so a bubble with NO place has it too:
+//   close    {left, top, width, height}  the closer of the open window (a library's X or back, a prompt's buttons): its own field, never `next` (the platform's bubbles never cover it)
+//   asked    {left, top, width, height}  while a button question is on: the box of the button it asks about, on screen now (the name the platform sent in `pick`'s `asked`)
+//   openers  [{left, top, width, height}]  while a button question is on: where the openers on the way to the asked button are on screen now (the names the platform let through, one box each)
 // and the event 'guide-busy' {on: true|false} when a busy phase (a drag, a dialog opening or moving, a library not yet loaded) starts or ends.
 // The same names and shapes as scratchjr-web's guide-rects.js. Pure: the DOM is read by the caller, which hands in the boxes.
 
@@ -21,19 +23,27 @@ export const frame = box => {
 };
 
 // -> the optional fields to add to a guide-at / located answer: only what is there.
-export const rectsOf = ({dialog, next, close, openers, clip, carried} = {}) => {
+export const rectsOf = ({dialog, next, clip, carried} = {}) => {
     const out = {};
     const d = frame(dialog);
     const n = frame(next);
-    const x = frame(close);
-    const o = (openers || []).map(frame).filter(Boolean);
     const c = frame(clip);
     if (d) out.dialog = d;
     if (n) out.next = n;
-    if (x) out.close = x;
-    if (o.length) out.openers = o;
     if (c) out.clip = c;
     if (carried) out.carried = true;
+    return out;
+};
+
+// -> the optional fields of the 'code-area' report that say where the window's closer, the asked button and the openers are: only what is there.
+export const keepOf = ({close, asked, openers} = {}) => {
+    const out = {};
+    const x = frame(close);
+    const a = frame(asked);
+    const o = (openers || []).map(frame).filter(Boolean);
+    if (x) out.close = x;
+    if (a) out.asked = a;
+    if (o.length) out.openers = o;
     return out;
 };
 
