@@ -81,7 +81,19 @@ export const pressKindOf = (target, inCode) => {
 // press only: a move passes in a question only when the press that is held began on the background. `onLift(e)`: a lift the gate
 // stopped (the pointer-hold and hand watchers sit behind the gate, so they never see it): told, so nothing is left held.
 // `whereOf(e)` is read for every frozen event, with a question or without (viewing passes in both). `onCue(point)`: a press the gate stopped, told with where it was, so the editor shows the lock there.
+// HOVER: the add and delete buttons open their add menu on a hover (the editor's action-menu: onMouseEnter), in every freeze. The look of a freeze is opacity only
+// (no pointer-events: the platform's own gate must never enter what is measured as pressable), so the hover is stopped here, before the editor's handlers see it. Not part of
+// the shared contract's event list: it is no press, and a hover anywhere else still passes.
+export const HOVER_EVENTS = Object.freeze(['mouseover', 'pointerover']);
+export const ADD_DELETE_PARTS = '[class*="_add-button_"], [class*="delete-button"], [class*="action-menu_"]';
+export const blocksHover = (frozen, type, overAddOrDelete) => Boolean(frozen) && HOVER_EVENTS.includes(type) && overAddOrDelete;
+
 export const installFreezeGate = (win, getFrozen, whereOf, onLift = null, onCue = null) => {
+    const hover = e => {
+        const target = e.target;
+        if (blocksHover(getFrozen(), e.type, Boolean(target && target.closest && target.closest(ADD_DELETE_PARTS)))) e.stopImmediatePropagation();
+    };
+    for (const type of HOVER_EVENTS) win.addEventListener(type, hover, {capture: true, passive: true});
     let panning = false; // the press held now began on the code background or its scroll bar
     const gate = e => {
         const frozen = getFrozen();

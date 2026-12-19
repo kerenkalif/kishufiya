@@ -440,3 +440,14 @@ describe('freeze', () => {
         expect(source).not.toMatch(/lastPick/);
     });
 });
+
+describe('a hover over an add or delete button opens nothing in a freeze (no pointer-events: the look is opacity only)', () => {
+    const {blocksHover, HOVER_EVENTS} = require('../../../src/components/kishufiya-guide/freeze-gate.js');
+    test('stopped while frozen, over the buttons, for the hover events only', () => {
+        for (const type of HOVER_EVENTS) expect(blocksHover({spotlight: true}, type, true)).toBe(true);
+        expect(blocksHover({spotlight: false}, 'mouseover', true)).toBe(true);
+        expect(blocksHover(null, 'mouseover', true)).toBe(false);
+        expect(blocksHover({spotlight: true}, 'mouseover', false)).toBe(false);
+        expect(blocksHover({spotlight: true}, 'mousedown', true)).toBe(false);
+    });
+});
