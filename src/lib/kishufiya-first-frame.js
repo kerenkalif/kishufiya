@@ -29,5 +29,5 @@ export const markFrame = (body, state) => {
     body.setAttribute(FRAME_ATTR, state);
 };
 
-// The style that hides the stage's canvas while the body says pending; the click overlay stays, so the first click works.
+// Hides the stage canvas while the body says pending; the click overlay stays, so the first click works.
 export const FRAME_CSS = `body[${FRAME_ATTR}="${FRAME_PENDING}"] canvas { visibility: hidden !important; }`;
