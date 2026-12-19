@@ -3,6 +3,7 @@
 import {nameOfElement, uiPickStep, pickMode, ASKED_UI, withPickUiCap, PICK_UI_CAPS, buttonsOnScreen, pressableNames, pressableToTell, RESEND_TICKS} from '../../../src/components/kishufiya-guide/ui-names.js';
 import {addButtonsDimmed} from '../../../src/components/kishufiya-guide/freeze-gate.js';
 import fs from 'fs';
+import contract from '../../../src/components/kishufiya-guide/freeze-contract.cases.json';
 import path from 'path';
 
 
@@ -170,5 +171,13 @@ describe('a button question never changes the editor\'s answer about its own but
         const css = fs.readFileSync(path.join(__dirname, '../../../src/components/kishufiya-guide/guide.css'), 'utf8');
         expect(css).not.toMatch(/\.frozen\b/);
         expect(css).toMatch(/\.dimsAdd :global\(\[class\*="_add-button_"\]\)/);
+    });
+    test('the platform\'s own gate never enters ui-pressable: no rule of the stylesheet takes pointer-events from an add or a delete button (contract pickUi.pressableNever)', () => {
+        const css = fs.readFileSync(path.join(__dirname, '../../../src/components/kishufiya-guide/guide.css'), 'utf8');
+        const rule = css.match(/\.dimsAdd[^{]*\{[^}]*\}/);
+        expect(rule).not.toBeNull();
+        expect(rule[0]).not.toMatch(/pointer-events/);
+        expect(css).not.toMatch(/(add-button_|delete-button)[^{]*\{[^}]*pointer-events:\s*none/);
+        expect(typeof contract.pickUi.pressableNever).toBe('string');
     });
 });

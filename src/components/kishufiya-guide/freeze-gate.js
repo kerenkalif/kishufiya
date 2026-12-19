@@ -51,9 +51,8 @@ export const blockedInFreeze = (frozen, type, where) => {
     return true;
 };
 
-// A freeze dims the add and delete buttons (pointer-events none, so a hover opens no menu) - except while the page asks about a BUTTON:
-// then the buttons are what is asked, they must stay pressable (and measured as pressable: ui-names.js), and the gate already stops
-// every press that is not told as a pick. One decision, read by guide.js (the class that carries the dimming); never the CSS alone.
+// A freeze dims the add and delete buttons (a look: opacity only; the gate above stops every press that is not told). While the page asks about a BUTTON they
+// stay as they are: they are what is asked. The dimming never touches what a press can reach (no pointer-events), so `ui-pressable` is the same in every freeze.
 export const addButtonsDimmed = (frozen, pickingUi) => Boolean(frozen) && !pickingUi;
 
 // The lock cue (freeze-contract.cases.json lockCue): a press that the gate stops shows the lock, a press that passes in a hole does not. One

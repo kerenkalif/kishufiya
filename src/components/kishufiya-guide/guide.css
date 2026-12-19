@@ -325,10 +325,9 @@
     cursor: pointer;
 }
 
-/* frozen: what stays open for a spotlight still cannot add or delete (the add menus open on hover); not while a button is asked (freeze-gate.js addButtonsDimmed) */
+/* frozen: what stays open for a spotlight still cannot add or delete (freeze-gate.js stops the press); the look only: NEVER pointer-events here, the editor measures pressable by elementFromPoint (ui-names.js) and the platform's own gate must not enter it */
 .dimsAdd :global([class*="_add-button_"]),
 .dimsAdd :global([class*="delete-button"]) {
-    pointer-events: none;
     opacity: 0.5;
 }
 
