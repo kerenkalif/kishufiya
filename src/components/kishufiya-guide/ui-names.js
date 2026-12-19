@@ -46,12 +46,19 @@ export const nameOfElement = (el, ctx) => {
 // press remembered (the same pressOn/isPick as a block pick: a click is told on release, over the same part, not moved).
 // `viewOnly`: the press is on the code area's background (a pan of the code: viewing, never swallowed).
 // swallow: the editor's own handler must not see it (the flag does not run, add-sprite does not open). Nothing else is ever said.
+// A press elsewhere in the editor (a block, the background, a tile that has no button name) is remembered too, as NOT_A_BUTTON, and a click on it (let go there, not moved) is
+// told as `notButton` (the message `picked {ui: null}`: the editor says the fact, the platform answers it). Nothing else is told for it.
+export const NOT_A_BUTTON = '\u0000not-a-button';
 export const uiPickStep = (press, phase, el, point, ctx, viewOnly = false) => {
     const name = nameOfElement(el, ctx);
     const swallow = !viewOnly;
-    if (phase === 'press') return {press: name ? pressOn(name, point) : null, swallow, tell: null};
-    if (phase === 'release') return {press: null, swallow, tell: isPick(press, name, point) ? name : null};
-    return {press, swallow, tell: null};
+    const where = name || NOT_A_BUTTON;
+    if (phase === 'press') return {press: pressOn(where, point), swallow, tell: null, notButton: false};
+    if (phase === 'release') {
+        const picked = isPick(press, where, point);
+        return {press: null, swallow, tell: picked && name ? name : null, notButton: picked && !name};
+    }
+    return {press, swallow, tell: null, notButton: false};
 };
 
 // WHAT IS ON THE SCREEN NOW, as a fact for the page (contract `pickUi.pressable`, message `ui-pressable {names}`) and for the spotlight (the rect of each is a hole while a button is asked: one decision, so a

@@ -127,7 +127,9 @@
     "maxMovePx": 8,
     "sameButton": true,
     "press": "a press on a named button is swallowed (the flag does not run, add-sprite does not open a library) and tells nothing until the release; a press on anything else (a block, a tile that has no button name, the background) tells nothing and runs nothing",
-    "say": "picked {ui: <name>} (the editor says a fact only: the platform judges, decision 0124)",
+    "say": "picked {ui: <name>} (the editor says a fact only: the platform judges, decision 0124); a click that is not on any button (a block, the background, a tile with no button name; let go there, not moved) is told as picked {ui: null}: \"not a button\"",
+    "veil": "a question about a button draws no veil and the gate stops no press of `events` (the press is classified where it lands and swallowed by the pick handler); a move, the wheel and the keys stay stopped as in every freeze",
+    "events": ["pointerdown", "mousedown", "touchstart", "pointerup", "mouseup", "touchend", "click", "contextmenu", "dblclick"],
     "pressableMessage": "ui-pressable",
     "pressable": "ui-pressable {names: [...]}: the editor says, as a fact, which of these names are on its screen and can be pressed right now (drawn, inside the window, in the tab that is open, not behind a window of its own); on load, on every change, and again now and then; a name it cannot resolve is never in it; the platform asks about a button only while it is in the list, and a question about a button that leaves it steps aside",
     "pressableNever": "the platform's own gate never enters ui-pressable: a freeze, its veil and its dimming of the add and delete buttons do not make a drawn button unpressable (the same list in every freeze, with a question or without), else a question about a button un-asks itself (donuts 19.12)",
@@ -140,15 +142,16 @@
     ]
   },
   "pickUiCases": [
-    { "name": "released on the same button, not moved: told", "down": "green-flag", "up": "green-flag", "movedPx": 0, "tells": "green-flag", "runs": false },
-    { "name": "released on the same button after 7 px: told", "down": "add-sprite", "up": "add-sprite", "movedPx": 7, "tells": "add-sprite", "runs": false },
-    { "name": "released on the same button after 8 px: not told", "down": "add-sprite", "up": "add-sprite", "movedPx": 8, "tells": null, "runs": false },
-    { "name": "pressed on one button, released on another: not told", "down": "green-flag", "up": "stop", "movedPx": 0, "tells": null, "runs": false },
-    { "name": "pressed on a button, released on the background: not told", "down": "add-backdrop", "up": null, "movedPx": 0, "tells": null, "runs": false },
-    { "name": "pressed on a block: not told, nothing runs", "down": "block", "up": "block", "movedPx": 0, "tells": null, "runs": false },
-    { "name": "pressed on the background: not told, nothing runs", "down": null, "up": null, "movedPx": 0, "tells": null, "runs": false },
-    { "name": "pressed on a sprite on the stage: the sprite is not the stage button", "down": "sprite", "up": "sprite", "movedPx": 0, "tells": null, "runs": false },
-    { "name": "pressed on the stage where there is no sprite: told stage", "down": "stage", "up": "stage", "movedPx": 0, "tells": "stage", "runs": false },
-    { "name": "pressed on the category menu: not told (category is not asked)", "down": "category", "up": "category", "movedPx": 0, "tells": null, "runs": false }
+    { "name": "released on the same button, not moved: told", "down": "green-flag", "up": "green-flag", "movedPx": 0, "tells": "green-flag", "runs": false, "notButton": false },
+    { "name": "released on the same button after 7 px: told", "down": "add-sprite", "up": "add-sprite", "movedPx": 7, "tells": "add-sprite", "runs": false, "notButton": false },
+    { "name": "released on the same button after 8 px: not told", "down": "add-sprite", "up": "add-sprite", "movedPx": 8, "tells": null, "runs": false, "notButton": false },
+    { "name": "pressed on one button, released on another: not told", "down": "green-flag", "up": "stop", "movedPx": 0, "tells": null, "runs": false, "notButton": false },
+    { "name": "pressed on a button, released on the background: not told", "down": "add-backdrop", "up": null, "movedPx": 0, "tells": null, "runs": false, "notButton": false },
+    { "name": "pressed on a block: not told, nothing runs", "down": "block", "up": "block", "movedPx": 0, "tells": null, "runs": false, "notButton": true },
+    { "name": "pressed on the background: not told, nothing runs", "down": null, "up": null, "movedPx": 0, "tells": null, "runs": false, "notButton": true },
+    { "name": "pressed on a sprite on the stage: the sprite is not the stage button", "down": "sprite", "up": "sprite", "movedPx": 0, "tells": null, "runs": false, "notButton": true },
+    { "name": "pressed on the stage where there is no sprite: told stage", "down": "stage", "up": "stage", "movedPx": 0, "tells": "stage", "runs": false, "notButton": false },
+    { "name": "pressed on a block and moved 8 px: a drag, not told", "down": "block", "up": "block", "movedPx": 8, "tells": null, "runs": false, "notButton": false },
+    { "name": "pressed on the category menu: not told (category is not asked)", "down": "category", "up": "category", "movedPx": 0, "tells": null, "runs": false, "notButton": true }
   ]
 }

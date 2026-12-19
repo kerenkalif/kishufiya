@@ -18,7 +18,7 @@ const OUTSIDE = {x: 700, y: 50};
 const HOLES = [{left: 100, top: 100, right: 400, bottom: 400}];
 
 // the platform's expected hash of the shared file (platform src/lib/lesson/conductor/freeze-contract.test.ts holds the same string)
-const FREEZE_CASES_SHA256 = 'f3f77543034c596cccff08e2398f656e79c2eae51af63db58332e7aa6701a949';
+const FREEZE_CASES_SHA256 = 'd3cc9ec33e17835ed6f825ffe6696d8ee2a04d995bc22b7be82fe1b3ec4289c2';
 
 // what the editor's page tells the gate about one case: the facts of the event, never the decision
 const whereOf = one => ({
@@ -125,6 +125,7 @@ describe('freeze contract: pick-ui cases', () => {
             const up = uiPickStep(down.press, 'release', elementOf(one.up), {x: one.movedPx, y: 0}, ctx);
             expect([one.name, up.tell]).toEqual([one.name, one.tells]);
             expect([one.name, down.tell]).toEqual([one.name, null]);
+            expect([one.name, up.notButton]).toEqual([one.name, one.notButton]);
         }
     });
 });

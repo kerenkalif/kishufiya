@@ -250,7 +250,7 @@ import {arrowScaleOf, drawnOf, drawPlan, locateMarkFor, louderOn, markColours, N
 import {pressTold} from './press-tell.js';
 import {openTabOf, tabToTell} from './tab-fact.js';
 import {blockDialogNow, blockDialogToTell} from './my-blocks.js';
-import {installFreezeGate, addButtonsDimmed, pointOf, endDragForFreeze, pressKindOf, isViewControl} from './freeze-gate.js';
+import {installFreezeGate, PICK_UI_EVENTS, addButtonsDimmed, pointOf, endDragForFreeze, pressKindOf, isViewControl} from './freeze-gate.js';
 import {letGoOfLift, letGoOfAll} from './freeze-release.js';
 import {dragSurfaceHeld, putDragSurfacesBack} from './drag-surface.js';
 import {dragHand, rememberDrag, isPaletteDragger} from './drag-hand.js';
@@ -404,15 +404,14 @@ const holes = () => {
         const r = el && el.getBoundingClientRect();
         if (r && r.width > 0) out.push(r);
     }
-    // a pick-ui asks about the buttons: every named part is a hole too (else the gate stops the press before it is told)
-    if (state.pickingUi) out.push(...buttonsOnScreen(uiCtx(null)).map(one => one.rect));
     return out;
 };
 
 let lastClip = '';
 const drawVeil = () => {
     const veil = panels[0];
-    if (!state.frozen) {
+    // a question about a button has no veil (pick-ui: a veil over the asked button made it unpressable; pickUiEvent tells where the press landed)
+    if (!state.frozen || state.pickingUi) {
         place(veil, null);
         note.style.display = 'none';
         return;
@@ -1243,6 +1242,7 @@ const pickUiEvent = e => {
     pickPress = step.press;
     if (step.swallow) swallow(e);
     if (step.tell) send({type: 'picked', ui: step.tell});
+    else if (step.notButton) send({type: 'picked', ui: null});
 };
 const onPointer = e => {
     // a press on the element the page named, drawn or not, the target or the way to it: told with `way`
@@ -1615,6 +1615,7 @@ const handleSaid = msg => {
         break;
     case 'pick':
         ({picking: state.picking, ui: state.pickingUi} = pickMode(msg)); // `ui` only from a page that heard the cap 'pick-ui'
+        drawVeil(); // a question about a button has no veil
         break;
     case 'guide-typed':
         endEdit(document.activeElement, answerId(msg), state.guide && state.guide.id);
@@ -1872,6 +1873,7 @@ export const attachGuide = (theVm, sender, costumeUrlOf = null) => {
             return {
                 point,
                 holes: state.frozen && state.frozen.spotlight ? holes() : [], // only a spotlight reads them (a move must not measure)
+                pickUi: state.pickingUi,
                 inNotOpen: !state.pickingUi && Boolean(e.target && e.target.closest && e.target.closest(NOT_IN_SPOTLIGHT)),
                 pressOn: pressKindOf(e.target, inCode),
                 inCode,
@@ -1889,10 +1891,7 @@ export const attachGuide = (theVm, sender, costumeUrlOf = null) => {
     window.addEventListener('focusin', () => { typedText = null; }, true);
     watchPointerHold();
     watchHand();
-    const inputs = [
-        'pointerdown', 'mousedown', 'touchstart', 'pointerup', 'mouseup', 'touchend', 'click', 'contextmenu', 'dblclick'
-    ];
-    for (const type of inputs) {
+    for (const type of PICK_UI_EVENTS) {
         window.addEventListener(type, onPointer, {capture: true, passive: false});
     }
     vm.on('PROJECT_CHANGED', onChange);

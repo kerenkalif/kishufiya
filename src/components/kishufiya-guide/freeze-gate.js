@@ -18,6 +18,12 @@ const PRESSES = new Set(contract.pointer.filter(type => /down$|start$/.test(type
 
 const POINTER = new Set(contract.pointer);
 
+// A question about a BUTTON (pick-ui) draws no veil and stops no press at the gate: the press is classified where it lands (guide.js pickUiEvent, ui-names.js uiPickStep: a
+// named button, or "not a button"), swallowed there, and told. These are the events that handler listens to (guide.js installs it on exactly this list: one list); a move, the wheel and the keys stay
+// as every freeze has them (Keren 19.12: a veil over the add-sprite button made the very button asked about unpressable).
+export const PICK_UI_EVENTS = Object.freeze([...contract.pickUi.events]);
+const PICK_UI = new Set(PICK_UI_EVENTS);
+
 const inRect = (point, r) => point.x >= r.left && point.x <= r.right && point.y >= r.top && point.y <= r.bottom;
 
 // Viewing passes in EVERY freeze (freeze-contract.cases.json `view`, Keren 13.12): the code area scrolls (the wheel in it, a pan of its
@@ -33,7 +39,7 @@ export const isViewControl = (target, cleanUpText) => {
 };
 
 // frozen: null or {spotlight}; where: {point: {x, y} | null, holes: [rect], inNotOpen: boolean (add and delete buttons, their menus),
-// panning: the press now held began on the code background or its scroll bar, pressOn: what this event's target is (block | background |
+// pickUi: the page asks about a button (pick-ui), panning: the press now held began on the code background or its scroll bar, pressOn: what this event's target is (block | background |
 // other), inCode: the point is in the code area, view: the target is a view control}
 // A spotlight leaves open the pointer in its holes (a pick, a look at the code); never the keyboard, never an add or a delete.
 export const blockedInFreeze = (frozen, type, where) => {
@@ -45,6 +51,7 @@ export const blockedInFreeze = (frozen, type, where) => {
         if (where.pressOn === 'background' && !where.inNotOpen && POINTER.has(type) && !MOVING.has(type)) return false; // its press
     }
     if (frozen.spotlight && MOVING.has(type)) return true;
+    if (frozen.spotlight && where && where.pickUi && PICK_UI.has(type)) return false; // asking about a button: the press is judged by what it landed on, not by a hole
     if (frozen.spotlight && POINTER.has(type) && where && where.point && !where.inNotOpen) {
         return !where.holes.some(r => inRect(where.point, r));
     }
