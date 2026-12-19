@@ -57,14 +57,21 @@ describe('code workspace', () => {
         expect(reclaimMainWorkspace()).toBe(true);
         expect(SB.getMainWorkspace()).toBe(code);
     });
-    test('the dialog container reclaims after its inject and after its dispose (Ok, Cancel and X all unmount it)', () => {
+    test('the dialog gives the global back inside componentWillUnmount, after the dispose (Ok, Cancel and X all unmount it)', () => {
         const text = fs.readFileSync(path.join(SRC, 'containers', 'custom-procedures.jsx'), 'utf8');
-        const inject = text.indexOf('ScratchBlocks.inject(');
-        const dispose = text.indexOf('this.workspace.dispose()');
-        expect(inject).toBeGreaterThan(-1);
+        const start = text.indexOf('componentWillUnmount ()');
+        expect(start).toBeGreaterThan(-1);
+        const body = text.slice(start, text.indexOf('\n    }\n', start));
+        const dispose = body.indexOf('this.workspace.dispose()');
         expect(dispose).toBeGreaterThan(-1);
-        expect(text.indexOf('reclaimMainWorkspace()', inject)).toBeGreaterThan(inject);
-        expect(text.indexOf('reclaimMainWorkspace()', dispose)).toBeGreaterThan(dispose);
+        expect(body.indexOf('reclaimMainWorkspace()')).toBeGreaterThan(dispose);
+    });
+    test('while the dialog is open its own workspace stays main: no reclaim in setBlocks (undo acts in the dialog)', () => {
+        const text = fs.readFileSync(path.join(SRC, 'containers', 'custom-procedures.jsx'), 'utf8');
+        const start = text.indexOf('setBlocks (blocksRef)');
+        const body = text.slice(start, text.indexOf('\n    }\n', start));
+        expect(body).toContain('ScratchBlocks.inject(');
+        expect(body).not.toContain('reclaimMainWorkspace');
     });
 });
 
@@ -74,9 +81,9 @@ describe('guard: one road to the code workspace', () => {
         if (entry.isDirectory()) return entry.name === 'addons' ? [] : walk(full);
         return (/\.jsx?$/).test(entry.name) ? [full] : [];
     });
-    test('no file in src outside addons and the owner calls getMainWorkspace', () => {
+    test('no file in src outside addons and the owner read Blockly main workspace', () => {
         const owner = path.join(SRC, 'lib', 'code-workspace.js');
-        const offenders = walk(SRC).filter(file => file !== owner && (/getMainWorkspace/).test(fs.readFileSync(file, 'utf8')));
+        const offenders = walk(SRC).filter(file => file !== owner && (/\bmainWorkspace\b|getMainWorkspace/).test(fs.readFileSync(file, 'utf8')));
         expect(offenders.map(file => path.relative(SRC, file))).toEqual([]);
     });
 });

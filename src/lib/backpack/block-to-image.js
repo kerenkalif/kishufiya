@@ -8,7 +8,9 @@ import {codeWorkspace} from '../code-workspace.js';
  */
 export default function (blockId) {
     // the code area (never Blockly global, which can be a dead dialog workspace)
-    const block = codeWorkspace().getBlockById(blockId);
+    const workspace = codeWorkspace();
+    if (!workspace) return Promise.reject(new Error('no code workspace to draw the block from'));
+    const block = workspace.getBlockById(blockId);
     const blockSvg = block.getSvgRoot().cloneNode(true /* deep */);
 
     // Once we have the cloned SVG, do the rest in a setTimeout to prevent

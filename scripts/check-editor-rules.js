@@ -61,10 +61,24 @@ const check = ({list, read, files}) => {
     return problems;
 };
 
+// One owner of the code workspace (src/lib/code-workspace.js): no other file in src (addons are third party) reads
+// Blockly's "main workspace" global, a dead dialog workspace after make-a-block closes.
+const SRC = path.join(__dirname, '..', 'src');
+const OWNER = path.join(SRC, 'lib', 'code-workspace.js');
+const MAIN = /\bmainWorkspace\b|getMainWorkspace/;
+const sources = dir => fs.readdirSync(dir, {withFileTypes: true}).flatMap(entry => {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) return entry.name === 'addons' ? [] : sources(full);
+    return (/\.jsx?$/).test(entry.name) ? [full] : [];
+});
+const ownerProblems = () => sources(SRC)
+    .filter(file => file !== OWNER && MAIN.test(fs.readFileSync(file, 'utf8')))
+    .map(file => `${path.relative(SRC, file)}: reads the main workspace global, use codeWorkspace()`);
+
 const run = () => {
     const files = fs.readdirSync(GUIDE).filter(name => name.endsWith('.js'));
     const read = file => fs.readFileSync(path.join(GUIDE, file), 'utf8');
-    return check({list: fs.readFileSync(LIST, 'utf8'), read, files});
+    return check({list: fs.readFileSync(LIST, 'utf8'), read, files}).concat(ownerProblems());
 };
 
 module.exports = {check, parseList, run};
