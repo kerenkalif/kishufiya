@@ -309,7 +309,8 @@ const state = {
     snapOnlyGuide: null, // the id of the guide that said snapOnly (snap-only.js); the lock is read from it at each drag
     frozen: null, // the freeze message while on
     picking: false,
-    pickingUi: false // the pick asks about a button of the editor (cap 'pick-ui', ui-names.js)
+    pickingUi: false, // the pick asks about a button of the editor (cap 'pick-ui', ui-names.js)
+    pickAllow: [] // ...and the names the platform lets through the veil (pick {allow}, ui-names.js pickMode)
 };
 
 // ---- the layer: a veil (with holes for a spotlight), a ring and a bubble ----
@@ -412,8 +413,19 @@ const holes = () => {
 let lastClip = '';
 const drawVeil = () => {
     const veil = panels[0];
-    // a question about a button has no veil (pick-ui: a veil over the asked button made it unpressable; pickUiEvent tells where the press landed)
-    if (!state.frozen || state.pickingUi) {
+    // a question about a button: the WHOLE editor under a veil with no hole (decision 0221). It only draws: it takes no press, so a press lands on the element under it and pickUiEvent reads it by position (the name under the point); everything not allowed
+    // by the platform is swallowed there, and what is allowed (the openers on the way, a window's closer) reaches its own element. A veil that took the press would have to replay it into the editor.
+    const full = Boolean(state.frozen) && state.pickingUi;
+    veil.style.pointerEvents = full ? 'none' : '';
+    veil.style.cursor = full ? 'default' : '';
+    if (full) {
+        place(veil, {left: 0, right: window.innerWidth, top: 0, bottom: window.innerHeight});
+        veil.style.clipPath = '';
+        lastClip = '';
+        note.style.display = 'none';
+        return;
+    }
+    if (!state.frozen) {
         place(veil, null);
         note.style.display = 'none';
         return;
@@ -1239,7 +1251,7 @@ const pickUiEvent = e => {
     const r = code && code.getBoundingClientRect ? code.getBoundingClientRect() : null;
     const at = pointOf(e);
     const inCode = Boolean(r && at && at.x >= r.left && at.x <= r.right && at.y >= r.top && at.y <= r.bottom);
-    const step = uiPickStep(pickPress, phase, e.target, at, uiCtx(at), pressKindOf(e.target, inCode) === 'background');
+    const step = uiPickStep(pickPress, phase, e.target, at, uiCtx(at), pressKindOf(e.target, inCode) === 'background', state.pickAllow);
     pickPress = step.press;
     if (step.swallow) {
         swallow(e);
@@ -1609,6 +1621,7 @@ const handleSaid = msg => {
             state.frozen = null;
             state.picking = false;
             state.pickingUi = false;
+            state.pickAllow = [];
             letGoOfAll(); // a lift the gate stopped is not told twice: what is left is let go
         }
         // the veil catches the mouse, so it follows the freeze now, not on the next frame: a page the
@@ -1618,8 +1631,8 @@ const handleSaid = msg => {
         if (!msg.on && lockCue) lockCue.classList.remove(styles.lockShown);
         break;
     case 'pick':
-        ({picking: state.picking, ui: state.pickingUi} = pickMode(msg)); // `ui` only from a page that heard the cap 'pick-ui'
-        drawVeil(); // a question about a button has no veil
+        ({picking: state.picking, ui: state.pickingUi, allow: state.pickAllow} = pickMode(msg)); // `ui` only from a page that heard the cap 'pick-ui'
+        drawVeil(); // a question about a button: the full veil
         break;
     case 'guide-typed':
         endEdit(document.activeElement, answerId(msg), state.guide && state.guide.id);

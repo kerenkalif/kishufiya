@@ -18,7 +18,7 @@ const OUTSIDE = {x: 700, y: 50};
 const HOLES = [{left: 100, top: 100, right: 400, bottom: 400}];
 
 // the platform's expected hash of the shared file (platform src/lib/lesson/conductor/freeze-contract.test.ts holds the same string)
-const FREEZE_CASES_SHA256 = '2bd9fa5c7a9fc4c1da262a03fc281cce4f4edf18966fdd839c6e457488676525';
+const FREEZE_CASES_SHA256 = 'de880b6583b7698b100149c79b6a8b613205ff8cc9f8fe17273cb236cca97dac';
 
 // what the editor's page tells the gate about one case: the facts of the event, never the decision
 const whereOf = one => ({
@@ -154,10 +154,11 @@ describe('freeze contract: pick-ui cases', () => {
 // the one reading of the contract's way in (reachedBy) and way out (leftBy): returns the problems found, [] when every asked name can be reached and every window can be left.
 // Recursive, and a cycle is no way (a name reached only through itself is not reachable).
 const wayProblems = pickUi => {
-    const {names, navigation, always, reachedBy, leftBy, neverAsked} = pickUi;
+    const {names, always, reachedBy, leftBy, neverAsked} = pickUi;
+    const navigation = [...new Set([...Object.values(reachedBy).flat(), 'window-close'])]; // the openers and the closer: the contract keeps no question-blind list (decision 0221)
     const problems = [];
     const reachable = (name, seen = []) => always.includes(name) || (!seen.includes(name) && (reachedBy[name] || []).some(opener => navigation.includes(opener) && reachable(opener, [...seen, name])));
-    for (const name of [...names, ...navigation]) if (!reachable(name)) problems.push(`${name}: no way to it by navigation alone`);
+    for (const name of [...names, ...navigation]) if (!reachable(name)) problems.push(`${name}: no way to it by the openers alone`);
     const openers = reachedBy['window-close'] || [];
     for (const name of Object.keys(reachedBy)) {
         if (name === 'window-close' || !(reachedBy[name] || []).some(one => openers.includes(one))) continue;
@@ -167,7 +168,7 @@ const wayProblems = pickUi => {
     return problems;
 };
 
-describe('freeze contract: every asked name is reachable through pickUi.navigation alone, and every window can be left', () => {
+describe('freeze contract: every asked name is reachable through the openers of pickUi.reachedBy alone, and every window can be left', () => {
     test('the file has no way in missing and no window without a way back', () => {
         expect(wayProblems(contract.pickUi)).toEqual([]);
         for (const name of ASKED_UI) expect(contract.pickUi.names).toContain(name);
@@ -177,7 +178,7 @@ describe('freeze contract: every asked name is reachable through pickUi.navigati
         const cyc = {...contract.pickUi, always: [], reachedBy: {...contract.pickUi.reachedBy, 'make-variable': ['category'], category: ['make-variable']}};
         expect(wayProblems(cyc).length).toBeGreaterThan(0);
         expect(wayProblems({...contract.pickUi, leftBy: {}}).some(one => /no way back/.test(one))).toBe(true);
-        expect(wayProblems({...contract.pickUi, navigation: contract.pickUi.navigation.filter(one => one !== 'window-close')}).length).toBeGreaterThan(0);
+        expect(wayProblems({...contract.pickUi, leftBy: {...contract.pickUi.leftBy, 'library-search': ['code-tab']}}).some(one => /no way back/.test(one))).toBe(true);
     });
 });
 

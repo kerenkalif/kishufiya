@@ -1,6 +1,6 @@
-// A question about a BUTTON (pick-ui) draws no blocking veil, and a press that is not on a button is told as "not a button" (Keren 19.12).
-// The veil over the add-sprite button made the very button the page asked about unpressable (evenodd holes that overlapped cancelled out).
-//   npx jest test/unit/kishufiya-guide/pick-ui-no-veil
+// A question about a BUTTON (pick-ui) draws a FULL veil, with no hole (decision 0221, Keren 19.12), and a press that is not on a button is told as "not a button".
+// The veil only draws: a press lands on the element under it and guide.js pickUiEvent reads it by position; what the platform did not allow is swallowed there.
+//   npx jest test/unit/kishufiya-guide/pick-ui-veil
 import {attachGuide, handleGuide} from '../../../src/components/kishufiya-guide/guide.js';
 import {blockedInFreeze, PICK_UI_EVENTS} from '../../../src/components/kishufiya-guide/freeze-gate.js';
 import {uiPickStep, NOT_A_BUTTON} from '../../../src/components/kishufiya-guide/ui-names.js';
@@ -48,12 +48,16 @@ afterAll(() => {
 });
 
 describe('a pointing question about a button', () => {
-    test('an explain card (freeze, no question about a button) keeps the veil; the question about a button draws none', () => {
+    test('a question about a button covers the whole editor with a veil with no hole and no clip; an explain card keeps its own veil; the end of the question gives it back', () => {
         handleGuide({type: 'freeze', on: true, spotlight: true});
         expect(veil().style.display).toBe('block');
-        handleGuide({type: 'pick', on: true, ui: true});
-        expect(veil().style.display).toBe('none');
+        handleGuide({type: 'pick', on: true, ui: true, allow: ['window-close']});
+        expect(veil().style.display).toBe('block');
+        expect([veil().style.left, veil().style.top]).toEqual(['0px', '0px']);
+        expect(veil().style.clipPath).toBe('');
+        expect(veil().style.pointerEvents).toBe('none'); // it draws; the press is read by position where it lands
         handleGuide({type: 'pick', on: false});
+        expect(veil().style.pointerEvents).toBe('');
         expect(veil().style.display).toBe('block');
         handleGuide({type: 'freeze', on: false});
         expect(veil().style.display).toBe('none');

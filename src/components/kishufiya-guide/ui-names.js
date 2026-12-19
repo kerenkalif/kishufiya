@@ -21,9 +21,9 @@ export const OWN_SELECTORS = Object.freeze({
     category: '[class*="scratchCategoryId-"]'
 });
 
-// every name a press can have: the asked ones, the navigation-only ones (`category`, `window-close`: never asked) and the inert ones (the fan menu items, the cloud option)
+// every name a press can have: the asked ones, the way-only ones (`category`, `window-close`: never asked) and the inert ones (the fan menu items, the cloud option)
 export const INERT_UI = Object.freeze([...contract.pickUi.inert]);
-const NAMED_UI = Object.freeze([...ASKED_UI, ...contract.pickUi.navigation.filter(name => !ASKED_UI.includes(name)), ...INERT_UI]);
+const NAMED_UI = Object.freeze([...ASKED_UI, ...contract.pickUi.neverAsked.filter(name => !ASKED_UI.includes(name)), ...INERT_UI]);
 
 // costume-list and sound-list share one element: the open tab says which it is
 const LIST_TAB = {'costume-list': 'costumes-tab', 'sound-list': 'sounds-tab'};
@@ -51,18 +51,18 @@ export const nameOfElement = (el, ctx) => {
 // One event of a pick-ui press → {press, swallow, tell}. `phase`: 'press' | 'release' | 'other' (a click, a menu...). `press`: what the
 // press remembered (the same pressOn/isPick as a block pick: a click is told on release, over the same part, not moved).
 // `viewOnly`: the press is on the code area's background (a pan of the code: viewing, never swallowed).
-// swallow: the editor's own handler must not see it (the flag does not run) - except a name of the contract's `pickUi.navigation` (a tab, an opener, a palette category, the closer of a window), which is the way to a button or the way back out of a window:
-// its press is told as any button's and ALSO reaches the editor, so the tab or window opens or closes (the platform answers it: right only when that name is the one asked, else nothing). A name of `pickUi.inert` (a fan menu item, the cloud option) is swallowed
+// THE VEIL (decision 0221, Keren 19.12): while a button question is open the whole editor is under a veil and nothing under it runs, not even the right answer. swallow: the editor's own handler must not see the press - except a name in `allow`, which the
+// PLATFORM sent in `pick {ui: true, allow}` (pick-way.ts pickWayOf: the openers on the way to the asked button, and a window's closer): its press is told as any button's and ALSO reaches the editor, so the tab or window opens or closes.
+// The editor never decides what passes (no list of its own: the old question-blind `navigation` of the contract is deleted). A name of `pickUi.inert` (a fan menu item, the cloud option) is swallowed
 // and is said as "not a button" (`notButton`). Nothing else is ever said.
 // A press elsewhere in the editor (a block, the background, a tile that has no button name) is remembered too, as NOT_A_BUTTON, and a click on it (let go there, not moved) is
 // told as `notButton` (the message `picked {ui: null}`: the editor says the fact, the platform answers it). Nothing else is told for it.
 export const NOT_A_BUTTON = '\u0000not-a-button';
-export const NAVIGATION_UI = Object.freeze([...contract.pickUi.navigation]);
-export const uiPickStep = (press, phase, el, point, ctx, viewOnly = false) => {
+export const uiPickStep = (press, phase, el, point, ctx, viewOnly = false, allow = []) => {
     const found = nameOfElement(el, ctx);
     // an inert part (a fan menu item, the cloud option) is swallowed and is no button: it says what a press on no button says, and counts for nothing
     const name = INERT_UI.includes(found) ? null : found;
-    const swallow = !viewOnly && !NAVIGATION_UI.includes(name);
+    const swallow = !viewOnly && !(name && allow.includes(name));
     const where = name || NOT_A_BUTTON;
     if (phase === 'press') return {press: pressOn(where, point), swallow, tell: null, notButton: false};
     if (phase === 'release') {
@@ -72,8 +72,13 @@ export const uiPickStep = (press, phase, el, point, ctx, viewOnly = false) => {
     return {press, swallow, tell: null, notButton: false};
 };
 
-// What a `pick` message asks: {picking, ui}. `ui` only with `ui: true` and only while on; without it the pick is the block pick as it was.
-export const pickMode = msg => ({picking: Boolean(msg.on), ui: Boolean(msg.on && msg.ui === true)});
+// What a `pick` message asks: {picking, ui, allow}. `ui` only with `ui: true` and only while on; without it the pick is the block pick as it was. `allow`: the names the platform lets through the veil (strings only); a window's closer
+// always passes, in every freeze (contract windowClose), so a page that sent none still never traps a child in a window.
+export const pickMode = msg => {
+    const ui = Boolean(msg.on && msg.ui === true);
+    const sent = ui && Array.isArray(msg.allow) ? msg.allow.filter(name => typeof name === 'string') : [];
+    return {picking: Boolean(msg.on), ui, allow: ui ? [...new Set([...sent, 'window-close'])] : []};
+};
 
 // said on 'editor-ready' and 'engine-welcome' next to the shared caps (an extra cap outside the shared session contract, like restore.js
 // and snap-only.js): a page that never hears it is never sent `pick {ui: true}`.

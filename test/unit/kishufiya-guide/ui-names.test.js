@@ -1,6 +1,6 @@
 // ui-names.js: a pick that asks about a BUTTON (cap 'pick-ui'). A fake element tree stands for the page.
 //   npx jest test/unit/kishufiya-guide/ui-names
-import {nameOfElement, uiPickStep, pickMode, ASKED_UI, NAVIGATION_UI, withPickUiCap, PICK_UI_CAPS} from '../../../src/components/kishufiya-guide/ui-names.js';
+import {nameOfElement, uiPickStep, pickMode, ASKED_UI, withPickUiCap, PICK_UI_CAPS} from '../../../src/components/kishufiya-guide/ui-names.js';
 import {addButtonsDimmed} from '../../../src/components/kishufiya-guide/freeze-gate.js';
 import fs from 'fs';
 import contract from '../../../src/components/kishufiya-guide/freeze-contract.cases.json';
@@ -22,9 +22,9 @@ const CANVAS = el([], STAGE);
 const at = {x: 10, y: 10};
 
 // a whole click on `target`: press, release, then what the editor's own handler would still have seen
-const click = (target, c = ctx(), release = at) => {
-    const down = uiPickStep(null, 'press', target, at, c);
-    const up = uiPickStep(down.press, 'release', target, release, c);
+const click = (target, c = ctx(), release = at, allow = []) => {
+    const down = uiPickStep(null, 'press', target, at, c, false, allow);
+    const up = uiPickStep(down.press, 'release', target, release, c, false, allow);
     return {told: up.tell, swallowed: down.swallow && up.swallow};
 };
 
@@ -68,12 +68,13 @@ describe('a pick that asks about a button', () => {
 
 describe('without ui the block pick is as it was', () => {
     test('pick {on: true} asks blocks only', () => {
-        expect(pickMode({type: 'pick', on: true})).toEqual({picking: true, ui: false});
+        expect(pickMode({type: 'pick', on: true})).toEqual({picking: true, ui: false, allow: []});
         expect(pickMode({type: 'pick', on: true, ui: false}).ui).toBe(false);
     });
     test('pick {on: true, ui: true} asks buttons; off ends both', () => {
-        expect(pickMode({type: 'pick', on: true, ui: true})).toEqual({picking: true, ui: true});
-        expect(pickMode({type: 'pick', on: false, ui: true})).toEqual({picking: false, ui: false});
+        expect(pickMode({type: 'pick', on: true, ui: true, allow: ['code-tab']})).toEqual({picking: true, ui: true, allow: ['code-tab', 'window-close']});
+        expect(pickMode({type: 'pick', on: true, ui: true})).toEqual({picking: true, ui: true, allow: ['window-close']}); // a window's closer always passes, also from a page that sent no list
+        expect(pickMode({type: 'pick', on: false, ui: true})).toEqual({picking: false, ui: false, allow: []});
     });
 });
 
@@ -85,27 +86,33 @@ test('the cap pick-ui is announced on the welcome, once, and on nothing else', (
     expect(withPickUiCap({type: 'other'})).toEqual({type: 'other'});
 });
 
-describe('a tab is navigation: the way to a button of a shut tab (Keren 19.12, a button question is like a block question)', () => {
-    test('a click on a tab is told as any button and is NEVER swallowed: the editor opens the tab; any other button is swallowed', () => {
-        expect(NAVIGATION_UI).toEqual(contract.pickUi.navigation);
-        for (const name of NAVIGATION_UI) expect([name, click(el([CSS[name]]), ctx({selectorOf: n => CSS[n] || null}))]).toEqual([name, {told: name, swallowed: false}]);
-        expect(click(FLAG)).toEqual({told: 'green-flag', swallowed: true});
+describe('the veil of a button question: only what the platform allows reaches the editor (decision 0221)', () => {
+    const selectorOf = n => CSS[n] || null;
+    test('a press in a button question never runs anything under the veil except the openers on the way and a window\'s closer: a name outside `allow` is swallowed, a name in it is told and NOT swallowed', () => {
+        const allow = ['code-tab', 'window-close'];
+        expect(click(el([CSS['code-tab']]), ctx({selectorOf}), at, allow)).toEqual({told: 'code-tab', swallowed: false});
+        expect(click(el(['x'], el([CSS['window-close']])), ctx({selectorOf}), at, allow)).toEqual({told: 'window-close', swallowed: false});
+        for (const name of ['costumes-tab', 'sounds-tab', 'add-backdrop', 'add-sprite', 'make-variable', 'green-flag']) expect([name, click(el([CSS[name]]), ctx({selectorOf}), at, allow)]).toEqual([name, {told: name, swallowed: true}]);
+        expect(click(FLAG, ctx(), at, allow)).toEqual({told: 'green-flag', swallowed: true}); // the right answer is told and not run either
+        expect(click(el([]), ctx(), at, allow).swallowed).toBe(true); // no button: nothing runs
     });
-    test('every navigation name is a name the editor asks, but the contract\'s neverAsked (category, window-close)', () => {
-        for (const name of NAVIGATION_UI.filter(one => !contract.pickUi.neverAsked.includes(one))) expect(ASKED_UI).toContain(name);
-        for (const name of contract.pickUi.neverAsked) {
-            expect(ASKED_UI).not.toContain(name);
-            expect(NAVIGATION_UI).toContain(name);
-        }
+    test('with no list nothing passes: every press is swallowed and told, the editor has no list of its own', () => {
+        for (const name of ['code-tab', 'add-backdrop', 'window-close']) expect([name, click(el([CSS[name]]), ctx({selectorOf}))]).toEqual([name, {told: name, swallowed: true}]);
+    });
+    test('the contract has no question-blind navigation list any more; the way names are all names the editor can name', () => {
+        expect('navigation' in contract.pickUi).toBe(false);
+        for (const name of contract.pickUi.neverAsked) expect(ASKED_UI).not.toContain(name);
+        for (const opener of Object.values(contract.pickUi.reachedBy).flat()) expect([...ASKED_UI, ...contract.pickUi.neverAsked]).toContain(opener);
     });
 });
 
 // THE NEVER (Keren 19.12, a stuck child): a window opened during a question closes on a press - the opener works, the closer works, nothing inside stops the way back.
 describe('a window opened during a question closes on a press', () => {
     const selectorOf = n => CSS[n] || null;
-    test('every opener and the closer of its window are never swallowed, and each is told as picked {ui}', () => {
-        for (const opener of contract.pickUi.reachedBy['window-close']) expect([opener, click(el([CSS[opener]]), ctx({selectorOf}))]).toEqual([opener, {told: opener, swallowed: false}]);
-        expect(click(el(['x'], el([CSS['window-close']])), ctx({selectorOf}))).toEqual({told: 'window-close', swallowed: false});
+    test('every opener allowed on the way and the closer of its window are never swallowed, and each is told as picked {ui}', () => {
+        const allow = [...contract.pickUi.reachedBy['window-close'], 'window-close'];
+        for (const opener of contract.pickUi.reachedBy['window-close']) expect([opener, click(el([CSS[opener]]), ctx({selectorOf}), at, allow)]).toEqual([opener, {told: opener, swallowed: false}]);
+        expect(click(el(['x'], el([CSS['window-close']])), ctx({selectorOf}), at, allow)).toEqual({told: 'window-close', swallowed: false});
     });
     test('the fan menu items inside the add button are inert: swallowed, said as "not a button", never an answer', () => {
         const item = el(['paint'], el([CSS['add-menu-item']], el([CSS['add-sprite']])));
