@@ -52,6 +52,7 @@ import {
     keepScriptsVisible, cancelKeepVisible
 } from '../components/kishufiya-guide/keep-visible.js';
 import {attachUndoWorkspace, detachUndoWorkspace, workspaceReloaded, workspaceWillReload} from '../lib/kishufiya-undo.js';
+import {setCodeWorkspace, clearCodeWorkspace} from '../lib/code-workspace.js';
 
 // TW: Strings we add to scratch-blocks are localized here
 const messages = defineMessages({
@@ -177,6 +178,7 @@ class Blocks extends React.Component {
         );
         this.workspace = this.ScratchBlocks.inject(this.blocks, workspaceConfig);
         AddonHooks.blocklyWorkspace = this.workspace;
+        setCodeWorkspace(this.workspace);
         attachUndoWorkspace(this.workspace); // the menu bar's undo / redo buttons
 
         // Register buttons under new callback keys for creating variables,
@@ -308,6 +310,7 @@ class Blocks extends React.Component {
         this.props.vm.clearFlyoutBlocks();
 
         AddonHooks.blocklyWorkspace = null;
+        clearCodeWorkspace(this.workspace);
     }
     requestToolboxUpdate () {
         clearTimeout(this.toolboxUpdateTimeout);

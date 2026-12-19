@@ -1,4 +1,5 @@
 import computedStyleToInlineStyle from 'computed-style-to-inline-style';
+import {codeWorkspace} from '../code-workspace.js';
 import LazyScratchBlocks from '../tw-lazy-scratch-blocks';
 
 /**
@@ -9,7 +10,7 @@ import LazyScratchBlocks from '../tw-lazy-scratch-blocks';
 export default function (blockId) {
     // Not sure any better way to access the scratch-blocks workspace than this...
     const ScratchBlocks = LazyScratchBlocks.get();
-    const block = ScratchBlocks.getMainWorkspace().getBlockById(blockId);
+    const block = codeWorkspace().getBlockById(blockId);
     const blockSvg = block.getSvgRoot().cloneNode(true /* deep */);
 
     // Once we have the cloned SVG, do the rest in a setTimeout to prevent

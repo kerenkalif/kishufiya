@@ -4,6 +4,7 @@ import PropTypes from 'prop-types';
 import React from 'react';
 import CustomProceduresComponent from '../components/custom-procedures/custom-procedures.jsx';
 import LazyScratchBlocks from '../lib/tw-lazy-scratch-blocks';
+import {reclaimMainWorkspace} from '../lib/code-workspace.js';
 import {connect} from 'react-redux';
 
 class CustomProcedures extends React.Component {
@@ -26,6 +27,8 @@ class CustomProcedures extends React.Component {
     componentWillUnmount () {
         if (this.workspace) {
             this.workspace.dispose();
+            this.workspace = null;
+            reclaimMainWorkspace(); // dispose leaves Blockly's global on the dead dialog workspace
         }
     }
     setBlocks (blocksRef) {
@@ -43,6 +46,7 @@ class CustomProcedures extends React.Component {
         ScratchBlocks.Blocks.defaultToolbox = null;
         this.workspace = ScratchBlocks.inject(this.blocks, workspaceConfig);
         ScratchBlocks.Blocks.defaultToolbox = oldDefaultToolbox;
+        reclaimMainWorkspace(); // the inject made this dialog's workspace Blockly's main one
 
         // Create the procedure declaration block for editing the mutation.
         this.mutationRoot = this.workspace.newBlock('procedures_declaration');

@@ -10,13 +10,13 @@
 // → false when it could not be done now (no workspace, a block is being dragged, no code area on screen), true when
 // it was - also with no script at all, which is tidy as it is.
 import {codeArea} from '../components/kishufiya-guide/targets.js';
+import {codeWorkspace} from './code-workspace.js';
 import {layoutScripts, layoutScriptsLong} from './kishufiya-tidy-layout.js';
 
 const layouts = {wide: layoutScripts, long: layoutScriptsLong};
 
 const tidyBlocks = (direction = 'wide') => {
-    const SB = window.ScratchBlocks;
-    const workspace = SB && SB.getMainWorkspace ? SB.getMainWorkspace() : null;
+    const workspace = codeWorkspace();
     if (!workspace || (workspace.isDragging && workspace.isDragging())) return false;
     const tops = workspace.getTopBlocks(true);
     const area = codeArea();

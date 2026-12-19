@@ -132,6 +132,7 @@ const UI = {
     'block-cancel': '[data-guide="block-cancel"]',
     'library-search': '[class*="library_filter-input_"], [class*="filter_filter-input_"]'
 };
+import {codeWorkspace} from '../../lib/code-workspace.js';
 import {bringIntoView} from './reveal.js';
 import {blockPartRect, procOf, protoArgBlock} from './my-blocks.js';
 import {tileEndOf, tilePlace, paletteEndOf} from './value-mark.js';
@@ -287,10 +288,7 @@ const libraryItem = name => {
     return null;
 };
 
-export const workspace = () => {
-    const SB = window.ScratchBlocks;
-    return SB && SB.getMainWorkspace ? SB.getMainWorkspace() : null;
-};
+export const workspace = codeWorkspace;
 
 const shown = rect => rect && rect.width > 0 && rect.height > 0;
 const rectOf = el => {
