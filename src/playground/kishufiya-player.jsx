@@ -55,7 +55,7 @@ const params = new URLSearchParams(location.search);
 const project = params.get('project');
 // Only a path on this site: the player never loads a project from somewhere else.
 const source = project && project.startsWith('/') && !project.startsWith('//') ? project : null;
-// The lesson opening (?nocover): the default project is never seen, only the game first frame (kishufiya-first-frame.js).
+// The lesson opening (?nocover): only the game first frame is seen, never the default project.
 const opening = hidesUntilDrawn(location.search, source);
 if (opening) markFrame(document.body, FRAME_PENDING);
 
