@@ -6,6 +6,7 @@
 // Installed once on the scratch-blocks namespace, the way the guide wraps its prototypes: node_modules is untouched.
 
 import {BOTTOM_BAND, COLUMNS_GROW_TOWARD, TOP_MARGIN, rightMargin} from './kishufiya-tidy-layout.js';
+import {ownMetricsOf} from './kishufiya-flyout.js';
 
 export const SCROLL_PAD = 24; // px of room past the outermost block on every side...
 // ...except the top: tidy puts the first script TOP_MARGIN below the top of the view, so a bigger top pad would make the
@@ -55,6 +56,40 @@ export const scrollArea = (content, view, pad, farSide = COLUMNS_GROW_TOWARD) =>
 // Whether a bar has anything to scroll: the area is longer than the view
 export const overflows = (areaLength, viewLength) => areaLength - viewLength > OVERFLOW_SLACK;
 
+// The code area's columns of the workspace svg, from its own metrics: the svg spans the whole editor, the palette (toolbox with
+// its flyout) stands over one side of it, and the metrics' view is what is left (absoluteLeft, viewWidth). Bug #111: nothing
+// clipped the blocks to that view, so a script scrolled past its edge went on under the translucent palette, half hidden and
+// faded. Nothing is shown outside this column; no block, only what is drawn, is touched. Pure. -> {x, width} or null (no view).
+export const viewColumn = metrics => {
+    if (!metrics || !(metrics.viewWidth > 0)) return null;
+    return {x: metrics.absoluteLeft || 0, width: metrics.viewWidth};
+};
+
+const CLIP_HALF_HEIGHT = 100000; // the clip is for the sides only: the strips the guide reserves at the top and bottom stay as they were
+let clipCount = 0;
+
+// Clips the main workspace's group (the blocks, their bubbles, the scrollbars, the trash and zoom, all inside the view) to the
+// view's columns. The group has no transform of its own, so its user space is the svg's.
+export const clipToView = (SB, ws) => {
+    if (!ws || !ws.toolbox_ || !ws.scrollbar || !ws.svgGroup_) return;
+    const column = viewColumn(ownMetricsOf(ws));
+    if (!column) {
+        ws.svgGroup_.removeAttribute('clip-path');
+        return;
+    }
+    if (!ws.kishufiyaViewClip) {
+        const id = `kishufiyaViewClip${clipCount++}`;
+        const path = SB.utils.createSvgElement('clipPath', {id, clipPathUnits: 'userSpaceOnUse'}, ws.svgGroup_);
+        ws.kishufiyaViewClip = {rect: SB.utils.createSvgElement('rect', {}, path), id};
+    }
+    const {rect, id} = ws.kishufiyaViewClip;
+    rect.setAttribute('x', column.x);
+    rect.setAttribute('y', -CLIP_HALF_HEIGHT);
+    rect.setAttribute('width', column.width);
+    rect.setAttribute('height', 2 * CLIP_HALF_HEIGHT);
+    ws.svgGroup_.setAttribute('clip-path', `url(#${id})`);
+};
+
 export const installScrollPolicy = SB => {
     const WorkspaceSvg = SB.WorkspaceSvg;
     const Scrollbar = SB.Scrollbar;
@@ -78,6 +113,13 @@ export const installScrollPolicy = SB => {
         );
     };
     WorkspaceSvg.getContentDimensionsBounded_.isKishufiya = true;
+
+    // every resize (a window change, a sprite's workspace put back) re-measures the view: the clip follows it
+    const resizeWorkspace = WorkspaceSvg.prototype.resize;
+    WorkspaceSvg.prototype.resize = function () {
+        resizeWorkspace.call(this);
+        clipToView(SB, this);
+    };
 
     // A pair of bars (the main workspace's) never hid one in scratch-blocks (setVisible refuses); they do now.
     const show = (bar, visible) => {
