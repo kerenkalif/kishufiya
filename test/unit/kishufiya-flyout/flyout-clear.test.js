@@ -84,6 +84,18 @@ describe('no script rests under the blocks flyout', () => {
         expect(flyoutWs.svgGroup_.attrs['clip-path']).toBeUndefined();
         expect(created).toHaveLength(0);
     });
+    test('installing the policy twice wraps resize once: one clip, not two', () => {
+        const {SB, created} = fakeNamespace();
+        installScrollPolicy(SB);
+        installScrollPolicy(SB);
+        const ws = new SB.WorkspaceSvg();
+        ws.toolbox_ = {};
+        ws.scrollbar = {};
+        ws.svgGroup_ = element('g');
+        ws.getMetrics = () => ({absoluteLeft: 0, viewWidth: 1000});
+        ws.resize();
+        expect(created.filter(el => el.name === 'clipPath')).toHaveLength(1);
+    });
     test('viewColumn: the view\'s own columns, none without a view', () => {
         expect(viewColumn({absoluteLeft: 310, viewWidth: 1000})).toEqual({x: 310, width: 1000});
         expect(viewColumn({viewWidth: 640})).toEqual({x: 0, width: 640});
