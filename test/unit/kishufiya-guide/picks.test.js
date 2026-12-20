@@ -1,6 +1,7 @@
 // library-pick (picks.js, platform auto-root 2026-10-28): what the child adds, told before it is in; a deleted
 // sprite brought back is no pick.
 //   npx jest test/unit/kishufiya-guide
+import {isKey} from 'scratch-vm/src/util/ids';
 import {watchPicks} from '../../../src/components/kishufiya-guide/picks.js';
 
 // A vm with the add methods as scratch-vm has them: addCostumeFromLibrary adds through this.addCostume, and
@@ -56,11 +57,43 @@ describe('library-pick', () => {
         vm.addSprite(JSON.stringify({name: 'photo', costumes: [{md5: 'fff.png'}]}));
         vm.addSprite(new ArrayBuffer(4));
         expect(told).toEqual([
-            {type: 'library-pick', kind: 'sprite', source: 'library', name: 'Frog', asset: 'abc'},
+            {type: 'library-pick', kind: 'sprite', source: 'library', name: 'Frog', asset: 'abc', spriteKey: expect.stringMatching(/^s_[0-9a-f]{16}$/)},
             {type: 'library-pick', kind: 'sprite', source: 'paint', name: 'Sprite1', asset: 'cd21514d0531fdffb22204e0ec5ed84a'},
-            {type: 'library-pick', kind: 'sprite', source: 'upload', name: 'photo', asset: 'fff'},
+            {type: 'library-pick', kind: 'sprite', source: 'upload', name: 'photo', asset: 'fff', spriteKey: expect.stringMatching(/^s_[0-9a-f]{16}$/)},
             {type: 'library-pick', kind: 'sprite', source: 'upload', name: '', asset: null}
         ]);
+    });
+    test('a library pick tells the key the sprite gets', () => {
+        const {vm, told} = watched();
+        const added = [];
+        const own = vm.addSprite.bind(vm);
+        vm.runtime.targets = [{sprite: {key: 's_aaaaaaaaaaaaaaaa'}}];
+        vm.addSprite = input => {
+            added.push(JSON.parse(input));
+            return own(input);
+        };
+        // the key in the game's own json is the key told, and the same call carries it to the add
+        vm.addSprite(JSON.stringify({name: 'Frog', tags: [], costumes: [{md5ext: 'abc.svg'}]}));
+        expect(told[0].spriteKey).toMatch(/^s_[0-9a-f]{16}$/);
+        expect(told[0].spriteKey).not.toBe('s_aaaaaaaaaaaaaaaa');
+        expect(isKey(told[0].spriteKey, 'sprite')).toBe(true);
+        // a second add gets another key; an sb2 sprite (no key field) is told without one
+        vm.addSprite(JSON.stringify({name: 'Frog', tags: [], costumes: [{md5ext: 'abc.svg'}]}));
+        expect(told[1].spriteKey).not.toBe(told[0].spriteKey);
+        vm.addSprite(JSON.stringify({objName: 'Old', costumes: []}));
+        expect(told[2].spriteKey).toBeUndefined();
+    });
+    test('the sprite json the vm gets holds the told key', () => {
+        const seen = [];
+        const vm = fakeVm();
+        vm.addSprite = input => {
+            seen.push(input);
+            return Promise.resolve();
+        };
+        const told = [];
+        watchPicks(vm, msg => told.push(msg));
+        vm.addSprite(JSON.stringify({name: 'Frog', tags: [], costumes: []}));
+        expect(JSON.parse(seen[0]).key).toBe(told[0].spriteKey);
     });
     test('told before the add, in the same tick: before any game that holds it', () => {
         const {vm} = watched();

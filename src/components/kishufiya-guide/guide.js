@@ -225,8 +225,9 @@
 //                                                   settled (items drawn, opening category applied) and
 //                                                   categories:false (no category row); failed:true when
 //                                                   its list never came (library-load.js) - SPEC-editor-base 3.2
-//   library-pick {kind, source, name, label?, asset}        a sprite, backdrop, costume or sound added: kind 'sprite' |
-//                                                   'backdrop' | 'costume' | 'sound'; label: the name the library
+//   library-pick {kind, source, name, label?, asset, spriteKey?}  a sprite, backdrop, costume or sound added: kind 'sprite' |
+//                                                   'backdrop' | 'costume' | 'sound'; spriteKey (a sprite json pick only): the key the
+//                                                   sprite gets in the game, minted at the pick and put in its json; label: the name the library
 //                                                   tile showed, said at the pick itself; source 'library' | 'paint'
 //                                                   (the brush, nothing drawn yet) | 'upload' (a file, the camera,
 //                                                   a copy dragged from another sprite); asset: its first
@@ -271,6 +272,7 @@ import {setLibraryFilter} from './library-filter.js';
 import {answerId, asking, guideOf, hearWith, heard, inSession, opens, locateOf, looked, newContract, reasonSaid, toldAnew} from './session.js';
 import {openMenuRects} from './open-menus.js';
 import {openWindowRect, veilCuts} from './window-hole.js';
+import {count, watchCounts} from './editor-counts.js';
 import {ownNow, withOwn} from '../../lib/kishufiya-showing.js';
 import {scriptBoxes, topBlocksOf} from './script-boxes.js';
 import {signTagOf, signShownAt, tagPlace, choiceOf, choiceIndex, openMenuItems} from './value-mark.js';
@@ -854,9 +856,12 @@ const applyReserve = () => {
     if (ws.kishufiyaReserved === reservedTop && ws.kishufiyaReservedBottom === reservedBottom) return;
     ws.kishufiyaReserved = reservedTop;
     ws.kishufiyaReservedBottom = reservedBottom;
+    count('reserves');
     try {
+        count('resizes');
         ws.resize();
     } catch (e) { // ignored: the workspace is not ready; the next area tick looks again
+        count('resizeFailures');
         ws.kishufiyaReserved = -1;
     }
     lastArea = '';
@@ -1888,6 +1893,7 @@ export const attachGuide = (theVm, sender, costumeUrlOf = null) => {
     costumeUrl = costumeUrlOf;
     vm = theVm;
     send = sender;
+    watchCounts(msg => send(msg));
     if (!layer) {
         build();
         watchWindows();
@@ -1926,6 +1932,7 @@ export const attachGuide = (theVm, sender, costumeUrlOf = null) => {
     }
     vm.on('PROJECT_CHANGED', onChange);
     vm.on('workspaceUpdate', () => setTimeout(() => {
+        count('workspaceUpdates');
         watchCategory();
         watchDrags();
         diffCode(); // a sprite opened: its blocks as they are now are the baseline

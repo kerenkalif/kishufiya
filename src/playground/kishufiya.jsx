@@ -77,6 +77,7 @@ import FullScreenLayer from '../components/kishufiya-layer/full-screen-layer.jsx
 import MyGames from '../components/kishufiya-my-games/my-games.jsx';
 import {setChrome, setChromeSender} from '../components/kishufiya-chrome/chrome.jsx';
 import {Theme} from '../lib/themes';
+import {count} from '../components/kishufiya-guide/editor-counts.js';
 import {attachGuide, handleGuide, setPickedHandler, setRestoreHandler, snapOnlyInstalled} from '../components/kishufiya-guide/guide.js';
 import {watchCostume} from '../components/kishufiya-guide/costume-watch.js';
 import {watchCopies} from '../components/kishufiya-guide/copy-stamp.js';
@@ -185,9 +186,11 @@ const sendProject = (again = false, plain = false) => {
         // the blocks' own ids, not short ones made up for saving: the lesson rings a block of the child's by
         // its id, and a block just added had another id in the editor (2026-10-25)
         const project = vm.toJSON(null, {allowOptimization: false});
+        count('projectJsons');
         if (project === lastSent && !sayAgain && !replies.owed()) return;
         sayAgain = false;
         lastSent = project;
+        count('projectSends');
         // not echo: the game as it is, with no echo - the nonces still wait for their add
         post({kishufiya: 'to-lesson', msg: {type: 'project', project, ...(plan.echo ? replies.answer() : {})}});
     }, 500);

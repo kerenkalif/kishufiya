@@ -7,6 +7,7 @@
 //   after it (platform review, 2026-10-28).
 // - Not a sprite brought back from the bin: deleteSprite's restore adds it again through addSprite.
 // - Not a start sprite put back by the platform: its add does not pass this wrapper (restore.js addOwned).
+import {newId, isKey} from 'scratch-vm/src/util/ids';
 const BLANK = ['cd21514d0531fdffb22204e0ec5ed84a', '3339a2953a3bf62bb80e54ff575dbced'];
 const md5Of = value => (typeof value === 'string' && value ? value.split('.')[0] : null);
 
@@ -45,6 +46,11 @@ export const watchPicks = (vm, tell, afterAdd, beforeAdd) => {
             let pick = null;
             try {
                 pick = describe(...args);
+                if (pick && pick.args) { // the add is to be called with these (a key the pick gave the sprite)
+                    args = pick.args; // eslint-disable-line no-param-reassign
+                    pick = {...pick};
+                    delete pick.args;
+                }
             } catch (e) {
                 // a pick not told is a pick the lesson waits for again: never a reason to fail the add
             }
@@ -102,7 +108,18 @@ export const watchPicks = (vm, tell, afterAdd, beforeAdd) => {
         const costume = (item.costumes || [])[0] || {};
         const asset = md5Of(costume.md5ext || costume.md5 || costume.baseLayerMD5 || costume.assetId);
         const source = BLANK.includes(asset) ? 'paint' : Array.isArray(item.tags) ? 'library' : 'upload';
-        return {kind: 'sprite', source, name: item.name || item.objName, asset};
+        const pick = {kind: 'sprite', source, name: item.name || item.objName, asset};
+        // The key the sprite gets, said with the pick (before the add): minted here with the vm's own generator and
+        // put in the sprite json; the vm keeps a valid key that is free in the game (ids.js dedupe), so the key told
+        // is the key the game has. A sb3 sprite only (sb2 has no key field).
+        if (item.objName === undefined) {
+            const taken = new Set((vm.runtime.targets || []).map(t => t.sprite && t.sprite.key));
+            let key = isKey(item.key, 'sprite') ? item.key : newId('sprite');
+            while (taken.has(key)) key = newId('sprite');
+            pick.spriteKey = key;
+            pick.args = [JSON.stringify({...item, key})];
+        }
+        return pick;
     });
     const libraryCostume = vm.addCostumeFromLibrary && vm.addCostumeFromLibrary.bind(vm);
     if (libraryCostume) {
