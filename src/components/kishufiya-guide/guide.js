@@ -161,6 +161,7 @@
 //   guide-busy {on: boolean} (a busy phase starts or ends: a block in flight, a dialog opening or moving, a library not loaded yet)
 //   guide-at {typing?: {text, fresh, pad: false}} (a box being typed in: its text now, and whether nothing was typed since it took the focus)
 //   guide-at {stage?: {left, top, width, height}} (the stage's box, same pixels as rect, for a target inside it)
+//   guide-at / located {running?: true} (the game runs and the target is a sprite on the stage; decision 0227, with `stage` only)
 //   guide-at {way: null | {kind: 'category' | 'sprite' | 'tab' | 'search', name}, drawn: {style, colour}} (what is in
 //   the way when only the
 //                                                   way to the target is on screen - null: the target itself -, and the
@@ -235,6 +236,7 @@
 //                                                   at a library) arrive as one library-pick each, in marking order, each
 //                                                   told as its sprite starts to load - the next only after the one before
 //                                                   is in
+import {runningTold, ringFoundOf} from './running-fact.js';
 import {readRects, readKeep, carriedNow, dialogBox} from './rects-dom.js';
 import {pointerHeld, watchPointerHold} from './pointer-hold.js';
 import {pressOn, isPick} from './pick-press.js';
@@ -591,6 +593,9 @@ const UNSUPPORTED = 'unsupported';
 
 // Where the page is told the target is: sent only when it changes.
 let lastAt = '';
+// The game runs now (the same fact as the debugger addon's isRunning): a thread of the VM is alive
+const vmRunning = () => Boolean(vm && vm.runtime && Array.isArray(vm.runtime.threads) && vm.runtime.threads.length > 0);
+let restRing = null; // {id, found}: the last look of the guide's target drawn while the game did not run (running-fact.js ringFoundOf)
 // The mark really drawn for the guide now (guide-at `drawn`): set by drawGuide at each branch, 'none' while nothing is
 // drawn
 let drawnNow = {style: 'none', colour: null};
@@ -613,6 +618,7 @@ const tellAt = (rect, via, arrow, extra) => {
     const clear = box && box.width > 0 ? frameOf(box) : null;
     const lab = frameOf(more.label);
     const stage = stageFrame(more); // the stage's box, for a target inside it (the bubble stands beside the stage)
+    const running = runningTold(stage, stage ? vmRunning() : false); // ...and the game runs: the page does not follow the sprite's rect (decision 0227)
     const scroller = more.scroller || null; // the scrolling box the target is in: the base asks for its scroll
     // a dragged block's place: the frame it would have and where a release is accepted - reported, never decided here (platform
     // drop-frame.ts answers 'guide-frame', and only that is drawn)
@@ -651,7 +657,7 @@ const tellAt = (rect, via, arrow, extra) => {
     // what is in the way when only the way to the target is on screen (targets.js resolve)
     const way = more.way || null;
     const key = JSON.stringify([at, via, arrow, value, raw, typed, drop, clear, lab, scroller, dropRect, accept,
-        dropScroller, free, dropAttach, keepOff, stage, rects, way, drawnNow]);
+        dropScroller, free, dropAttach, keepOff, stage, running, rects, way, drawnNow]);
     if (key === lastAt) return;
     lastAt = key;
     const id = state.guide ? state.guide.id : null;
@@ -671,6 +677,7 @@ const tellAt = (rect, via, arrow, extra) => {
         label: lab,
         scroller,
         ...(stage ? {stage} : {}),
+        ...(running ? {running: true} : {}),
         ...(keepOff.length ? {keepOff} : {}),
         ...rects,
         ...(dropRect ? {dropRect, accept, dropKind: tile ? 'clip' : free ? 'free' : 'dock', dropScroller, ...(dropAttach ? {dropAttach} : {})} : {})
@@ -1056,7 +1063,10 @@ const drawGuide = () => {
         tellAt(r, found.via, null, found);
         return;
     }
-    placeRing(found);
+    const guideId = state.guide.id;
+    const runs = found.stage ? vmRunning() : false;
+    if (!runs || !restRing || restRing.id !== guideId) restRing = {id: guideId, found}; // seen first while running: it holds from that look
+    placeRing(ringFoundOf(restRing, guideId, found, runs)); // a sprite the game moves keeps its ring where it stood at rest
     // an action's ring after a window's soft mark (the sprite's tile right after the flag's window): the ring's own
     // colour again
     ring.classList.remove(styles.soft);
@@ -1141,7 +1151,7 @@ const lookOf = (target, found) => {
     if (found.missing) return {missing: found.missing, by: found.by, passing: passingBy(found.missing)};
     if (!found.rect) return {};
     if (found.way) return {via: found.via, way: found.way};
-    return {rect: frameOf(found.rect), via: found.via, drop: found.drop, scroller: found.scroller, scrolling: Boolean(found.scrolling), ...(stageFrame(found) ? {stage: stageFrame(found)} : {}), rects: readRects(document, found.scroller, viewBox())};
+    return {rect: frameOf(found.rect), via: found.via, drop: found.drop, scroller: found.scroller, scrolling: Boolean(found.scrolling), ...(stageFrame(found) ? {stage: stageFrame(found)} : {}), ...(runningTold(stageFrame(found), vmRunning()) ? {running: true} : {}), rects: readRects(document, found.scroller, viewBox())};
 };
 const drawLocates = () => {
     for (const request of [...softMarks.keys()]) if (!locateOf(state.contract, request)) softMark(request, null);
