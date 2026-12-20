@@ -56,20 +56,22 @@ export const scrollArea = (content, view, pad, farSide = COLUMNS_GROW_TOWARD) =>
 // Whether a bar has anything to scroll: the area is longer than the view
 export const overflows = (areaLength, viewLength) => areaLength - viewLength > OVERFLOW_SLACK;
 
-// The code area's columns of the workspace svg, from its own metrics: the svg spans the whole editor, the palette (toolbox with
-// its flyout) stands over one side of it, and the metrics' view is what is left (absoluteLeft, viewWidth). Bug #111: nothing
-// clipped the blocks to that view, so a script scrolled past its edge went on under the translucent palette, half hidden and
-// faded. Nothing is shown outside this column; no block, only what is drawn, is touched. Pure. -> {x, width} or null (no view).
+// The code area's columns of the workspace svg, from its own metrics: the svg spans the whole editor, the palette
+// (toolbox with its flyout) stands over one side of it, and the metrics' view is what is left (absoluteLeft,
+// viewWidth). Bug #111: nothing clipped the blocks to that view, so a script scrolled past its edge went on under
+// the translucent palette, half hidden and faded. Nothing is shown outside this column; no block, only what is
+// drawn, is touched. Pure. -> {x, width} or null (no view).
 export const viewColumn = metrics => {
     if (!metrics || !(metrics.viewWidth > 0)) return null;
     return {x: metrics.absoluteLeft || 0, width: metrics.viewWidth};
 };
 
-const CLIP_HALF_HEIGHT = 100000; // the clip is for the sides only: the strips the guide reserves at the top and bottom stay as they were
+// the clip is for the sides only: the strips the guide reserves at the top and bottom stay as they were
+const CLIP_HALF_HEIGHT = 100000;
 let clipCount = 0;
 
-// Clips the main workspace's group (the blocks, their bubbles, the scrollbars, the trash and zoom, all inside the view) to the
-// view's columns. The group has no transform of its own, so its user space is the svg's.
+// Clips the main workspace's group (the blocks, their bubbles, the scrollbars, the trash and zoom, all inside the
+// view) to the view's columns. The group has no transform of its own, so its user space is the svg's.
 export const clipToView = (SB, ws) => {
     if (!ws || !ws.toolbox_ || !ws.scrollbar || !ws.svgGroup_) return;
     const column = viewColumn(ownMetricsOf(ws));
