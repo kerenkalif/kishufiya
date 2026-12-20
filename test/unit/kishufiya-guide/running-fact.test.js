@@ -8,15 +8,16 @@ const stage = {left: 10, top: 20, width: 480, height: 360};
 const rect = {left: 1, top: 2, width: 3, height: 4};
 
 describe('running fact (decision 0227)', () => {
-    test('a stage target while the game runs says running; at rest, or outside the stage, never', () => {
-        expect(runningTold(stage, true)).toBe(true);
-        expect(runningTold(stage, false)).toBe(false);
-        expect(runningTold(null, true)).toBe(false);
+    test('the game runs: said for any target, never at rest', () => {
+        expect(runningTold(true)).toBe(true);
+        expect(runningTold(false)).toBe(false);
+        expect(runningTold(undefined)).toBe(false);
     });
-    test('a located answer says running only with the stage box and only when the look says it', () => {
+    test('a located answer says running whenever the look says it: with a stage box or not, found or not', () => {
         expect(looked(state(), 5, {rect, via: 'stage-sprite', stage, running: true}, 0, 0).say[0].running).toBe(true);
         expect('running' in looked(state(), 5, {rect, via: 'stage-sprite', stage}, 0, 0).say[0]).toBe(false);
-        expect('running' in looked(state(), 5, {rect, via: 'ui', running: true}, 0, 0).say[0]).toBe(false);
+        expect(looked(state(), 5, {rect, via: 'ui', running: true}, 0, 0).say[0].running).toBe(true);
+        expect(looked(state(), 5, {missing: 'no-game', running: true}, 0, 0).say[0].running).toBe(true);
     });
     test('the ring holds the rest look of the same guide while the game runs, and follows at rest', () => {
         const rest = {id: 'g', found: {rect: 'rest'}};

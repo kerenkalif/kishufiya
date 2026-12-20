@@ -3337,6 +3337,233 @@
           }
         }
       ]
+    },
+    {
+      "name": "located: running is a fact of the game, said with the look for any target, found or not, and again when it changes",
+      "steps": [
+        {
+          "hear": {
+            "type": "guide-clear",
+            "session": 3
+          },
+          "expect": {
+            "heard": "new",
+            "orders": [
+              {
+                "type": "guide-clear"
+              },
+              {
+                "type": "freeze",
+                "on": false
+              },
+              {
+                "type": "pick",
+                "on": false
+              }
+            ],
+            "pass": true,
+            "session": 3
+          }
+        },
+        {
+          "hear": {
+            "type": "locate",
+            "session": 3,
+            "request": 5,
+            "want": {
+              "key": "k5",
+              "point": {
+                "ui": "flag"
+              }
+            }
+          },
+          "expect": {
+            "heard": "same",
+            "orders": [],
+            "pass": false
+          }
+        },
+        {
+          "look": {
+            "request": 5,
+            "at": 0,
+            "see": {
+              "rect": {
+                "left": 10,
+                "top": 20,
+                "width": 30,
+                "height": 40
+              },
+              "via": "stage",
+              "stage": {
+                "left": 0,
+                "top": 0,
+                "width": 480,
+                "height": 360
+              },
+              "running": true
+            }
+          },
+          "expect": {
+            "say": [
+              {
+                "type": "located",
+                "id": 5,
+                "key": "k5",
+                "session": 3,
+                "request": 5,
+                "found": true,
+                "via": "stage",
+                "rect": {
+                  "left": 10,
+                  "top": 20,
+                  "width": 30,
+                  "height": 40
+                },
+                "drop": null,
+                "scroller": null,
+                "stage": {
+                  "left": 0,
+                  "top": 0,
+                  "width": 480,
+                  "height": 360
+                },
+                "running": true
+              }
+            ],
+            "soft": false
+          }
+        },
+        {
+          "look": {
+            "request": 5,
+            "at": 100,
+            "see": {
+              "rect": {
+                "left": 10,
+                "top": 90,
+                "width": 30,
+                "height": 40
+              },
+              "via": "stage",
+              "stage": {
+                "left": 0,
+                "top": 0,
+                "width": 480,
+                "height": 360
+              },
+              "running": true
+            }
+          },
+          "expect": {
+            "say": [
+              {
+                "type": "located",
+                "id": 5,
+                "key": "k5",
+                "session": 3,
+                "request": 5,
+                "found": true,
+                "via": "stage",
+                "rect": {
+                  "left": 10,
+                  "top": 90,
+                  "width": 30,
+                  "height": 40
+                },
+                "drop": null,
+                "scroller": null,
+                "stage": {
+                  "left": 0,
+                  "top": 0,
+                  "width": 480,
+                  "height": 360
+                },
+                "running": true
+              }
+            ],
+            "soft": false
+          }
+        },
+        {
+          "look": {
+            "request": 5,
+            "at": 200,
+            "see": {
+              "rect": {
+                "left": 10,
+                "top": 90,
+                "width": 30,
+                "height": 40
+              },
+              "via": "stage",
+              "stage": {
+                "left": 0,
+                "top": 0,
+                "width": 480,
+                "height": 360
+              }
+            }
+          },
+          "expect": {
+            "say": [
+              {
+                "type": "located",
+                "id": 5,
+                "key": "k5",
+                "session": 3,
+                "request": 5,
+                "found": true,
+                "via": "stage",
+                "rect": {
+                  "left": 10,
+                  "top": 90,
+                  "width": 30,
+                  "height": 40
+                },
+                "drop": null,
+                "scroller": null,
+                "stage": {
+                  "left": 0,
+                  "top": 0,
+                  "width": 480,
+                  "height": 360
+                }
+              }
+            ],
+            "soft": false
+          }
+        },
+        {
+          "look": {
+            "request": 5,
+            "at": 300,
+            "see": {
+              "missing": "no-game",
+              "running": true
+            }
+          },
+          "expect": {
+            "say": [
+              {
+                "type": "located",
+                "id": 5,
+                "key": "k5",
+                "session": 3,
+                "request": 5,
+                "found": false,
+                "via": null,
+                "rect": null,
+                "drop": null,
+                "scroller": null,
+                "reason": "no-game",
+                "running": true
+              }
+            ],
+            "soft": false
+          }
+        }
+      ]
     }
   ]
 }

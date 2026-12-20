@@ -161,7 +161,7 @@
 //   guide-busy {on: boolean} (a busy phase starts or ends: a block in flight, a dialog opening or moving, a library not loaded yet)
 //   guide-at {typing?: {text, fresh, pad: false}} (a box being typed in: its text now, and whether nothing was typed since it took the focus)
 //   guide-at {stage?: {left, top, width, height}} (the stage's box, same pixels as rect, for a target inside it)
-//   guide-at / located {running?: true} (the game runs and the target is a sprite on the stage; decision 0227, with `stage` only)
+//   guide-at / located / guide-missing {running?: true} (the game runs, a fact of the game for any target; the platform decides what it freezes, decision 0227)
 //   guide-at {way: null | {kind: 'category' | 'sprite' | 'tab' | 'search', name}, drawn: {style, colour}} (what is in
 //   the way when only the
 //                                                   way to the target is on screen - null: the target itself -, and the
@@ -618,7 +618,7 @@ const tellAt = (rect, via, arrow, extra) => {
     const clear = box && box.width > 0 ? frameOf(box) : null;
     const lab = frameOf(more.label);
     const stage = stageFrame(more); // the stage's box, for a target inside it (the bubble stands beside the stage)
-    const running = runningTold(stage, stage ? vmRunning() : false); // ...and the game runs: the page does not follow the sprite's rect (decision 0227)
+    const running = runningTold(vmRunning()); // ...and whether the game runs: the page decides what that freezes (decision 0227)
     const scroller = more.scroller || null; // the scrolling box the target is in: the base asks for its scroll
     // a dragged block's place: the frame it would have and where a release is accepted - reported, never decided here (platform
     // drop-frame.ts answers 'guide-frame', and only that is drawn)
@@ -958,7 +958,7 @@ const tellMissing = found => {
     reported = step.reported;
     if (step.tell) {
         const {id, target, ask} = state.guide;
-        send(inSession({type: 'guide-missing', id, target, reason: reasonSaid(found.missing, ask), by: found.by || null}, ask));
+        send(inSession({type: 'guide-missing', id, target, reason: reasonSaid(found.missing, ask), by: found.by || null, ...(runningTold(vmRunning()) ? {running: true} : {})}, ask));
     }
 };
 
@@ -1066,7 +1066,8 @@ const drawGuide = () => {
     const guideId = state.guide.id;
     const runs = found.stage ? vmRunning() : false;
     if (!runs || !restRing || restRing.id !== guideId) restRing = {id: guideId, found}; // seen first while running: it holds from that look
-    placeRing(ringFoundOf(restRing, guideId, found, runs)); // a sprite the game moves keeps its ring where it stood at rest
+    const held = ringFoundOf(restRing, guideId, found, runs); // a sprite the game moves keeps what this editor draws (ring, ghost, value tag, arrow, bubble) where it stood at rest
+    placeRing(held);
     // an action's ring after a window's soft mark (the sprite's tile right after the flag's window): the ring's own
     // colour again
     ring.classList.remove(styles.soft);
@@ -1097,8 +1098,9 @@ const drawGuide = () => {
         return;
     }
     sizeArrow(now - louderSince, mark);
-    placeGhost(r, found.drop || found.tile);
-    const tagAt = drawValue(found);
+    const rd = held.rect; // the rect everything drawn here stands at: the live one at rest, the frozen look while the game moves the sprite
+    placeGhost(rd, held.drop || held.tile);
+    const tagAt = drawValue(held);
     if (tagAt && !found.label) found.label = tagAt;
     const target = state.guide.target;
     const ofCode = found.block && !found.drop && target.in !== 'palette' &&
@@ -1111,12 +1113,12 @@ const drawGuide = () => {
     if (found.via === 'category') how = 'menu';
     const within = how === 'menu' ? uiRect('.blocklyToolboxDiv') : (root && root.getSvgRoot().getBoundingClientRect());
     // the arrow is drawn here because the mark says `arrow: true` (the `arrow: false` ones returned above): its place only
-    const side = placePointer(r, how, within);
+    const side = placePointer(rd, how, within);
     tellAt(r, found.via, side, found);
     const {text, textCategory, textSprite} = state.guide;
     const say = (found.via === 'category' && textCategory) || (found.via === 'sprite' && textSprite) || text;
     if (bubbleText.textContent !== say) bubbleText.textContent = say;
-    if (say) placeBubble(r);
+    if (say) placeBubble(rd);
     else bubble.style.display = 'none';
 };
 
@@ -1147,11 +1149,15 @@ const softMark = (request, found, mark) => {
 // What the contract is told of one look at a place's target (session.js looked): the target itself, the way to it, or why
 // it is not here
 const lookOf = (target, found) => {
+    const look = lookNow(target, found);
+    return runningTold(vmRunning()) ? {...look, running: true} : look; // the game runs: said with every look, found or not (decision 0227)
+};
+const lookNow = (target, found) => {
     if (found.offscreen) return {missing: 'offscreen'};
     if (found.missing) return {missing: found.missing, by: found.by, passing: passingBy(found.missing)};
     if (!found.rect) return {};
     if (found.way) return {via: found.via, way: found.way};
-    return {rect: frameOf(found.rect), via: found.via, drop: found.drop, scroller: found.scroller, scrolling: Boolean(found.scrolling), ...(stageFrame(found) ? {stage: stageFrame(found)} : {}), ...(runningTold(stageFrame(found), vmRunning()) ? {running: true} : {}), rects: readRects(document, found.scroller, viewBox())};
+    return {rect: frameOf(found.rect), via: found.via, drop: found.drop, scroller: found.scroller, scrolling: Boolean(found.scrolling), ...(stageFrame(found) ? {stage: stageFrame(found)} : {}), rects: readRects(document, found.scroller, viewBox())};
 };
 const drawLocates = () => {
     for (const request of [...softMarks.keys()]) if (!locateOf(state.contract, request)) softMark(request, null);

@@ -164,7 +164,7 @@ export const looked = (state, request, look, now, after) => {
     let fields = null;
     let next = null;
     if (there) {
-        fields = {found: true, via: see.via || null, rect: see.rect, drop: see.drop || null, scroller: see.scroller || null, ...(see.stage ? {stage: see.stage} : {}), ...(see.stage && see.running === true ? {running: true} : {}), ...(see.rects || {})};
+        fields = {found: true, via: see.via || null, rect: see.rect, drop: see.drop || null, scroller: see.scroller || null, ...(see.stage ? {stage: see.stage} : {}), ...(see.running === true ? {running: true} : {}), ...(see.rects || {})};
         next = {...one, found: true, since: null};
     } else {
         const onWay = Boolean(see.way && !see.missing);
@@ -183,7 +183,8 @@ export const looked = (state, request, look, now, after) => {
             // the way is the fact when only the way is on screen (SPEC-editor-base 3.2.1): no reason of its own
             ...(onWay ? {} : {reason}),
             ...(see.by ? {by: see.by} : {}),
-            ...(see.way ? {way: see.way} : {})
+            ...(see.way ? {way: see.way} : {}),
+            ...(see.running === true ? {running: true} : {})
         };
         next = {...one, found: onWay, since}; // one value: what is said (found: onWay) is what is kept
     }
