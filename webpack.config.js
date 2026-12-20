@@ -146,13 +146,8 @@ module.exports = [
     // to run editor examples
     defaultsDeep({}, base, {
         entry: {
-            'editor': './src/playground/editor.jsx',
             'kishufiya': './src/playground/kishufiya.jsx',
             'kishufiya-player': './src/playground/kishufiya-player.jsx',
-            'player': './src/playground/player.jsx',
-            'fullscreen': './src/playground/fullscreen.jsx',
-            'embed': './src/playground/embed.jsx',
-            'addon-settings': './src/playground/addon-settings.jsx',
             'block-render': './src/playground/block-render.jsx'
         },
         output: {
@@ -188,14 +183,6 @@ module.exports = [
                 'process.env.ROUTING_STYLE': JSON.stringify(process.env.ROUTING_STYLE || 'filehash'),
             }),
             new HtmlWebpackPlugin({
-                chunks: ['editor'],
-                template: 'src/playground/index.ejs',
-                filename: 'editor.html',
-                title: `${APP_NAME} - Run Scratch projects faster`,
-                isEditor: true,
-                ...htmlWebpackPluginCommon
-            }),
-            new HtmlWebpackPlugin({
                 chunks: ['kishufiya'],
                 template: 'src/playground/kishufiya.ejs',
                 filename: 'kishufiya.html',
@@ -208,34 +195,6 @@ module.exports = [
                 template: 'src/playground/embed.ejs',
                 filename: 'kishufiya-player.html',
                 title: 'כישופייה - קסם הקוד',
-                ...htmlWebpackPluginCommon
-            }),
-            new HtmlWebpackPlugin({
-                chunks: ['player'],
-                template: 'src/playground/index.ejs',
-                filename: 'index.html',
-                title: `${APP_NAME} - Run Scratch projects faster`,
-                ...htmlWebpackPluginCommon
-            }),
-            new HtmlWebpackPlugin({
-                chunks: ['fullscreen'],
-                template: 'src/playground/index.ejs',
-                filename: 'fullscreen.html',
-                title: `${APP_NAME} - Run Scratch projects faster`,
-                ...htmlWebpackPluginCommon
-            }),
-            new HtmlWebpackPlugin({
-                chunks: ['embed'],
-                template: 'src/playground/embed.ejs',
-                filename: 'embed.html',
-                title: `Embedded Project - ${APP_NAME}`,
-                ...htmlWebpackPluginCommon
-            }),
-            new HtmlWebpackPlugin({
-                chunks: ['addon-settings'],
-                template: 'src/playground/simple.ejs',
-                filename: 'addons.html',
-                title: `Addon Settings - ${APP_NAME}`,
                 ...htmlWebpackPluginCommon
             }),
             new HtmlWebpackPlugin({

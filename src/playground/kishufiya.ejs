@@ -7,9 +7,6 @@
     <meta name="description" content="כישופייה - העורך של &quot;קסם הקוד&quot;" />
     <title><%= htmlWebpackPlugin.options.title %></title>
     <link rel="icon" href="<%= htmlWebpackPlugin.options.root %>kishufiya-icon.svg">
-    <% if (htmlWebpackPlugin.options.root === "/" || htmlWebpackPlugin.options.root === "") { %>
-      <link rel="manifest" href="<%= htmlWebpackPlugin.options.root %>manifest.webmanifest">
-    <% } %>
     <style>
       /* Our own copy of Heebo (static/fonts/heebo, SIL OFL): a child's browser asks no other host for it. */
       @font-face {
