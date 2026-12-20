@@ -1047,6 +1047,11 @@ const drawGuide = () => {
     named = namedOf(found);
     // what to draw is the page's `draw`: `way` on the way to the target, else `at` (draw-mark.js)
     const mark = drawPlan(state.guide.draw, found.way || null).mark;
+    // a sprite the game moves keeps what this editor draws (ring, soft mark, ghost, value tag, arrow, bubble) where it stood at rest
+    const guideId = state.guide.id;
+    const runs = found.stage ? vmRunning() : false;
+    if (!runs || !restRing || restRing.id !== guideId) restRing = {id: guideId, found}; // seen first while running: it holds from that look
+    const held = ringFoundOf(restRing, guideId, found, runs);
     if (mark.style !== 'ring') {
         // not a ring: where it is, and nothing drawn at it - or, for the thing a window talks about, the soft mark
         // alone
@@ -1054,7 +1059,7 @@ const drawGuide = () => {
         hideGuide();
         named = namedOf(found);
         if (mark.style === 'soft') {
-            placeRing(softFound(found)); // a pane's field with its name (targets.js softFound)
+            placeRing(softFound(held)); // a pane's field with its name (targets.js softFound)
             ring.classList.add(styles.soft);
             setSoftColour(markColours(mark.colour));
             ring.classList.toggle(styles.point, found.via === 'stage-point');
@@ -1063,10 +1068,6 @@ const drawGuide = () => {
         tellAt(r, found.via, null, found);
         return;
     }
-    const guideId = state.guide.id;
-    const runs = found.stage ? vmRunning() : false;
-    if (!runs || !restRing || restRing.id !== guideId) restRing = {id: guideId, found}; // seen first while running: it holds from that look
-    const held = ringFoundOf(restRing, guideId, found, runs); // a sprite the game moves keeps what this editor draws (ring, ghost, value tag, arrow, bubble) where it stood at rest
     placeRing(held);
     // an action's ring after a window's soft mark (the sprite's tile right after the flag's window): the ring's own
     // colour again

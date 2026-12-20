@@ -3564,6 +3564,89 @@
           }
         }
       ]
+    },
+    {
+      "name": "located: a way to the target says running too, the same in both editors",
+      "steps": [
+        {
+          "hear": {
+            "type": "guide-clear",
+            "session": 3
+          },
+          "expect": {
+            "heard": "new",
+            "orders": [
+              {
+                "type": "guide-clear"
+              },
+              {
+                "type": "freeze",
+                "on": false
+              },
+              {
+                "type": "pick",
+                "on": false
+              }
+            ],
+            "pass": true,
+            "session": 3
+          }
+        },
+        {
+          "hear": {
+            "type": "locate",
+            "session": 3,
+            "request": 5,
+            "want": {
+              "key": "k5",
+              "point": {
+                "ui": "flag"
+              }
+            }
+          },
+          "expect": {
+            "heard": "same",
+            "orders": [],
+            "pass": false
+          }
+        },
+        {
+          "look": {
+            "request": 5,
+            "at": 0,
+            "see": {
+              "way": {
+                "kind": "category",
+                "name": "motion"
+              },
+              "via": "category",
+              "running": true
+            }
+          },
+          "expect": {
+            "say": [
+              {
+                "type": "located",
+                "id": 5,
+                "key": "k5",
+                "session": 3,
+                "request": 5,
+                "found": true,
+                "via": "category",
+                "rect": null,
+                "drop": null,
+                "scroller": null,
+                "way": {
+                  "kind": "category",
+                  "name": "motion"
+                },
+                "running": true
+              }
+            ],
+            "soft": false
+          }
+        }
+      ]
     }
   ]
 }
