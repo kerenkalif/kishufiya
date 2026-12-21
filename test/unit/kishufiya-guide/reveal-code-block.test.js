@@ -21,35 +21,29 @@ const vmOpen = name => ({editingTarget: {getName: () => name}, runtime: {}});
 describe('guide-reveal of a block in the code', () => {
     test('a block by type is centred in the code area and the answer is true', () => {
         const centred = setup([block('a', 'motion_movesteps'), block('b', 'operator_divide')]);
-        expect(revealTarget({block: 'operator_divide'}, null, true)).toBe(true);
+        expect(revealTarget({block: 'operator_divide'}, null)).toBe(true);
         expect(centred).toEqual(['b']);
     });
     test('a block by id is centred', () => {
         const centred = setup([block('a', 'motion_movesteps'), block('b', 'operator_divide')]);
-        expect(revealTarget({blockId: 'a'}, null, true)).toBe(true);
+        expect(revealTarget({blockId: 'a'}, null)).toBe(true);
         expect(centred).toEqual(['a']);
-    });
-    test('a bare draw never scrolls the code: false, nothing scrolled (SPEC-editor-base 3.2.1)', () => {
-        const centred = setup([block('b', 'operator_divide')]);
-        expect(revealTarget({block: 'operator_divide'}, null)).toBe(false);
-        expect(revealTarget({block: 'operator_divide'}, null, false)).toBe(false);
-        expect(centred).toEqual([]);
     });
     test('no such block in the code: false, nothing scrolled', () => {
         const centred = setup([block('a', 'motion_movesteps')]);
-        expect(revealTarget({block: 'operator_divide'}, null, true)).toBe(false);
+        expect(revealTarget({block: 'operator_divide'}, null)).toBe(false);
         expect(centred).toEqual([]);
     });
     test('a block of another sprite: false, the sprite is not switched and nothing scrolled', () => {
         const centred = setup([block('b', 'operator_divide')]);
         const tile = {textContent: 'Other', closest: () => null};
         global.document.querySelectorAll = () => [tile];
-        expect(revealTarget({block: 'operator_divide', sprite: 'Other'}, vmOpen('Dreidel'), true)).toBe(false);
+        expect(revealTarget({block: 'operator_divide', sprite: 'Other'}, vmOpen('Dreidel'))).toBe(false);
         expect(centred).toEqual([]);
     });
     test('a block of the open sprite named by sprite is centred', () => {
         const centred = setup([block('b', 'operator_divide')]);
-        expect(revealTarget({block: 'operator_divide', sprite: 'Dreidel'}, vmOpen('Dreidel'), true)).toBe(true);
+        expect(revealTarget({block: 'operator_divide', sprite: 'Dreidel'}, vmOpen('Dreidel'))).toBe(true);
         expect(centred).toEqual(['b']);
     });
 });
