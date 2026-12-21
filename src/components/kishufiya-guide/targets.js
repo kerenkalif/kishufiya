@@ -423,8 +423,7 @@ export const scrollContainer = (container, top, left) => {
 // The base's 'guide-reveal' (the target it said is found but not in the child's sight): the target is brought into view by the ONE
 // mechanism (reveal.js bringIntoView) - every scrollable box it sits in is scrolled so that it is centred. The element is found by the
 // same finders `resolve` uses. A palette block is centred in the open category's own scroll (the palette is no DOM box); a block of a
-// category that is not open stays as it is: the guide rings the category's tab, the child opens it (Keren, 2026-10-25: no auto switch). A block of the
-// code is centred by the workspace's centerOnBlock (another sprite's block: false).
+// category that is not open stays as it is: the guide rings the category's tab, the child opens it (Keren, 2026-10-25: no auto switch).
 // -> whether anything was found to scroll to
 export const revealTarget = (target, vm) => {
     if (!target) return false;
@@ -441,16 +440,6 @@ export const revealTarget = (target, vm) => {
         const now = paletteScroller(fws, area);
         const top = now.scrollTop + ((rect.top + (rect.bottom - rect.top) / 2) - (area.top + (area.bottom - area.top) / 2));
         scrollContainer('palette', Math.max(0, Math.min(top, now.maxScrollTop)));
-        return true;
-    }
-    // a block of the CODE: the code area scrolls to it - the same centerOnBlock the guide's own scroll to a block uses (guide.js centerOn).
-    // A block of another sprite stays as it is (the editor does not switch the sprite by itself, as for a closed category): false.
-    if ((target.block || target.blockId) && target.in !== 'palette' && !target.category && !target.library && !target.ui) {
-        const ws = workspace();
-        if (!ws || !ws.centerOnBlock || ownerTile(target, vm)) return false;
-        const block = codeBlock(ws, target);
-        if (!block) return false;
-        ws.centerOnBlock(block.id);
         return true;
     }
     let el = null;
