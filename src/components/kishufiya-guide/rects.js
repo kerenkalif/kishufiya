@@ -8,6 +8,9 @@
 //   close    {left, top, width, height}  the closer of the open window (a library's X or back, a prompt's buttons): its own field, never `next` (the platform's bubbles never cover it)
 //   asked    {left, top, width, height}  while a button question is on: the box of the button it asks about, on screen now (the name the platform sent in `pick`'s `asked`)
 //   openers  [{left, top, width, height}]  while a button question is on: where the openers on the way to the asked button are on screen now (the names the platform let through, one box each)
+// and what the child must SEE, said the same way (the platform's mustSeeOf decides what no bubble covers; the editor only says where these are, #109): `palette` the block flyout, `categories` the category column beside it, `tabs` the code / costumes / sounds
+// tab strip - each only while on screen (the code tab is open, the strip is there)
+//   palette, categories, tabs  {left, top, width, height}
 // and the event 'guide-busy' {on: true|false} when a busy phase (a drag, a dialog opening or moving, a library not yet loaded) starts or ends.
 // The same names and shapes as scratchjr-web's guide-rects.js. Pure: the DOM is read by the caller, which hands in the boxes.
 
@@ -36,7 +39,7 @@ export const rectsOf = ({dialog, next, clip, carried} = {}) => {
 };
 
 // -> the optional fields of the 'code-area' report that say where the window's closer, the asked button and the openers are: only what is there.
-export const keepOf = ({close, asked, openers} = {}) => {
+export const keepOf = ({close, asked, openers, palette, categories, tabs} = {}) => {
     const out = {};
     const x = frame(close);
     const a = frame(asked);
@@ -44,6 +47,10 @@ export const keepOf = ({close, asked, openers} = {}) => {
     if (x) out.close = x;
     if (a) out.asked = a;
     if (o.length) out.openers = o;
+    for (const [name, box] of [['palette', palette], ['categories', categories], ['tabs', tabs]]) {
+        const one = frame(box);
+        if (one) out[name] = one;
+    }
     return out;
 };
 

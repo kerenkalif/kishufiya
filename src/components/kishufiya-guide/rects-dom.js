@@ -44,8 +44,15 @@ const boxOfName = (doc, name) => {
 };
 
 // While a button question is on (`pick` with `ui`): the box of the asked button and of every opener the platform let through the veil (pick `allow`, platform pickWayOf), one box each; names with no element on screen are left out.
+// What the child must see, where it is on screen now (#109; the platform's mustSeeOf decides what no bubble covers): the block flyout, the category column beside it, the tab strip. Each is null while it is not on screen (another tab is open).
+const FLYOUT = '.blocklyFlyout';
+const CATEGORIES = '.blocklyToolboxDiv';
+const TAB_STRIP = '[class*="gui_tab-list_"]';
+export const seenBoxes = doc => ({palette: sized(doc.querySelector(FLYOUT)), categories: sized(doc.querySelector(CATEGORIES)), tabs: sized(doc.querySelector(TAB_STRIP))});
+
 export const keepBoxes = (doc, pick) => ({
     close: closeBox(doc),
+    ...seenBoxes(doc),
     ...(pick ? {
         asked: pick.asked && pick.asked !== 'window-close' ? boxOfName(doc, pick.asked) : null,
         openers: (pick.allow || []).filter(name => name !== 'window-close').map(name => boxOfName(doc, name)).filter(Boolean)

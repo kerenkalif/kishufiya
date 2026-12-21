@@ -454,6 +454,7 @@ export const reservedMetrics = (m, px) => reserveMetrics(m, px, 0);
 // `own` (kishufiya-showing.js ownNow): whether the editor shows the lesson's game - said on every code-area, so the page's "away" is the editor's word and
 // never a guess from a measurement taken under a layer ("המשחקים שלי" leaves the code area mounted and measurable).
 // `keep` (rects.js keepOf): the closer of the open window and, in a button question, the asked button and the openers - what the page keeps every bubble off, with a place or without one; in the key, so a window that opens or closes is told at once.
+// ...and what the child must see (rects-dom.js seenBoxes, #109): `palette`, `categories`, `tabs` - where the block flyout, the category column and the tab strip are on screen now; facts only, the platform's mustSeeOf decides what no bubble covers.
 export const codeAreaMessage = (rect, avoid, reserved, reservedBottom, own = true, keep = {}) => {
     const kept = reserved > 0 ? reserved : 0;
     const keptBottom = reservedBottom > 0 ? reservedBottom : 0;

@@ -112,6 +112,20 @@ describe('the closer, the asked button and the openers are reported in the code-
         expect(readRects(doc, null, null)).toMatchObject({dialog: {left: 100, top: 50, width: 800, height: 600}});
         for (const field of ['next', 'close', 'openers', 'asked']) expect(readRects(doc, null, null)).not.toHaveProperty(field);
     });
+    test('what the child must see (#109): the flyout, the category column and the tab strip, whole pixels, each only while on screen, with or without a window or a button question', () => {
+        const of = (selector, at) => ({selector, el: {getBoundingClientRect: () => at}});
+        const parts = [of('.blocklyFlyout', box(70.4, 40, 230, 520)), of('.blocklyToolboxDiv', box(0, 40, 70, 520)), of('gui_tab-list_', box(0, 0, 480, 36))];
+        const doc = {querySelector: sel => (parts.find(one => sel.includes(one.selector)) || {}).el || null, querySelectorAll: () => []};
+        expect(readKeep(doc)).toEqual({palette: {left: 70, top: 40, width: 230, height: 520}, categories: {left: 0, top: 40, width: 70, height: 520}, tabs: {left: 0, top: 0, width: 480, height: 36}});
+        expect(readKeep(doc, {asked: 'code-tab', allow: []})).toMatchObject({palette: {left: 70}, tabs: {width: 480}});
+        const gone = {querySelector: sel => (sel.includes('gui_tab-list_') ? parts[2].el : null), querySelectorAll: () => []}; // costumes tab: no flyout, no categories
+        expect(readKeep(gone)).toEqual({tabs: {left: 0, top: 0, width: 480, height: 36}});
+        expect(keepOf({palette: box(0, 0, 0, 0), categories: null})).toEqual({});
+        const rect = {left: 300, top: 40, width: 420, height: 520};
+        const told = codeAreaMessage(rect, [], 0, 0, true, readKeep(doc));
+        expect(told.msg).toMatchObject({type: 'code-area', palette: {left: 70, top: 40}, categories: {left: 0}, tabs: {width: 480}});
+        expect(codeAreaMessage(rect, [], 0, 0, true, readKeep(gone)).key).not.toBe(told.key); // the flyout going (the costumes tab) is told at once
+    });
     test('no window open: no closer', () => {
         expect(closeBox(docWith({}))).toBeNull();
         expect(readKeep(docWith({}))).toEqual({});
