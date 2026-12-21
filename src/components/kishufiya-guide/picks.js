@@ -7,7 +7,7 @@
 //   after it (platform review, 2026-10-28).
 // - Not a sprite brought back from the bin: deleteSprite's restore adds it again through addSprite.
 // - Not a start sprite put back by the platform: its add does not pass this wrapper (restore.js addOwned).
-import {newSpriteKey, isSpriteKey} from '../../lib/kishufiya-sprite-key.js';
+import {newId, isKey} from 'scratch-vm/src/util/ids';
 const BLANK = ['cd21514d0531fdffb22204e0ec5ed84a', '3339a2953a3bf62bb80e54ff575dbced'];
 const md5Of = value => (typeof value === 'string' && value ? value.split('.')[0] : null);
 
@@ -114,8 +114,8 @@ export const watchPicks = (vm, tell, afterAdd, beforeAdd) => {
         // is the key the game has. A sb3 sprite only (sb2 has no key field).
         if (item.objName === undefined) {
             const taken = new Set((vm.runtime.targets || []).map(t => t.sprite && t.sprite.key));
-            let key = isSpriteKey(item.key) ? item.key : newSpriteKey();
-            while (taken.has(key)) key = newSpriteKey();
+            let key = isKey(item.key, 'sprite') ? item.key : newId('sprite');
+            while (taken.has(key)) key = newId('sprite');
             pick.spriteKey = key;
             pick.args = [JSON.stringify({...item, key})];
         }

@@ -1,7 +1,7 @@
 // library-pick (picks.js, platform auto-root 2026-10-28): what the child adds, told before it is in; a deleted
 // sprite brought back is no pick.
 //   npx jest test/unit/kishufiya-guide
-import {isSpriteKey} from '../../../src/lib/kishufiya-sprite-key.js';
+import {isKey} from 'scratch-vm/src/util/ids';
 import {watchPicks} from '../../../src/components/kishufiya-guide/picks.js';
 
 // A vm with the add methods as scratch-vm has them: addCostumeFromLibrary adds through this.addCostume, and
@@ -76,7 +76,7 @@ describe('library-pick', () => {
         vm.addSprite(JSON.stringify({name: 'Frog', tags: [], costumes: [{md5ext: 'abc.svg'}]}));
         expect(told[0].spriteKey).toMatch(/^s_[0-9a-f]{16}$/);
         expect(told[0].spriteKey).not.toBe('s_aaaaaaaaaaaaaaaa');
-        expect(isSpriteKey(told[0].spriteKey)).toBe(true);
+        expect(isKey(told[0].spriteKey, 'sprite')).toBe(true);
         // a second add gets another key; an sb2 sprite (no key field) is told without one
         vm.addSprite(JSON.stringify({name: 'Frog', tags: [], costumes: [{md5ext: 'abc.svg'}]}));
         expect(told[1].spriteKey).not.toBe(told[0].spriteKey);
