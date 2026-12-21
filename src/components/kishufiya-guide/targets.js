@@ -426,7 +426,7 @@ export const scrollContainer = (container, top, left) => {
 // category that is not open stays as it is: the guide rings the category's tab, the child opens it (Keren, 2026-10-25: no auto switch). A block of the
 // code is centred by the workspace's centerOnBlock (another sprite's block: false).
 // -> whether anything was found to scroll to
-export const revealTarget = (target, vm) => {
+export const revealTarget = (target, vm, mayScrollCode = false) => {
     if (!target) return false;
     if (target.in === 'palette' && target.block && !target.category) {
         const ws = workspace();
@@ -447,7 +447,8 @@ export const revealTarget = (target, vm) => {
     // A block of another sprite stays as it is (the editor does not switch the sprite by itself, as for a closed category): false.
     if ((target.block || target.blockId) && target.in !== 'palette' && !target.category && !target.library && !target.ui) {
         const ws = workspace();
-        if (!ws || !ws.centerOnBlock || ownerTile(target, vm)) return false;
+        // a bare `draw` never scrolls the code (SPEC-editor-base 3.2.1, draw-mark.js scrollsFor): the caller says whether this guide may
+        if (!mayScrollCode || !ws || !ws.centerOnBlock || ownerTile(target, vm)) return false;
         const block = codeBlock(ws, target);
         if (!block) return false;
         ws.centerOnBlock(block.id);

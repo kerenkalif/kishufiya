@@ -1588,7 +1588,7 @@ const handleSaid = msg => {
         // again as a fresh guide-at (what moved is what the base reads next; a target there is nothing to scroll to - a closed category -
         // is answered as it is, the ring on the tab) - the same answer message, no other
         if (state.guide && (msg.id === undefined || answerId(msg) === state.guide.id)) {
-            if (!revealTarget(msg.target || state.guide.target, vm)) logReveal(msg);
+            if (!revealTarget(msg.target || state.guide.target, vm, scrollsFor(state.guide.draw))) logReveal(msg);
             lastAt = '';
         }
         break;
