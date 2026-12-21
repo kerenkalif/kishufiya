@@ -424,6 +424,8 @@ export const scrollContainer = (container, top, left) => {
 // mechanism (reveal.js bringIntoView) - every scrollable box it sits in is scrolled so that it is centred. The element is found by the
 // same finders `resolve` uses. A palette block is centred in the open category's own scroll (the palette is no DOM box); a block of a
 // category that is not open stays as it is: the guide rings the category's tab, the child opens it (Keren, 2026-10-25: no auto switch).
+// A block of the CODE is no branch here on purpose: when the code area may scroll to it is guide.js's one decision (scrolledHere / bringBack:
+// once, then only after the child has been still; a bare draw never), taken at every look, and the reveal's lastAt reset makes the next look at once.
 // -> whether anything was found to scroll to
 export const revealTarget = (target, vm) => {
     if (!target) return false;

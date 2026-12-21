@@ -565,6 +565,16 @@ describe('a bare draw never scrolls the code', () => {
         jest.advanceTimersByTime(VIEW_IDLE_MS * 3);
         expect(centred).toEqual([]);
     });
+    test('a drawn guide: the code scrolls once by the look, a guide-reveal adds no second scroll (one decision, guide.js)', () => {
+        offscreen();
+        handleGuide({type: 'guide', id: 74, target: BLOCK, draw: RING_AT_BLOCK});
+        jest.advanceTimersByTime(50);
+        expect(centred).toHaveLength(1);
+        handleGuide({type: 'guide-reveal', id: 74, target: BLOCK});
+        jest.advanceTimersByTime(300);
+        expect(centred).toHaveLength(1);
+        expect(bringIntoView).not.toHaveBeenCalled();
+    });
     test('the base asks to reveal a block of the code: nothing is scrolled', () => {
         offscreen();
         handleGuide({type: 'guide', id: 73, target: BLOCK, draw: LOCATED});
