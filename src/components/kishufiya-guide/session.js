@@ -206,6 +206,5 @@ export const guideOf = (msg, ask) => ({
     text: msg.text || '',
     textCategory: msg.textCategory,
     textSprite: msg.textSprite,
-    draw: msg.draw, // {at, way}: what to draw (draw-mark.js); the page's, never decided here
-    clearOf: msg.clearOf || null
+    draw: msg.draw // {at, way}: what to draw (draw-mark.js); the page's, never decided here
 });

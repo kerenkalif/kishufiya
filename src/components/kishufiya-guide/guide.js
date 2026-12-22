@@ -46,11 +46,6 @@
 //                                      to it - is told
 //                                      (guide-clicked {id, via, way}, press-tell.js); whether it counts is the
 //                                      platform's
-//                                      clearOf: a block of the code (a target {blockId | block, in: 'code', sprite?})
-//                                      whose whole script the page's window keeps off while it points at THIS target:
-//                                      for a target that is no block (the stage), where 'guide-at' would say no `clear`
-//                                      of its own (platform decision 44, 2026-11-01). Said as `clear` in 'guide-at';
-//                                      none when that block is not in the open sprite's code. Older editors ignore it
 //   library-opens {tag} | {clear: true}  the category the library opens on (platform issue 63): 'הכל' (or 'all') or a category button's label; the library
 //                                      opens on it when it has it, else on its own (`initialTag`). A child's own choice of a category wins. Held while the
 //                                      mark is on show; {clear: true} and 'guide-clear' end it. An older page never says it
@@ -564,13 +559,6 @@ const uiRect = selector => {
     return el ? el.getBoundingClientRect() : null;
 };
 
-// The block of the code the page's window keeps clear of while it points at a target that is no block
-// (guide `clearOf`, decision 44).
-const keepClearOf = () => {
-    const named = state.guide && state.guide.clearOf;
-    return named ? resolve(named, vm).block || null : null;
-};
-
 // The window's own box, for the part of a scroll container that shows (rects.js visibleOf)
 const viewBox = () => ({left: 0, top: 0, right: window.innerWidth, bottom: window.innerHeight});
 
@@ -609,15 +597,6 @@ const tellAt = (rect, via, arrow, extra) => {
     const drop = at0 ? {x: Math.round(at0.x), y: Math.round(at0.y)} : null;
     const value = typeof more.value === 'string' ? more.value : null;
     const raw = typeof more.raw === 'string' ? more.raw : null;
-    // a block of the code, or one of its values: its whole script, for the page's bubble to keep clear of -
-    // it covered the step's other value in the same script (donuts 8.11, 2026-10-26)
-    const ofCode = state.guide && state.guide.target.in !== 'palette' && via !== 'category';
-    // ...or, for a target that is no block of the code, the script of the block the guide names to keep
-    // clear of (decision 44)
-    const own = ofCode && more.block && !more.drop ? more.block : keepClearOf();
-    const root = own && own.getRootBlock && own.getRootBlock();
-    const box = root && root.getSvgRoot ? root.getSvgRoot().getBoundingClientRect() : null;
-    const clear = box && box.width > 0 ? frameOf(box) : null;
     const lab = frameOf(more.label);
     const stage = stageFrame(more); // the stage's box, for a target inside it (the bubble stands beside the stage)
     const running = runningTold(vmRunning()); // ...and whether the game runs: the page decides what that freezes (decision 0227)
@@ -658,7 +637,7 @@ const tellAt = (rect, via, arrow, extra) => {
     const rects = readRects(document, scroller, viewBox()); // dialog, next, clip, carried (rects.js): reported, never decided here
     // what is in the way when only the way to the target is on screen (targets.js resolve)
     const way = more.way || null;
-    const key = JSON.stringify([at, via, arrow, value, raw, typed, drop, clear, lab, scroller, dropRect, accept,
+    const key = JSON.stringify([at, via, arrow, value, raw, typed, drop, lab, scroller, dropRect, accept,
         dropScroller, free, dropAttach, keepOff, stage, running, rects, way, drawnNow]);
     if (key === lastAt) return;
     lastAt = key;
@@ -675,7 +654,6 @@ const tellAt = (rect, via, arrow, extra) => {
         raw,
         ...(typed ? {typing: typed} : {}),
         drop,
-        clear,
         label: lab,
         scroller,
         ...(stage ? {stage} : {}),

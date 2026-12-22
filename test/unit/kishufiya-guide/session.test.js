@@ -2,7 +2,8 @@
 // the editor's own handler, and in which order. The shapes of the protocol are the contract's cases
 // (guide-contract.test.js); here is what the editor DOES with them.
 //   npx jest test/unit/kishufiya-guide/session
-import {answerId, asking, hearWith, inSession, looked, newContract} from '../../../src/components/kishufiya-guide/session.js';
+import {readFileSync} from 'fs';
+import {answerId, asking, guideOf, hearWith, inSession, looked, newContract} from '../../../src/components/kishufiya-guide/session.js';
 
 // An editor that only writes down what its handler was given
 const editor = () => {
@@ -158,5 +159,19 @@ describe('a place asked with a draw', () => {
         it.hear(place(1, 2));
         expect(it.state.locates.find(l => l.request === 1).draw).toEqual(draw);
         expect(it.state.locates.find(l => l.request === 2).draw).toBeNull();
+    });
+});
+
+describe('the guide carries no script to keep clear of (#109)', () => {
+    test('a guide that names a clearOf keeps none of it: the step\'s script is a place of its own, asked by a locate', () => {
+        const kept = guideOf({type: 'guide', session: 1, request: 3, target: {ui: 'flag'}, clearOf: {blockId: 'b1', in: 'code'}}, null);
+        expect('clearOf' in kept).toBe(false);
+    });
+    test('a guide-at answer says no `clear` (the platform reads none)', () => {
+        const source = readFileSync('src/components/kishufiya-guide/guide.js', 'utf8');
+        const sent = source.slice(source.indexOf("type: 'guide-at'"), source.indexOf("state.guide && state.guide.ask, {found"));
+        expect(sent).toContain("type: 'guide-at'");
+        expect(/^\s*clear,/m.test(sent)).toBe(false);
+        expect(source).not.toContain('keepClearOf');
     });
 });

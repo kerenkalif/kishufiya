@@ -191,8 +191,7 @@ describe('the ring around a whole script', () => {
             id: 1,
             rect: {left: 300, top: 100, width: 260, height: 192},
             via: 'script',
-            arrow: null,
-            clear: {left: 300, top: 100, width: 260, height: 192}
+            arrow: null
         });
     });
     test('not pressed for long: still no arrow, and never the louder ring', () => {
@@ -293,13 +292,12 @@ describe('cut to the code area: never over the tabs, the palette or off the scre
         expect(ringBox()).toEqual({left: 296, top: 0, width: 268, height: 700});
         expect(part('ring').getAttribute('data-open')).toBe('top bottom');
         expect(showing('pointer')).toBe(false);
-        // told: the part seen; its whole script's box stays the `clear` to keep off
+        // told: the part seen (the whole script's box is no longer said: the platform asks it as a place of its own, #109)
         expect(lastAt()).toMatchObject({
             id: 5,
             rect: {left: 300, top: 0, width: 260, height: 700},
             via: 'script',
-            arrow: null,
-            clear: {left: 300, top: -200, width: 260, height: 1200}
+            arrow: null
         });
     });
     test('going on past the bottom only: open there alone', () => {
@@ -383,8 +381,7 @@ describe('every marking tells, and marks, only the part seen', () => {
             id: 30,
             rect: {left: 300, top: 0, width: 260, height: 700},
             via: 'script',
-            arrow: null,
-            clear: {left: 300, top: -200, width: 260, height: 1200}
+            arrow: null
         });
     });
     test('...all of it in view: 4px out on every side, nothing open', () => {

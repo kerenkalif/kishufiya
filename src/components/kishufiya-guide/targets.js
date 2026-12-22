@@ -848,7 +848,7 @@ export const resolve = (target, vm) => {
     if (!block) return {missing: 'not-in-code'};
     // the whole script it is in: the box of its top block's SVG group, which holds every block under it, in its
     // mouths and in its inputs (scratch-blocks BlockSvg.setParent puts a block's group in its parent's) - the box
-    // guide.js tells as `clear` -, measured on every look, so it follows the scroll and the zoom. Not drawn (out of
+    // of a `locate` with `script`, measured on every look, so it follows the scroll and the zoom. Not drawn (out of
     // the code area's view): its top block, to scroll to as for a block - centerOnBlock centres the whole stack
     // (the top block's getHeightWidth adds the blocks under it)
     if (target.script) {
