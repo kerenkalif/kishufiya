@@ -208,7 +208,11 @@ module.exports = [
                 patterns: [
                     {
                         from: 'static',
-                        to: ''
+                        to: '',
+                        // upstream's robots.txt (a bing crawl delay, an /embed rule for TurboWarp's own site)
+                        // is not ours: the platform serves one robots.txt at its root, and an editor build is
+                        // held to the pages and files the platform opens (check-editor-builds.mjs there)
+                        globOptions: {ignore: ['**/robots.txt']}
                     }
                 ]
             }),
