@@ -14,7 +14,7 @@ const contract = JSON.parse(read('freeze-contract.cases.json'));
 const codeOf = name => read(name).split('\n').filter(line => !/^\s*\/\//.test(line)).join('\n');
 
 // the platform's expected hash of the module (platform src/lib/lesson/conductor/veil-gate.test.ts holds the same string)
-const VEIL_GATE_SHA256 = '0d6a98e04a33fd29d6f25c8b0415722ec8734e58d1720f2f13de8866dac8cdf9';
+const VEIL_GATE_SHA256 = '187a201f07b182fdc73589cc927d95ddf59ee491e2934a210ed6d741bbe1b99e';
 
 const el = (marks, parentElement = null) => ({marks, parentElement, matches: css => marks.includes(css)});
 const CSS = {'green-flag': 'flag-css', 'add-sprite': 'addsp-css', 'code-tab': 'codetab-css', 'window-close': 'close-css', 'library-search': 'lib-css'};

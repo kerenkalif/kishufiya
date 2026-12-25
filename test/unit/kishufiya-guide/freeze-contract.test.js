@@ -20,7 +20,7 @@ const OUTSIDE = {x: 700, y: 50};
 const HOLES = [{left: 100, top: 100, right: 400, bottom: 400}];
 
 // the platform's expected hash of the shared file (platform src/lib/lesson/conductor/freeze-contract.test.ts holds the same string)
-const FREEZE_CASES_SHA256 = '06327bd2c3906d71624cb5c088419052362845d2348e6534cd0ffc481af24a64';
+const FREEZE_CASES_SHA256 = '753679b4795e30050c0d0e40b712e4bc5f548359044375fa7bec8f82c22e2f3a';
 
 // what the editor's page tells the gate about one case: the facts of the event, never the decision
 const whereOf = one => ({
@@ -138,7 +138,7 @@ describe('freeze contract: pick-ui cases', () => {
     const elementOf = name => {
         if (name === null) return null;
         if (name === 'sprite') return {sprite: true, matches: css => css === '#stage'};
-        if (name === 'block' || name === 'category') return {matches: () => false};
+        if (name === 'block') return {matches: () => false}; // a block has no button name; `category` is the real element of ui-names.js (nameOfElement finds it by its selector), so the row tests what the editor does
         return {matches: css => css === '#' + name};
     };
     test('every row is what the pick-ui step tells', () => {

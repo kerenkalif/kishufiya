@@ -63,6 +63,13 @@ describe('a pick that asks about a button', () => {
         expect(nameOfElement(list, ctx({tabOpen: tab => tab === 'sounds-tab'}))).toBe('sound-list');
         expect(nameOfElement(el([CSS['costume-tile']], list), ctx())).toBe('costume-tile');
     });
+    test('a category on the way is told by its name (picked {ui: "category"}), swallowed, never as "not a button"', () => {
+        const category = el([CSS.category], el(['palette']));
+        expect(nameOfElement(category, ctx())).toBe('category');
+        expect(click(category)).toEqual({told: 'category', swallowed: true});
+        const down = uiPickStep(null, 'press', category, at, ctx());
+        expect(uiPickStep(down.press, 'release', category, at, ctx()).notButton).toBe(false);
+    });
     test('a button with no selector in this editor is not named', () => {
         for (const no of ['add-asset', 'make-block', 'block-ok', 'category', 'add-page']) expect(ASKED_UI).not.toContain(no);
     });

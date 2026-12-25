@@ -12,7 +12,7 @@ import cases from './freeze-contract.cases.json';
 
 export const FROZEN_EVENTS = Object.freeze(cases.frozen.slice());
 export const PICK_UI_EVENTS = Object.freeze(cases.pickUi.events.slice());
-export const PICK_MAX_MOVE = cases.pickUi.maxMovePx;
+export const PICK_MAX_MOVE = cases.pick.maxMovePx; // the one limit, a block press and a button press alike (the test holds pickUi.maxMovePx equal to it)
 export const ESCAPE_KEY = cases.windowClose.escape.key;
 export const NOT_A_BUTTON = '\u0000not-a-button';
 export const REQUIRED_FACTS = Object.freeze(['type', 'key', 'point', 'inHole', 'pressOn', 'inCode', 'view', 'closer', 'windowOpen', 'inNotOpen', 'pickUi']);
@@ -27,7 +27,6 @@ const LIFTS = new Set(cases.pointer.filter((type) => /up$|end$|cancel$/.test(typ
 const ESCAPE_EVENTS = new Set(cases.windowClose.escape.events);
 const PICK_UI = new Set(cases.pickUi.events);
 const INERT = new Set(cases.pickUi.inert);
-const NEVER_ASKED = new Set(cases.pickUi.neverAsked);
 const WINDOW_CLOSE = 'window-close';
 
 // The names of the facts an editor did not hand in (undefined: an editor says `false` or `null` when it has no such thing). Read by the editor's own test; at run time a missing fact is the safe side:
@@ -123,7 +122,7 @@ export function isPick(press, key, point) {
 // `press`: what the press remembered ({key, point} or null); `phase`: 'press' | 'release' | 'other' (a click, a menu); `allow`: pickMode's allow;
 // `facts`: {name: the button name under the event or null, viewOnly: the press is on the code background (a pan: never swallowed), closer: the target is the closer of an open window, windowOpen, point}.
 // THE VEIL (decision 0221): the veil only draws; a press is classified by its target. Everything is swallowed (it runs nothing, not even the right answer) except a name in `allow` (the openers on the way, which reach the editor too) and a pan of the background.
-// A press is told on release, on the button it began on, when it did not move: `tell` the name, or `notButton` for a press on anything that is no button (a block, the background, a tile with no name, an inert part, a name that is never asked).
+// A press is told on release, on the button it began on, when it did not move: `tell` the name (a way-only name such as `category` too: the platform says "on the way" for it, as it always did), or `notButton` for a press on anything that is no button (a block, the background, a tile with no name, an inert part).
 // THE CLOSER: the closer of an open window is no button that is asked and no answer: it is never swallowed, never told, never counted; the press goes to the editor and the window closes.
 export function veilStep(press, phase, facts, allow) {
   if (facts.closer || facts.name === WINDOW_CLOSE) {
@@ -131,14 +130,13 @@ export function veilStep(press, phase, facts, allow) {
   }
   const name = facts.name && !INERT.has(facts.name) ? facts.name : null;
   const swallow = !facts.viewOnly && !(name && allow.includes(name));
-  const asked = name && !NEVER_ASKED.has(name) ? name : null;
-  const key = asked || NOT_A_BUTTON;
+  const key = name || NOT_A_BUTTON;
   if (phase === 'press') {
     return { press: { key, point: facts.point || null }, swallow, tell: null, notButton: false };
   }
   if (phase === 'release') {
     const picked = isPick(press, key, facts.point || null);
-    return { press: null, swallow, tell: picked && asked ? asked : null, notButton: picked && !asked };
+    return { press: null, swallow, tell: picked && name ? name : null, notButton: picked && !name };
   }
   return { press, swallow, tell: null, notButton: false };
 }

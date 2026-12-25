@@ -172,6 +172,6 @@
     { "name": "pressed on the stage where there is no sprite: told stage", "down": "stage", "up": "stage", "movedPx": 0, "tells": "stage", "runs": false, "notButton": false },
     { "name": "pressed on a block and moved 8 px: a drag, not told", "down": "block", "up": "block", "movedPx": 8, "tells": null, "runs": false, "notButton": false },
     { "name": "pressed on an item of the add-sprite fan menu: swallowed, not a button (said, never counted)", "down": "add-menu-item", "up": "add-menu-item", "movedPx": 0, "tells": null, "runs": false, "notButton": true },
-    { "name": "pressed on the category menu: not told (category is not asked)", "down": "category", "up": "category", "movedPx": 0, "tells": null, "runs": false, "notButton": true }
+    { "name": "pressed on the category menu: told by its name (it is on the way, never asked: the platform says it is navigation)", "down": "category", "up": "category", "movedPx": 0, "tells": "category", "runs": false, "notButton": false }
   ]
 }
