@@ -25,6 +25,11 @@ describe('build-txt', () => {
         expect(buildTxt('87e13ec', new Date(2026, 10, 19, 7, 5), [], null, null, null, 'abc123abc123'))
             .toContain('# draw-contract: abc123abc123');
     });
+    test('the freeze-contract and veil-gate hashes are written as their own notes, the same as the platform reads them', () => {
+        const text = buildTxt('87e13ec', new Date(2026, 10, 19, 7, 5), [], null, null, null, null, 'abc123abc123', 'def456def456');
+        expect(text).toContain('# freeze-contract: abc123abc123\n# veil-gate: def456def456\n');
+        expect(buildTxt('87e13ec', new Date(2026, 10, 19, 7, 5), [])).not.toContain('veil-gate');
+    });
     test('a build that draws no sign says none', () => {
         expect(buildTxt('87e13ec', new Date(2026, 10, 19, 7, 5), [])).toBe('kishufiya 87e13ec, built 2026-11-19 07:05\n');
     });
@@ -35,6 +40,7 @@ describe('build-txt', () => {
         // the editor's own test, from the editor's folder whatever the caller's
         expect(calls[0].args).toContain('test/unit/kishufiya-guide/project-reply.test.js');
         expect(calls[0].args).toContain('test/unit/kishufiya-guide/guide-contract.test.js');
+        expect(calls[0].args).toContain('test/unit/kishufiya-guide/veil-gate.test.js');
         expect(calls[0].options.cwd).toBe(root);
         expect(casesPass(root, () => {
             throw new Error('jest exited 1');

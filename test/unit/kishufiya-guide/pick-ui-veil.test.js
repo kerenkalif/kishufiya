@@ -2,8 +2,8 @@
 // The veil only draws: a press lands on the element under it and guide.js pickUiEvent reads it by position; what the platform did not allow is swallowed there.
 //   npx jest test/unit/kishufiya-guide/pick-ui-veil
 import {attachGuide, handleGuide} from '../../../src/components/kishufiya-guide/guide.js';
-import {blockedInFreeze, PICK_UI_EVENTS} from '../../../src/components/kishufiya-guide/freeze-gate.js';
-import {uiPickStep, NOT_A_BUTTON} from '../../../src/components/kishufiya-guide/ui-names.js';
+import {PICK_UI_EVENTS, NOT_A_BUTTON} from '../../../src/components/kishufiya-guide/veil-gate.js';
+import {blockedInFreeze, uiPickStep} from './gate-facts.js';
 
 jest.mock('../../../src/components/kishufiya-guide/guide.css', () => ({
     layer: 'layer', veil: 'veil', note: 'note', ring: 'ring', flash: 'flash', bubble: 'bubble', text: 'text', arrow: 'arrow',
@@ -81,7 +81,7 @@ describe('a press that is not on a button', () => {
     const nothing = {matches: () => false};
     test('a click on a block or the background is told as notButton, a button is told by name, a drag tells nothing', () => {
         const down = uiPickStep(null, 'press', nothing, {x: 0, y: 0}, ctx);
-        expect(down.press.block).toBe(NOT_A_BUTTON);
+        expect(down.press.key).toBe(NOT_A_BUTTON);
         expect(uiPickStep(down.press, 'release', nothing, {x: 1, y: 0}, ctx)).toMatchObject({tell: null, notButton: true, swallow: true});
         expect(uiPickStep(down.press, 'release', nothing, {x: 40, y: 0}, ctx)).toMatchObject({tell: null, notButton: false});
         const flag = {matches: css => css === '#green-flag'};

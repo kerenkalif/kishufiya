@@ -235,8 +235,9 @@
 import {runningTold, ringFoundOf} from './running-fact.js';
 import {readRects, readKeep, carriedNow, dialogBox} from './rects-dom.js';
 import {pointerHeld, watchPointerHold} from './pointer-hold.js';
-import {pressOn, isPick} from './pick-press.js';
-import {OWN_SELECTORS, uiPickStep, pickMode} from './ui-names.js';
+import {pressOn} from './pick-press.js';
+import {OWN_SELECTORS, nameOfElement} from './ui-names.js';
+import {PICK_UI_EVENTS, pickMode, veilStep, isPick} from './veil-gate.js';
 import {handHeld, watchHand, openWindowBox} from './child-hand.js';
 import {busyTracker} from './rects.js';
 import {toldOf, drawnBy, locateDrawnBy} from './show-told.js';
@@ -248,7 +249,7 @@ import {arrowScaleOf, drawnOf, drawPlan, locateMarkFor, louderOn, markColours, N
 import {pressTold} from './press-tell.js';
 import {openTabOf, tabToTell} from './tab-fact.js';
 import {blockDialogNow, blockDialogToTell} from './my-blocks.js';
-import {installFreezeGate, PICK_UI_EVENTS, addButtonsDimmed, pointOf, endDragForFreeze, pressKindOf, isViewControl, isWindowCloser, isEscapeInWindow} from './freeze-gate.js';
+import {installFreezeGate, addButtonsDimmed, pointOf, endDragForFreeze, pressKindOf, isViewControl, isWindowCloser, inHoleOf} from './freeze-gate.js';
 import {letGoOfLift, letGoOfAll} from './freeze-release.js';
 import {dragSurfaceHeld, putDragSurfacesBack} from './drag-surface.js';
 import {dragHand, rememberDrag, isPaletteDragger} from './drag-hand.js';
@@ -1252,7 +1253,10 @@ const pickUiEvent = e => {
     const r = code && code.getBoundingClientRect ? code.getBoundingClientRect() : null;
     const at = pointOf(e);
     const inCode = Boolean(r && at && at.x >= r.left && at.x <= r.right && at.y >= r.top && at.y <= r.bottom);
-    const step = uiPickStep(pickPress, phase, e.target, at, uiCtx(at), pressKindOf(e.target, inCode) === 'background', state.pickAllow);
+    // the facts of the press (the decision is veil-gate.js veilStep): the name of the part under it, a pan of the code background, the closer of an open window
+    const step = veilStep(pickPress, phase, {
+        name: nameOfElement(e.target, uiCtx(at)), viewOnly: pressKindOf(e.target, inCode) === 'background', closer: isWindowCloser(e.target, uiSelector('window-close')), point: at
+    }, state.pickAllow);
     pickPress = step.press;
     if (step.swallow) {
         swallow(e);
@@ -1882,16 +1886,18 @@ export const attachGuide = (theVm, sender, costumeUrlOf = null) => {
             const code = codeArea();
             const inCode = Boolean(point && code && point.x >= code.left && point.x <= code.right &&
                 point.y >= code.top && point.y <= code.bottom);
+            const inNotOpen = !state.pickingUi && Boolean(e.target && e.target.closest && e.target.closest(NOT_IN_SPOTLIGHT));
+            // the facts of GateFacts (veil-gate.js): where the event landed and what it is on, never whether it is stopped
             return {
                 point,
-                holes: state.frozen && state.frozen.spotlight ? holes() : [], // only a spotlight reads them (a move must not measure)
+                inHole: inHoleOf(point, state.frozen && state.frozen.spotlight ? holes() : [], inNotOpen), // only a spotlight reads the holes (a move must not measure)
                 pickUi: state.pickingUi,
-                inNotOpen: !state.pickingUi && Boolean(e.target && e.target.closest && e.target.closest(NOT_IN_SPOTLIGHT)),
+                inNotOpen,
                 pressOn: pressKindOf(e.target, inCode),
                 inCode,
                 view: isViewControl(e.target, cleanUpWord()),
                 closer: isWindowCloser(e.target, uiSelector('window-close')),
-                escapeInWindow: isEscapeInWindow(e, Boolean(openWindowRect(document)))
+                windowOpen: typeof e.key === 'string' && Boolean(openWindowRect(document)) // only a key (Escape) asks, so a move never measures the window
             };
         }, letGoOfLift, showLockCue);
         // the start of a drag, written down before the editor sees the first move (drag-hand.js rememberDrag)

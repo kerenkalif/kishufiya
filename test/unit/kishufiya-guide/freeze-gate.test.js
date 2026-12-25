@@ -5,8 +5,10 @@
 // before its own listeners and letting go of a focused field is checked by reading its source.
 import fs from 'fs';
 import path from 'path';
-import {FROZEN_EVENTS, blockedInFreeze, installFreezeGate, pointOf, endDragForFreeze} from '../../../src/components/kishufiya-guide/freeze-gate.js';
-import {isPick, pressOn} from '../../../src/components/kishufiya-guide/pick-press.js';
+import {installFreezeGate, pointOf, endDragForFreeze, inHoleOf} from '../../../src/components/kishufiya-guide/freeze-gate.js';
+import {FROZEN_EVENTS, isPick} from '../../../src/components/kishufiya-guide/veil-gate.js';
+import {pressOn} from '../../../src/components/kishufiya-guide/pick-press.js';
+import {blockedInFreeze, factsOfWhere} from './gate-facts.js';
 import {trackHand, handHeld, surfaceDragHeld, clearHand} from '../../../src/components/kishufiya-guide/child-hand.js';
 import {trackPointer, pointerHeld, clearPointers} from '../../../src/components/kishufiya-guide/pointer-hold.js';
 import {letGoOfLift, letGoOfAll} from '../../../src/components/kishufiya-guide/freeze-release.js';
@@ -18,7 +20,7 @@ const editor = () => {
     const gates = new Map();
     const win = {addEventListener: (type, fn) => gates.set(type, fn)};
     const it = {frozen: null, holes: [{left: 100, top: 100, right: 400, bottom: 400}], inNotOpen: false, reached: []};
-    installFreezeGate(win, () => it.frozen, () => ({point: it.point, holes: it.holes, inNotOpen: it.inNotOpen, pressOn: it.point && it.point.x > 500 ? 'other' : it.pressOn || 'other', inCode: Boolean(it.inCode), view: Boolean(it.view)}));
+    installFreezeGate(win, () => it.frozen, () => factsOfWhere({point: it.point, holes: it.holes, inNotOpen: it.inNotOpen, pressOn: it.point && it.point.x > 500 ? 'other' : it.pressOn || 'other', inCode: Boolean(it.inCode), view: Boolean(it.view)}));
     // true when the editor's own handler ran
     it.send = (type, point = {x: 700, y: 50}) => {
         it.point = point;

@@ -1,6 +1,8 @@
 // ui-names.js: a pick that asks about a BUTTON (cap 'pick-ui'). A fake element tree stands for the page.
 //   npx jest test/unit/kishufiya-guide/ui-names
-import {nameOfElement, uiPickStep, pickMode, ASKED_UI, withPickUiCap, PICK_UI_CAPS} from '../../../src/components/kishufiya-guide/ui-names.js';
+import {nameOfElement, ASKED_UI, withPickUiCap, PICK_UI_CAPS} from '../../../src/components/kishufiya-guide/ui-names.js';
+import {pickMode} from '../../../src/components/kishufiya-guide/veil-gate.js';
+import {uiPickStep} from './gate-facts.js';
 import {addButtonsDimmed} from '../../../src/components/kishufiya-guide/freeze-gate.js';
 import fs from 'fs';
 import contract from '../../../src/components/kishufiya-guide/freeze-contract.cases.json';
@@ -91,13 +93,14 @@ describe('the veil of a button question: only what the platform allows reaches t
     test('a press in a button question never runs anything under the veil except the openers on the way and a window\'s closer: a name outside `allow` is swallowed, a name in it is told and NOT swallowed', () => {
         const allow = ['code-tab', 'window-close'];
         expect(click(el([CSS['code-tab']]), ctx({selectorOf}), at, allow)).toEqual({told: 'code-tab', swallowed: false});
-        expect(click(el(['x'], el([CSS['window-close']])), ctx({selectorOf}), at, allow)).toEqual({told: 'window-close', swallowed: false});
+        expect(click(el(['x'], el([CSS['window-close']])), ctx({selectorOf}), at, allow)).toEqual({told: null, swallowed: false}); // expectation-changed: a closer is never told (decision 0262: it is no button that is asked and no answer)
         for (const name of ['costumes-tab', 'sounds-tab', 'add-backdrop', 'add-sprite', 'make-variable', 'green-flag']) expect([name, click(el([CSS[name]]), ctx({selectorOf}), at, allow)]).toEqual([name, {told: name, swallowed: true}]);
         expect(click(FLAG, ctx(), at, allow)).toEqual({told: 'green-flag', swallowed: true}); // the right answer is told and not run either
         expect(click(el([]), ctx(), at, allow).swallowed).toBe(true); // no button: nothing runs
     });
     test('with no list nothing passes: every press is swallowed and told, the editor has no list of its own', () => {
-        for (const name of ['code-tab', 'add-backdrop', 'window-close']) expect([name, click(el([CSS[name]]), ctx({selectorOf}))]).toEqual([name, {told: name, swallowed: true}]);
+        for (const name of ['code-tab', 'add-backdrop']) expect([name, click(el([CSS[name]]), ctx({selectorOf}))]).toEqual([name, {told: name, swallowed: true}]);
+        expect(click(el([CSS['window-close']]), ctx({selectorOf}))).toEqual({told: null, swallowed: false}); // the closer of a window passes with no list too, and is never told (decision 0262)
     });
     test('the contract has no question-blind navigation list any more; the way names are all names the editor can name', () => {
         expect('navigation' in contract.pickUi).toBe(false);
@@ -109,10 +112,10 @@ describe('the veil of a button question: only what the platform allows reaches t
 // THE NEVER (Keren 19.12, a stuck child): a window opened during a question closes on a press - the opener works, the closer works, nothing inside stops the way back.
 describe('a window opened during a question closes on a press', () => {
     const selectorOf = n => CSS[n] || null;
-    test('every opener allowed on the way and the closer of its window are never swallowed, and each is told as picked {ui}', () => {
+    test('every opener allowed on the way and the closer of its window are never swallowed; an opener is told as picked {ui}, the closer is told nothing', () => {
         const allow = [...contract.pickUi.reachedBy['window-close'], 'window-close'];
         for (const opener of contract.pickUi.reachedBy['window-close']) expect([opener, click(el([CSS[opener]]), ctx({selectorOf}), at, allow)]).toEqual([opener, {told: opener, swallowed: false}]);
-        expect(click(el(['x'], el([CSS['window-close']])), ctx({selectorOf}), at, allow)).toEqual({told: 'window-close', swallowed: false});
+        expect(click(el(['x'], el([CSS['window-close']])), ctx({selectorOf}), at, allow)).toEqual({told: null, swallowed: false}); // the closer passes and is never told: no answer (decision 0262)
     });
     test('the fan menu items inside the add button are inert: swallowed, said as "not a button", never an answer', () => {
         const item = el(['paint'], el([CSS['add-menu-item']], el([CSS['add-sprite']])));

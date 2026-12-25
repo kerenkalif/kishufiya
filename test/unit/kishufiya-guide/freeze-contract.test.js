@@ -5,9 +5,11 @@
 import {readFileSync} from 'fs';
 import {createHash} from 'crypto';
 import {join} from 'path';
-import {FROZEN_EVENTS, blockedInFreeze, lockCueAt, pressKindOf, isViewControl} from '../../../src/components/kishufiya-guide/freeze-gate.js';
-import {isPick, pressOn} from '../../../src/components/kishufiya-guide/pick-press.js';
-import {uiPickStep, ASKED_UI} from '../../../src/components/kishufiya-guide/ui-names.js';
+import {pressKindOf, isViewControl} from '../../../src/components/kishufiya-guide/freeze-gate.js';
+import {FROZEN_EVENTS, isPick} from '../../../src/components/kishufiya-guide/veil-gate.js';
+import {pressOn} from '../../../src/components/kishufiya-guide/pick-press.js';
+import {ASKED_UI} from '../../../src/components/kishufiya-guide/ui-names.js';
+import {blockedInFreeze, lockCueAt, uiPickStep} from './gate-facts.js';
 import {DRAG_THRESHOLD_PX} from '../../../src/components/kishufiya-guide/child-hand.js';
 
 const file = join(__dirname, '../../../src/components/kishufiya-guide/freeze-contract.cases.json');
@@ -41,9 +43,10 @@ describe('freeze contract', () => {
 
     test('the gate stops the events the file lists, no other list exists', () => {
         expect([...FROZEN_EVENTS]).toEqual(contract.frozen);
-        const source = readFileSync(join(__dirname, '../../../src/components/kishufiya-guide/freeze-gate.js'), 'utf8');
+        const source = readFileSync(join(__dirname, '../../../src/components/kishufiya-guide/veil-gate.js'), 'utf8'); // the lists are read in veil-gate.js, the one module (decision 0262)
         expect(source).toMatch(/from '\.\/freeze-contract\.cases\.json'/);
         expect(source).not.toMatch(/'pointerdown'|'wheel'|'keydown'/); // no event named in the gate: they all come from the file
+        expect(readFileSync(join(__dirname, '../../../src/components/kishufiya-guide/freeze-gate.js'), 'utf8')).not.toMatch(/'pointerdown'|'wheel'|'keydown'/);
     });
 
     test('every case is what the gate gives', () => {
@@ -90,8 +93,8 @@ describe('freeze contract', () => {
     });
 
     test('the pan events come from the file, and pressKindOf tells a block, the background and the rest', () => {
-        const source = readFileSync(join(__dirname, '../../../src/components/kishufiya-guide/freeze-gate.js'), 'utf8');
-        expect(source).toContain('new Set(contract.panEvents)');
+        const source = readFileSync(join(__dirname, '../../../src/components/kishufiya-guide/veil-gate.js'), 'utf8');
+        expect(source).toContain('new Set(cases.panEvents)');
         const onBlock = {closest: selector => (selector === '.blocklyDraggable' || selector === '.blocklySvg' ? {} : null)};
         const onBackground = {closest: selector => (selector === '.blocklySvg' ? {} : null)};
         const inMenu = {closest: () => null}; // a context menu opening over the code area: outside the workspace svg

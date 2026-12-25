@@ -1,7 +1,8 @@
 // window-hole.js: an open window is a hole in every veil, so its closer is reachable (a window left open after a question closes in the next freeze)
 //   npx jest test/unit/kishufiya-guide/window-hole
 import {openWindowRect, veilCuts} from '../../../src/components/kishufiya-guide/window-hole.js';
-import {blockedInFreeze, isWindowCloser} from '../../../src/components/kishufiya-guide/freeze-gate.js';
+import {isWindowCloser} from '../../../src/components/kishufiya-guide/freeze-gate.js';
+import {blockedInFreeze} from './gate-facts.js';
 
 const WINDOW = {left: 100, top: 50, right: 700, bottom: 500, width: 600, height: 450};
 const CODE = {left: 300, top: 100, right: 800, bottom: 600, width: 500, height: 500};
