@@ -3652,6 +3652,7 @@
     },
     {
       "name": "page-flag: the small flag of screen n is found like any other target of the screen - located with its rect (only an editor that says 'page-flags' is asked)",
+      "needs": "page-flags",
       "steps": [
         {
           "hear": {
@@ -3733,11 +3734,11 @@
             "soft": false
           }
         }
-      ],
-      "needs": "page-flags"
+      ]
     },
     {
       "name": "page-flag: not on the screen (the list of pictures is scrolled away) - found false offscreen, once, after the wait",
+      "needs": "page-flags",
       "steps": [
         {
           "hear": {
@@ -3829,11 +3830,11 @@
             "soft": false
           }
         }
-      ],
-      "needs": "page-flags"
+      ]
     },
     {
       "name": "page-flag: a screen the game does not have - said at once as missing (no-page), not waited for",
+      "needs": "page-flags",
       "steps": [
         {
           "hear": {
@@ -3905,8 +3906,7 @@
             "soft": false
           }
         }
-      ],
-      "needs": "page-flags"
+      ]
     }
   ]
 }

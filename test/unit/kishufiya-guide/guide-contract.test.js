@@ -85,8 +85,10 @@ describe('the guide contract, the same cases in both editors', () => {
         contract.cases.filter(one => one.needs && !CAPS.includes(one.needs)).forEach(one => expect(contract.caps).toContain(one.needs));
     });
     // every case runs: the located case of a way on screen says `way` (see.way), read by looked() from the editor's own code
+    const ran = [];
     for (const one of contract.cases.filter(c => !c.needs || CAPS.includes(c.needs))) {
         test(one.name, () => {
+            ran.push(one.name);
             let state = newContract();
             one.steps.forEach((step, at) => {
                 const before = JSON.stringify(state);
@@ -97,6 +99,12 @@ describe('the guide contract, the same cases in both editors', () => {
             });
         });
     }
+    // a skip is only for a case with `needs`: every case without it ran above (ran === count), and none of the skipped says a cap of this build
+    test('every case without needs ran, and only cases of a cap this build does not say were skipped', () => {
+        const unskippable = contract.cases.filter(one => !one.needs || CAPS.includes(one.needs));
+        expect(ran.length).toBe(unskippable.length);
+        contract.cases.filter(one => !one.needs).forEach(one => expect(ran).toContain(one.name));
+    });
 });
 
 test('locate: want carries no highlight or markColour', () => {
