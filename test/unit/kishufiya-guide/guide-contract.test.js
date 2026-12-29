@@ -83,6 +83,7 @@ describe('the guide contract, the same cases in both editors', () => {
     // expectation-changed: the cases of page-flags (contract v5) need a cap this editor does not say, so they are skipped here, not asserted as said
     test('a case that needs a cap this build does not say is skipped, and the cap is one of the protocol', () => {
         contract.cases.filter(one => one.needs && !CAPS.includes(one.needs)).forEach(one => expect(contract.caps).toContain(one.needs));
+        expect([...new Set(contract.cases.filter(one => one.needs && !CAPS.includes(one.needs)).map(one => one.needs))].sort()).toEqual(['page-flags']); // the one cap this build does not say
     });
     // every case runs: the located case of a way on screen says `way` (see.way), read by looked() from the editor's own code
     const ran = [];
