@@ -79,13 +79,12 @@ describe('the guide contract, the same cases in both editors', () => {
             expect([cap, implemented[cap]]).toEqual([cap, true]);
         }
     });
-    // a case with `needs` is for an editor that says that cap: a cap this build does not say (page-flags: a Scratch game has one stage) skips its cases, and is a cap of the protocol
-    // expectation-changed: the cases of page-flags (contract v5) need a cap this editor does not say, so they are skipped here, not asserted as said
-    test('a case that needs a cap this build does not say is skipped, and the cap is one of the protocol', () => {
-        contract.cases.filter(one => one.needs && !CAPS.includes(one.needs)).forEach(one => expect(contract.caps).toContain(one.needs));
+    // a case with `needs` is for an editor that says that cap: this one says every cap it names, so none is skipped here
+    test('every case that needs a cap needs one this build says', () => {
+        contract.cases.filter(one => one.needs).forEach(one => expect(CAPS).toContain(one.needs));
     });
     // every case runs: the located case of a way on screen says `way` (see.way), read by looked() from the editor's own code
-    for (const one of contract.cases.filter(c => !c.needs || CAPS.includes(c.needs))) {
+    for (const one of contract.cases) {
         test(one.name, () => {
             let state = newContract();
             one.steps.forEach((step, at) => {

@@ -25,14 +25,14 @@
 // - 'located' {type, id, key, session, request, found, via, rect, drop, scroller, reason?, by?} answers it:
 //   found true - the rect is the target's own (in a scrolling box, with its `scroller`: the page asks for the scroll with
 //   'guide-scroll' {id: request}); said when found and on every change.
-//   found false - with `reason`: said at once when a found one is lost and for a reason that is no wait ('no-game', 'no-page',
+//   found false - with `reason`: said at once when a found one is lost and for a reason that is no wait ('no-game',
 //   'unsupported:...'), else once the target stays missing for `after` ms; again when the reason changes.
 //   Only the way to the target is on screen (a closed category, another sprite's tile): found true, `way` {kind,
 //   name}, no
 //   `reason` (the way is the fact), `via` the way's kind, no rect.
 // - The soft mark (`draw.at.style` 'soft') is drawn at a found target only: never on the way, never while it is out of its box's view.
 
-export const CONTRACT_VERSION = 5;
+export const CONTRACT_VERSION = 4;
 
 // What this build knows of the protocol, said on 'editor-ready' {caps}. A page says a session and 'locate' only to an
 // editor that said so. 'reply': a `project` echoes the `nonce` of the 'project-please' it answers (project-reply.js),
@@ -148,7 +148,7 @@ export const locateOf = (state, request) => state.locates.find(one => one.reques
 // Every place is told anew at the next look (the editor moved everything: a tidy)
 export const toldAnew = state => ({...state, locates: state.locates.map(one => ({...one, told: ''}))});
 
-const noWait = reason => reason === 'no-game' || reason === 'no-page' || reason === 'unsupported' || reason.indexOf('unsupported:') === 0;
+const noWait = reason => reason === 'no-game' || reason === 'unsupported' || reason.indexOf('unsupported:') === 0;
 
 // One look at the place of `request`, at `now` ms. `look`, as the editor sees the target:
 //   {rect, via, drop?, scroller?, scrolling?, stage?, running?, rects?} - the target itself (scrolling: out of its scrolling box's view), or
