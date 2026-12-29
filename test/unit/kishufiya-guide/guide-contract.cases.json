@@ -1,19 +1,21 @@
 {
-  "contract": "guide-contract cases v4 - the editor half of session, request and locate (platform SPEC-lesson-layers section 3, stage A1). The same file, byte for byte, in kishufiya, kishufonet and the platform.",
-  "version": 4,
+  "contract": "guide-contract cases v5 - the editor half of session, request and locate (platform SPEC-lesson-layers section 3, stage A1). The same file, byte for byte, in kishufiya, kishufonet and the platform.",
+  "version": 5,
   "caps": [
     "session",
     "locate",
     "reply",
     "costume-picked",
     "draw",
-    "tab"
+    "tab",
+    "page-flags"
   ],
   "after": 500,
   "reasons": {
     "offscreen": "the target is not on the screen (also a block of the code outside the code area's view)",
     "on-the-way": "OLD SHAPE, read only for an editor built before I-AT (removed in R9P); no case fixes it. The way to a target is said by `way` (I-AT), never by a reason",
     "no-game": "no game is open",
+    "no-page": "the guide names a screen (a page flag, {ui: 'page-flag', page}) that the game does not have: no wait, said at once",
     "unsupported:<what>": "this editor has no such thing",
     "scrolling": "a found target went out of view while the editor itself scrolls to it",
     "other": "any other word is the editor's own, finer reason for a target that is not here (with `by`, the thing covering it); the page reads an unknown reason as offscreen"
@@ -3647,6 +3649,264 @@
           }
         }
       ]
+    },
+    {
+      "name": "page-flag: the small flag of screen n is found like any other target of the screen - located with its rect (only an editor that says 'page-flags' is asked)",
+      "steps": [
+        {
+          "hear": {
+            "type": "guide-clear",
+            "session": 3
+          },
+          "expect": {
+            "heard": "new",
+            "orders": [
+              {
+                "type": "guide-clear"
+              },
+              {
+                "type": "freeze",
+                "on": false
+              },
+              {
+                "type": "pick",
+                "on": false
+              }
+            ],
+            "pass": true,
+            "session": 3
+          }
+        },
+        {
+          "hear": {
+            "type": "locate",
+            "session": 3,
+            "request": 5,
+            "want": {
+              "key": "k5",
+              "point": {
+                "ui": "page-flag",
+                "page": 2
+              }
+            }
+          },
+          "expect": {
+            "heard": "same",
+            "orders": [],
+            "pass": false
+          }
+        },
+        {
+          "look": {
+            "request": 5,
+            "at": 0,
+            "see": {
+              "rect": {
+                "left": 10,
+                "top": 20,
+                "width": 30,
+                "height": 40
+              },
+              "via": "ui"
+            }
+          },
+          "expect": {
+            "say": [
+              {
+                "type": "located",
+                "id": 5,
+                "key": "k5",
+                "session": 3,
+                "request": 5,
+                "found": true,
+                "via": "ui",
+                "rect": {
+                  "left": 10,
+                  "top": 20,
+                  "width": 30,
+                  "height": 40
+                },
+                "drop": null,
+                "scroller": null
+              }
+            ],
+            "soft": false
+          }
+        }
+      ],
+      "needs": "page-flags"
+    },
+    {
+      "name": "page-flag: not on the screen (the list of pictures is scrolled away) - found false offscreen, once, after the wait",
+      "steps": [
+        {
+          "hear": {
+            "type": "guide-clear",
+            "session": 3
+          },
+          "expect": {
+            "heard": "new",
+            "orders": [
+              {
+                "type": "guide-clear"
+              },
+              {
+                "type": "freeze",
+                "on": false
+              },
+              {
+                "type": "pick",
+                "on": false
+              }
+            ],
+            "pass": true,
+            "session": 3
+          }
+        },
+        {
+          "hear": {
+            "type": "locate",
+            "session": 3,
+            "request": 5,
+            "want": {
+              "key": "k5",
+              "point": {
+                "ui": "page-flag",
+                "page": 2
+              }
+            }
+          },
+          "expect": {
+            "heard": "same",
+            "orders": [],
+            "pass": false
+          }
+        },
+        {
+          "look": {
+            "request": 5,
+            "at": 0,
+            "see": null
+          },
+          "expect": {
+            "say": [],
+            "soft": false
+          }
+        },
+        {
+          "look": {
+            "request": 5,
+            "at": 499,
+            "see": null
+          },
+          "expect": {
+            "say": [],
+            "soft": false
+          }
+        },
+        {
+          "look": {
+            "request": 5,
+            "at": 500,
+            "see": {}
+          },
+          "expect": {
+            "say": [
+              {
+                "type": "located",
+                "id": 5,
+                "key": "k5",
+                "session": 3,
+                "request": 5,
+                "found": false,
+                "via": null,
+                "rect": null,
+                "drop": null,
+                "scroller": null,
+                "reason": "offscreen"
+              }
+            ],
+            "soft": false
+          }
+        }
+      ],
+      "needs": "page-flags"
+    },
+    {
+      "name": "page-flag: a screen the game does not have - said at once as missing (no-page), not waited for",
+      "steps": [
+        {
+          "hear": {
+            "type": "guide-clear",
+            "session": 3
+          },
+          "expect": {
+            "heard": "new",
+            "orders": [
+              {
+                "type": "guide-clear"
+              },
+              {
+                "type": "freeze",
+                "on": false
+              },
+              {
+                "type": "pick",
+                "on": false
+              }
+            ],
+            "pass": true,
+            "session": 3
+          }
+        },
+        {
+          "hear": {
+            "type": "locate",
+            "session": 3,
+            "request": 5,
+            "want": {
+              "key": "k5",
+              "point": {
+                "ui": "page-flag",
+                "page": 7
+              }
+            }
+          },
+          "expect": {
+            "heard": "same",
+            "orders": [],
+            "pass": false
+          }
+        },
+        {
+          "look": {
+            "request": 5,
+            "at": 0,
+            "see": {
+              "missing": "no-page"
+            }
+          },
+          "expect": {
+            "say": [
+              {
+                "type": "located",
+                "id": 5,
+                "key": "k5",
+                "session": 3,
+                "request": 5,
+                "found": false,
+                "via": null,
+                "rect": null,
+                "drop": null,
+                "scroller": null,
+                "reason": "no-page"
+              }
+            ],
+            "soft": false
+          }
+        }
+      ],
+      "needs": "page-flags"
     }
   ]
 }
