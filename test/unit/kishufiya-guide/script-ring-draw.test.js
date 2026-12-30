@@ -13,9 +13,8 @@ const RED = '#e53935';
 const NOTHING = {style: 'none', colour: null, arrow: false};
 const ONLY_THE_WAY = {style: 'ring', colour: RED, arrow: false};
 // expectation-changed: K5-5b, Keren 05.12 "א": the arrow comes from draw
-// the louder ring is the mark's own `louderAfterMs` (draw-mark.js louderOn), no longer a fixed wait
-const RING_AT_BLOCK = {at: {style: 'ring', colour: RED, arrow: true, grow: null, louderAfterMs: 4000}, way: ONLY_THE_WAY};
-const RING_AT_BLOCK_NO_ARROW = {at: {style: 'ring', colour: RED, arrow: false, grow: null, louderAfterMs: null}, way: ONLY_THE_WAY};
+const RING_AT_BLOCK = {at: {style: 'ring', colour: RED, arrow: true, grow: null}, way: ONLY_THE_WAY};
+const RING_AT_BLOCK_NO_ARROW = {at: {style: 'ring', colour: RED, arrow: false, grow: null}, way: ONLY_THE_WAY};
 const RING_AT_SCRIPT = {at: {style: 'ring', colour: RED, arrow: false}, way: ONLY_THE_WAY};
 const SOFT = {at: {style: 'soft', colour: '#6a1b9a', arrow: false}, way: ONLY_THE_WAY};
 const LOCATED = {at: NOTHING, way: NOTHING};
@@ -228,9 +227,19 @@ describe('a block\'s ring is as before', () => {
         expect(showing('pointer')).toBe(true);
         expect(lastAt()).toMatchObject({id: 2, via: 'block', arrow: 'left'});
         // expectation-changed: K5-5b, Keren 05.12 "א": the arrow comes from draw (louder from the mark's louderAfterMs)
-        // not pressed for a while: a ring to press does get louder
+        // expectation-changed: #140, Keren 30.12: the ring stays the same however long the child waits (no louder ring)
         jest.advanceTimersByTime(5000);
-        expect(part('ring').classList.contains('louder')).toBe(true);
+        expect(part('ring').classList.contains('louder')).toBe(false);
+    });
+    test('a ring stays the same at any time', () => {
+        handleGuide({type: 'guide', id: 4, target: {blockId: 'turn', in: 'code', sprite: 'Cat'}, draw: RING_AT_BLOCK});
+        jest.advanceTimersByTime(50);
+        const first = {box: ringBox(), classes: part('ring').className, shadow: part('ring').style.boxShadow, scale: part('ring').style.scale};
+        for (const ms of [4000, 10000, 60000]) {
+            jest.advanceTimersByTime(ms);
+            expect({box: ringBox(), classes: part('ring').className, shadow: part('ring').style.boxShadow, scale: part('ring').style.scale}).toEqual(first);
+        }
+        expect(part('ring').classList.contains('louder')).toBe(false);
     });
     test('...and a script after it: the arrow and the louder ring are gone at once', () => {
         handleGuide({type: 'guide', id: 3, target: SCRIPT, draw: RING_AT_SCRIPT});

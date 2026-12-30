@@ -2036,15 +2036,13 @@
                   "style": "soft",
                   "colour": "#6a1b9a",
                   "arrow": false,
-                  "grow": null,
-                  "louderAfterMs": null
+                  "grow": null
                 },
                 "way": {
                   "style": "none",
                   "colour": null,
                   "arrow": false,
-                  "grow": null,
-                  "louderAfterMs": null
+                  "grow": null
                 }
               }
             }
@@ -2221,15 +2219,13 @@
                   "style": "soft",
                   "colour": "#6a1b9a",
                   "arrow": false,
-                  "grow": null,
-                  "louderAfterMs": null
+                  "grow": null
                 },
                 "way": {
                   "style": "none",
                   "colour": null,
                   "arrow": false,
-                  "grow": null,
-                  "louderAfterMs": null
+                  "grow": null
                 }
               }
             }
@@ -2466,15 +2462,13 @@
                   "style": "soft",
                   "colour": "#6a1b9a",
                   "arrow": false,
-                  "grow": null,
-                  "louderAfterMs": null
+                  "grow": null
                 },
                 "way": {
                   "style": "none",
                   "colour": null,
                   "arrow": false,
-                  "grow": null,
-                  "louderAfterMs": null
+                  "grow": null
                 }
               }
             }
@@ -3291,15 +3285,13 @@
                 "style": "none",
                 "colour": null,
                 "arrow": false,
-                "grow": null,
-                "louderAfterMs": null
+                "grow": null
               },
               "way": {
                 "style": "none",
                 "colour": null,
                 "arrow": false,
-                "grow": null,
-                "louderAfterMs": null
+                "grow": null
               }
             }
           },

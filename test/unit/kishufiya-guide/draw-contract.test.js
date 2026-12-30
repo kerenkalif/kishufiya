@@ -8,14 +8,14 @@
 // tab, built from the editor's real press-tell.js and tab-fact.js; whether a press counts is the platform's).
 import {readFileSync} from 'fs';
 import {join} from 'path';
-import {arrowScaleOf, drawnOf, drawPlan, growScale, locateMarkFor, louderOn, markFor, NO_MARK} from '../../../src/components/kishufiya-guide/draw-mark.js';
+import {arrowScaleOf, drawnOf, drawPlan, growScale, locateMarkFor, markFor, NO_MARK} from '../../../src/components/kishufiya-guide/draw-mark.js';
 import {CAPS, heard, looked, newContract} from '../../../src/components/kishufiya-guide/session.js';
 import {resolve} from '../../../src/components/kishufiya-guide/targets.js';
 import {pressTold} from '../../../src/components/kishufiya-guide/press-tell.js';
 import {openTabOf, TABS, tabToTell} from '../../../src/components/kishufiya-guide/tab-fact.js';
 
 const contract = JSON.parse(readFileSync(join(__dirname, 'draw-contract.cases.json'), 'utf8'));
-const RUN_KINDS = ['draw', 'locate', 'unsupported', 'drawn', 'press', 'tab', 'curve', 'louder'];
+const RUN_KINDS = ['draw', 'locate', 'unsupported', 'drawn', 'press', 'tab', 'curve'];
 const of = kind => contract.cases.filter(one => one.kind === kind);
 
 // The cases of kind `draw` name the marking, not the message the editor hears: the message is `draw`, which the platform's drawOrder
@@ -100,9 +100,9 @@ describe('draw-contract (kishufiya)', () => {
         }
     });
 
-    // The arrow and the louder ring are drawn as `draw` says: the numbers are the mark's (grow, louderAfterMs), the editor keeps none.
+    // The arrow is drawn as `draw` says: the numbers are the mark's (grow), the editor keeps none.
     // The numbers are changed here on purpose, so a number of the editor's own cannot pass for the platform's.
-    describe('the arrow and the louder ring come from draw', () => {
+    describe('the arrow come from draw', () => {
         const ringAt = () => of('draw').find(one => one.way === null && one.expect.style === 'ring' && one.expect.arrow).expect;
         const plain = () => of('draw').find(one => one.way === null && one.expect.style === 'none').expect;
 
@@ -128,40 +128,15 @@ describe('draw-contract (kishufiya)', () => {
             const way = of('draw').find(one => one.way !== null && one.expect.arrow);
             if (way) expect(markFor({at: mark, way: way.expect}, way.way).arrow).toBe(true);
         });
-
-        test("draw-contract (kishufiya): the ring grows louder after draw's louderAfterMs, never by its own number", () => {
-            const mark = ringAt();
-            expect(typeof mark.louderAfterMs).toBe('number');
-            expect(louderOn(mark, mark.louderAfterMs - 1)).toBe(false);
-            expect(louderOn(mark, mark.louderAfterMs)).toBe(true);
-            // held (a card, a question): the page sends no louderAfterMs, so there is nothing to hold here
-            // other numbers in draw: the ring follows them
-            expect(louderOn({...mark, louderAfterMs: 777}, 776)).toBe(false);
-            expect(louderOn({...mark, louderAfterMs: 777}, 777)).toBe(true);
-            expect(louderOn({...mark, louderAfterMs: 90000}, 5000)).toBe(false);
-            // draw says none: never louder
-            expect(louderOn({...mark, louderAfterMs: null}, 99999)).toBe(false);
-            expect(louderOn(plain(), 99999)).toBe(false);
-            // a ring without an arrow (a whole script) is louder too, when draw says so
-            const noArrow = of('draw').find(one => one.expect.style === 'ring' && !one.expect.arrow && one.expect.louderAfterMs !== null);
-            if (noArrow) expect(louderOn(noArrow.expect, noArrow.expect.louderAfterMs)).toBe(true);
-        });
     });
 
-    // THE ONE CURVE (platform decision 0124): the arrow's growth and the louder threshold are the cases', the same ones the platform and the other editor pass.
+    // THE ONE CURVE (platform decision 0124): the arrow's growth are the cases', the same ones the platform and the other editor pass.
     describe('draw-contract (kishufiya): the curve cases', () => {
         test('every curve case: the arrow scale', () => {
             expect(of('curve').length).toBeGreaterThanOrEqual(10);
             for (const one of of('curve')) {
                 expect([one.name, growScale(one.grow, one.elapsedMs)]).toEqual([one.name, one.expect]);
                 expect([one.name, arrowScaleOf({arrow: true, grow: one.grow}, one.elapsedMs)]).toEqual([one.name, one.expect]);
-            }
-        });
-
-        test('every louder case: the ring is louder from louderAfterMs on', () => {
-            expect(of('louder').length).toBeGreaterThanOrEqual(3);
-            for (const one of of('louder')) {
-                expect([one.name, louderOn({louderAfterMs: one.louderAfterMs}, one.elapsedMs)]).toEqual([one.name, one.expect]);
             }
         });
     });
@@ -186,7 +161,7 @@ describe('draw-contract (kishufiya)', () => {
             });
         }
         test('a draw that is sent whole is drawn', () => {
-            const draw = {at: {style: 'ring', colour: '#e53935', arrow: true, grow: null, louderAfterMs: null}, way: {style: 'ring', colour: '#e53935', arrow: false, grow: null, louderAfterMs: null}};
+            const draw = {at: {style: 'ring', colour: '#e53935', arrow: true, grow: null}, way: {style: 'ring', colour: '#e53935', arrow: false, grow: null}};
             expect(drawPlan(draw, null)).toMatchObject({draws: true, mark: draw.at});
             expect(drawPlan(undefined, null)).toMatchObject({draws: false, answer: 'guide-missing', reason: 'unsupported'});
         });

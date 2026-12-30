@@ -132,7 +132,7 @@ test('bare draw: nothing is drawn and the code area is not scrolled for it', () 
     const guide = bare[0].steps.map(step => step.hear).find(hear => hear && hear.type === 'guide');
     expect(drawPlan(guide.draw, null).draws).toBe(false);
     expect(scrollsFor(guide.draw)).toBe(false);
-    const ring = {at: {style: 'ring', colour: '#e53935', arrow: false, grow: null, louderAfterMs: null}, way: {style: 'none', colour: null, arrow: false, grow: null, louderAfterMs: null}};
+    const ring = {at: {style: 'ring', colour: '#e53935', arrow: false, grow: null}, way: {style: 'none', colour: null, arrow: false, grow: null}};
     expect(scrollsFor(ring)).toBe(true);
     expect(scrollsFor(undefined)).toBe(true); // a draw it does not know is no bare one: the unsupported branch answers it, nothing here guesses
 });

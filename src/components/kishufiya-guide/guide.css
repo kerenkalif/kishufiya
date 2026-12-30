@@ -143,12 +143,6 @@
     to { opacity: 0; }
 }
 
-/* not pressed after a few seconds: the ring grows and glows, the arrow is bigger (Keren, 2026-10-25) */
-.ring.louder {
-    box-shadow: 0 0 0 3px #ffffff, inset 0 0 0 3px #ffffff, 0 0 0 7px var(--mark-halo), 0 0 18px 6px var(--mark-glow);
-    animation: louder 0.7s ease-in-out infinite alternate;
-}
-
 /* a point on the stage (platform decision 28, stage 2): a small round mark, a white halo outside and inside the red so it
    shows on a dark stage (space) as on a light one; its pulse round too */
 .ring.point {
@@ -158,10 +152,6 @@
 
 .ring.point::after {
     border-radius: 50%;
-}
-
-.ring.point.louder {
-    box-shadow: 0 0 0 3px #ffffff, 0 0 0 7px var(--mark-halo), 0 0 18px 8px var(--mark-glow), inset 0 0 0 3px #ffffff;
 }
 
 /* the thing a window of the lesson talks about (platform decision 32, 2026-10-31; guide.js `draw` style 'soft'): a soft mark in
@@ -262,16 +252,7 @@
     box-shadow: none;
 }
 
-/* (the arrow grows slowly instead, in guide.js: sizeArrow) */
-@keyframes louder {
-    from { scale: 1; }
-    to { scale: 1.12; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .ring.louder { animation: none; }
-}
-
+/* the ring keeps one look however long the child waits; only the arrow grows, slowly (guide.js: sizeArrow) */
 .flash {
     border-color: #009999;
     opacity: 0;

@@ -31,7 +31,7 @@
 //                                      reached through its category or its sprite's tile (the child has
 //                                      to open it first), textCategory / textSprite replace text.
 //                                      A whole script (a code target with `script: true`, targets.js) is ringed
-//                                      alone: no arrow, no bubble, never the louder ring, cut to the code area -
+//                                      alone: no arrow, no bubble, cut to the code area -
 //                                      'guide-at' says via 'script', arrow null and the rect of the part seen
 //                                      (platform point-help, 2026-11-08) - in every mark of `draw` too (a soft mark
 //                                      is cut so). The code scrolls to it,
@@ -245,7 +245,7 @@ import {setKeptBottom, setKeptTop} from '../../lib/kishufiya-key-bar.js';
 import {thumbFor, makeEditingTeller} from './sprite-thumb.js';
 import {bringIntoView} from './reveal.js';
 import {resolve, tileEnd, paletteEnd, scrollContainer, revealTarget, codeArea, blockAt, surrounding, uiElement, workspace, editorWindow, frameOf, codeScroller, softFound, stageFrame, deleteHoles, uiSelector, spriteAtPoint, makeVariableButtonOf} from './targets.js';
-import {arrowScaleOf, drawnOf, drawPlan, locateMarkFor, louderOn, markColours, NO_MARK, scrollsFor} from './draw-mark.js';
+import {arrowScaleOf, drawnOf, drawPlan, locateMarkFor, markColours, NO_MARK, scrollsFor} from './draw-mark.js';
 import {pressTold} from './press-tell.js';
 import {openTabOf, tabToTell} from './tab-fact.js';
 import {blockDialogNow, blockDialogToTell} from './my-blocks.js';
@@ -769,13 +769,10 @@ const namedOf = found => {
     return {rect: found.rect, via: found.via, way: Boolean(found.way)};
 };
 
-// A target shown and not pressed gets a louder ring after the mark's `louderAfterMs` (Keren, 2026-10-25; draw-mark.js
-// louderOn). Counted only while it is shown: one that was hidden (missing, under a library) starts again when it shows.
-let louderKey = '';
-let louderSince = 0;
-const louder = on => {
-    ring.classList.toggle(styles.louder, on);
-};
+// How long the target has been shown and not pressed: only the arrow grows with it (sizeArrow). Counted only while it is shown: one
+// that was hidden (missing, under a library) starts again when it shows.
+let waitKey = '';
+let waitSince = 0;
 const sizeArrow = (waited, mark) => {
     arrow = Math.round(ARROW * arrowScaleOf(mark, waited));
     pointer.style.width = `${arrow}px`;
@@ -857,8 +854,7 @@ const reserve = msg => {
 
 const hideGuide = () => {
     named = null;
-    louderKey = '';
-    louder(false);
+    waitKey = '';
     sizeArrow(0);
     place(ring, null);
     ring.classList.remove(styles.soft);
@@ -1062,14 +1058,12 @@ const drawGuide = () => {
     ring.classList.toggle(styles.point, found.via === 'stage-point');
     const now = performance.now();
     const key = `${state.guide.id}|${found.via}`;
-    if (key !== louderKey) {
-        louderKey = key;
-        louderSince = now;
+    if (key !== waitKey) {
+        waitKey = key;
+        waitSince = now;
     }
-    // a held guide (a card, a question) is sent with no growth and no louder ring: the page decides, not this editor
-    louder(louderOn(mark, now - louderSince));
     // a ring with `arrow: false` (a whole script, targets.js `script`; the way to a target): the ring alone - no arrow,
-    // no words. Whether it grows louder is the mark's `louderAfterMs`, as for any ring. Its count starts again when the
+    // no words. Its wait count starts again when the
     // guide goes on to a target to press (the script's sprite's tile).
     // A script is cut to the code area, the sides it goes on past open, and the part seen told, as in every marking
     // (seenPart)
@@ -1082,7 +1076,7 @@ const drawGuide = () => {
         tellAt(r, found.via, null, found);
         return;
     }
-    sizeArrow(now - louderSince, mark);
+    sizeArrow(now - waitSince, mark);
     const rd = held.rect; // the rect everything drawn here stands at: the live one at rest, the frozen look while the game moves the sprite
     placeGhost(rd, held.drop || held.tile);
     const tagAt = drawValue(held);
